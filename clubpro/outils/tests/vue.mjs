@@ -1,6 +1,6 @@
 /* Contrôle du jeu sur PC (Windows, Node 22, Chrome) sans rien installer.
    node vue.mjs <scenario.mjs> <dossier de sortie> [arguments du scénario]
-   Le scénario exporte default async ({page,ecrire,args}) => {...}. page(l,h) ouvre le jeu :
+   Le scénario exporte default async ({page,ecrire,args}) => {...}. page(l,h,reglages,avant) ouvre le jeu (avant : code lancé avant lui) :
    ev(code) exécute dans la page, shot(nom) capture l'écran, err liste les erreurs. */
 import {spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import path from 'node:path';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
 const [sc,out,...args]=process.argv.slice(2),root=process.env.JEU||path.join(path.dirname(fileURLToPath(import.meta.url)),'../..'),T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
@@ -13,12 +13,13 @@ const zz=t=>new Promise(r=>setTimeout(r,t));let code=0,clos=false;
 async function fin(){if(clos)return;clos=true;ch.kill();srv.close();await zz(400);try{fs.rmSync(prof,{recursive:true,force:true});}catch{}process.exit(code);}
 setTimeout(()=>{console.log('DÉLAI DÉPASSÉ');code=2;fin();},+(process.env.DELAI||80)*1000);
 let dbg;for(let i=0;i<100&&!dbg;i++){try{dbg=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{await zz(100);}}
-async function page(w=844,h=390,reglages=null){const t=await(await fetch(`http://127.0.0.1:${dbg}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const at={},err=[];
+async function page(w=844,h=390,reglages=null,avant=''){const t=await(await fetch(`http://127.0.0.1:${dbg}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const at={},err=[];
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){at[d.id]?.(d);delete at[d.id];}else if(d.method==='Runtime.exceptionThrown')err.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error')err.push('console : '+d.params.args.map(a=>a.value||a.description).join(' ').slice(0,300));};
   const c=(method,params={})=>new Promise(r=>{at[++id]=r;ws.send(JSON.stringify({id,method,params}));});
   await c('Runtime.enable');await c('Page.enable');await c('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:true});await c('Emulation.setTouchEmulationEnabled',{enabled:true});
   const ev=async s=>{const d=await c('Runtime.evaluate',{expression:s,awaitPromise:true,returnByValue:true});if(d.result.exceptionDetails)throw new Error((d.result.exceptionDetails.exception?.description||'erreur').slice(0,900));return d.result.result.value;};
   if(reglages)await c('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('clubpro',${JSON.stringify(JSON.stringify(reglages))})`});
+  if(avant)await c('Page.addScriptToEvaluateOnNewDocument',{source:avant});
   await c('Page.navigate',{url:`http://127.0.0.1:${port}/`});let ok=false;for(let i=0;i<250&&!ok;i++){ok=await ev("!!window.__g&&!document.getElementById('go').disabled").catch(()=>false);if(!ok)await zz(150);}if(!ok)err.push('le jeu ne démarre pas');
   return {ev,err,c,ok,attendre:zz,shot:async n=>{const d=await c('Page.captureScreenshot',{format:'jpeg',quality:82});fs.writeFileSync(path.join(out,n+'.jpg'),Buffer.from(d.result.data,'base64'));},fermer:()=>c('Page.close')};}
 const ecrire=(n,d)=>fs.writeFileSync(path.join(out,n),String(d).startsWith('data:')?Buffer.from(d.split(',')[1],'base64'):d);
