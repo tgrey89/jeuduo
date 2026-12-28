@@ -1,0 +1,87 @@
+# Club Pro — mémoire du jeu
+
+Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
+autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
+paysage ; clavier ou manette sur PC.
+
+- **Version** : `Club Pro, version 39`, en tête des mesures que l’on copie depuis les réglages.
+  À incrémenter à chaque livraison (`game.js`).
+- **Adresse** : `…/jeuduo/clubpro/`
+- **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | écrans, réglages, aide |
+| `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
+| `game.js` | commandes, caméra, rendu, menus |
+| `players.js`, `players.json`, `anims.json` | joueurs 3D et animations |
+| `stadium.js`, `post.js` | stade, effets d'image |
+| `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
+| `son.js`, `sons.json` | sons |
+| `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
+| `CREDITS.md` | origine et licences des modèles, mouvements et sons |
+
+## À savoir
+
+- three.js r170 et MediaPipe sont chargés depuis jsdelivr : il faut du
+  réseau au premier lancement.
+- Trois niveaux de rendu dans Réglages : Réaliste, Standard, Léger. Sur
+  téléphone, le jeu repasse seul en Standard s'il rame.
+- Les données `.json` sont produites hors dépôt (scripts de fabrication
+  et sources lourdes non versionnés ici, GitHub Pages sert tout le dépôt).
+- Pas encore de mode en ligne : prévu plus tard.
+- Jamais essayé sur un vrai iPhone par l'outil qui l'a écrit : les
+  retours de Thibaut (captures, mesures) font foi.
+- Réglages des bots : table `TW` de `sim.js`, déclinée par équipe (`w.tw`)
+  selon le style du club (`STYLE`) ; niveau du club dans `career.js` (`r`).
+- Têtes, chute, relevé et joie viennent de captures CMU, déclenchés par
+  l'état du joueur dans `pose()` (`game.js`), donc valables au ralenti.
+  Le tacle glissé, les gestes et le gardien restent posés à la main.
+- Tir dosé à la durée d'appui ; au-delà de 74 % de la jauge, risque de
+  dévisser (`dev` dans `shotPlan`). Double appui : TIR ras de terre,
+  PASSE levée, PROF. lobée ; le second appui dose.
+- Systèmes de jeu dans `SYS` (`sim.js`), consignes dans `STYLE`, le tout
+  changé en match par `SIM.tactique`.
+- Annonceurs des panneaux : noms inventés, liste dans `game.js`.
+- Corps refabriqués (athlètes) ; `tex/kit_n.jpg` : rouge et vert = pente
+  des plis, bleu = creux. Le bleu n'est PAS la composante z.
+- Élan (`elan`, `stepElan` dans `sim.js`) : visible et identique pour les
+  deux équipes, jamais d'aide cachée. Défis et championnat : `career.js`.
+- Entente : `C.ent`, par poste de coéquipier, enregistrée sur l'appareil.
+- Contacts : `corpsBallon`, `devie`, `montants` (`sim.js`). Le ballon ne
+  change de direction qu'au point touché (au plus près du pied ou du
+  corps), jamais à distance. Joueurs : `contact` amortit sur plusieurs
+  images, `epais` donne l'épaisseur du corps selon l'angle.
+- `hold` et `h2` (réglages `TW`) : temps de contrôle des bots. Trop bas,
+  ils relâchent le ballon avant qu'on puisse venir au duel.
+- Carrure, manches et bras : `carrure` et `modeler` dans `players.js`,
+  appliqués au chargement ; `players.bin` n'a pas changé.
+- Bas du corps : `jambes` (short, cuisses, mollets) et `chausser`
+  (chaussettes et crampons construits par sections) dans `players.js`.
+  `miroir` : la main gauche est la copie de la droite.
+- Avant de livrer un changement de joueur, le regarder EN ENTIER, de face,
+  de profil et de dos, à l'arrêt et en course, pieds et mains compris.
+- Muscles des jambes : tables `TOUR` (rayons) et `MUSC` (reliefs : angle,
+  hauteur, largeurs, épaisseur en mètres) dans `players.js`. Cuisse,
+  genou, chaussette et short se calent tous sur `forme`.
+- Passe en retrait : `w.retro` et `retrait` dans `sim.js` ; le gardien la joue au pied.
+- `paume` (`players.js`) oriente les mains ; à rappeler après un `arms` tenu longtemps.
+- Garde du gardien : bloc `G` de `Figure.update` ; gants : option `gant`.
+- `checkBall` : un ballon déjà derrière la ligne (arrière du poteau) doit être compté, sinon le match ne finit jamais.
+- IA (`sim.js`, « Lecture du jeu ») : `suite` (coup d'après), `marquage` (menaces classées, un défenseur par menace), `tiersHomme`, prise à deux et pressing qui cache la passe dans `defend`, `lecture`/`biais`/`part` (adaptation au côté préféré et au style du joueur humain).
+- Réglages `TW` appris par des matchs contre l'ancienne IA. Toute retouche se compare sur 100 matchs au moins, en regardant les occasions (xG), pas seulement les buts.
+- Les bots conduisent le ballon avec `closeControl`, comme l'humain ; l'ancien `dribble` les faisait sortir du terrain.
+- Caméras (`camera` dans `game.js`) : le joueur doit rester cadré aux quatre coins, en vertical et en horizontal ; vérifier la position des pieds à l'écran près de chaque ligne.
+## v37 : visages réalistes
+- scan/tete.js : tête ICT-FaceKit (MIT) ajustée aux points de la photo (perspective, 40 variations d'identité, expressions), peau dépliée, barbe, yeux, cils. Tout est calculé sur l'appareil. Fiches `m:2` dans clubpro-visages ; les anciennes restent lisibles.
+- cheveux.js : mèches (lames portant des brins) pour toutes les coupes sauf afro et rasé.
+- visages/ : huit visages générés (SFHQ, MIT) pour les autres joueurs, sans vraie personne. Ne jamais ajouter la photo d'un joueur au dépôt.
+## v38 : déplacements capturés et profils
+- mm.js + pas.json : motion matching sur 300 s de captures CMU (départs, freinages, virages, arrière, pas chassés) et les foulées construites ; branché dans Figure.update (poids `wm`). Base produite par build/mm2.py.
+- scan/stock.js : visages gardés dans IndexedDB (12 au plus), chacun avec nom, numéro et rôle (moi, avec moi, contre moi, au repos) ; ils remplacent les bots au match suivant.
+## v39 : femmes et coiffures
+- players.json : gabarit `f` (MakeHuman, CC0) en trois tailles ; `taille()` affine la silhouette. Fiches : `sexe` m ou f.
+- cheveux.js : `STYLES` (courts), `LONGS` (longs, queue, chignon, natte, dreads...), noms dans `COUPES_NOMS`. Les longs suivent le crâne et le dos, et se balancent (`ba`).
+- visages/ : 16 visages générés, 8 hommes puis 8 femmes ; réglage « Autres joueurs » (C.mix).

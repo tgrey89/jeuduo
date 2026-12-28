@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Club Pro — match 8 contre 8</title>
+<meta name="theme-color" content="#070b14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Jeu de football 3D façon Club Pro, jouable au pouce sur téléphone, au clavier ou à la manette sur PC. Match complet à 8 contre 8 de nuit dans un stade : on contrôle un seul joueur, les 15 autres sont des bots. Joueurs 3D animés par capture de mouvement, ralentis des buts, scan de son propre visage par caméra, vidéo ou photo pour l'appliquer au joueur, radar, note de match et progression du joueur avec attributs.">
+<style>
+:root{--ink:#f5f7fa;--mut:#a9b4c4;--night:#0a0f1c;--panel:rgba(10,15,28,.84);--line:rgba(255,255,255,.16);--red:#a3121f;--gold:#f2b705}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 14px/1.35 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.big,.btn,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:2}[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;700&display=swap">
+</head>
+<body>
+<canvas id="c" aria-label="Match en 3D"></canvas><div id="vig"></div>
+<style>
+#sb{top:10px;left:10px;display:flex;height:30px;align-items:stretch;font:700 18px/30px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;border-radius:4px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#mom{position:fixed;top:43px;left:10px;width:236px;height:5px;background:rgba(10,15,28,.72);border-radius:3px;overflow:hidden}#mom i,#mom b{position:absolute;top:0;height:100%;width:0;transition:width .25s}#mom i{right:50%;background:#e8b23a}#mom b{left:50%;background:#c9d3e6}#mom.f0 i{background:#ff7a1a;box-shadow:0 0 10px #ff7a1a}#mom.f1 b{background:#fff}#dfi{position:fixed;top:51px;left:92px;font-size:12px;font-weight:600;color:#e6ebf5;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}#dfi.oui{color:#7fe08f}.duo{display:flex;gap:18px;align-items:baseline}.enj{color:#ffd36b!important;font-weight:700}.dfi.oui{color:#7fe08f!important}#ligB{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}#ligB i{height:34px;border-radius:5px;background:#141b2c;border:1px solid var(--line);font:700 14px/32px "Barlow Condensed",sans-serif;text-align:center;font-style:normal}#ligB .v{background:#1f7a43}#ligB .d{background:#7a1f28}#ligB .n{background:#4a5468}
+#sb span{padding:0 9px;background:var(--panel)}#sb .t0{border-left:5px solid var(--red)}#sb .t1{border-right:5px solid #e9edf5}#sb .sc{background:#f5f7fa;color:#0a0f1c}#sb .ck{background:#0a0f1c;min-width:44px;text-align:center}
+#tools{top:10px;right:10px;display:flex;gap:6px}#tools button{background:var(--panel);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 11px;font-weight:700;font-size:13px}
+#ban{left:0;right:0;top:19%;text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;text-shadow:0 2px 14px rgba(0,0,0,.75)}#ban.on{opacity:1;transform:none}
+#ban .big{font-size:44px;font-weight:800;line-height:1;letter-spacing:.01em}#ban small{font-size:15px;font-weight:700;color:#e5eaf2}
+#rad{left:50%;bottom:10px;transform:translateX(-50%);width:84px;height:128px;opacity:.85;pointer-events:none}
+@media (orientation:portrait){#rad{left:10px;bottom:auto;top:50px;transform:none;width:72px;height:110px}#rep{left:auto!important;right:10px}}
+@media (orientation:landscape){#rad{width:112px;height:74px;top:8px;bottom:auto}#ban{top:27%}}
+#gv{left:50%;top:8px;transform:translateX(-50%);width:258px;height:104px;border-radius:6px;pointer-events:none}
+@media (orientation:landscape){#gv{left:max(50%,382px)}}@media (orientation:portrait){#gv{top:104px}}
+#tag{left:0;top:0;will-change:transform;pointer-events:none;transform:translate(-50%,-100%);text-align:center;font:700 13px/1 "Barlow Condensed",sans-serif;text-shadow:0 1px 4px #000;white-space:nowrap}
+#tag i{display:block;margin:3px auto 0;width:44px;height:4px;border-radius:2px;background:rgba(0,0,0,.5);overflow:hidden}#tag i b{display:block;height:100%;background:#6fdc7e}
+#rep{top:52px;left:10px;font:800 16px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;background:var(--red);padding:7px 11px;border-radius:4px}
+</style>
+<div id="sb" class="ui" hidden><span class="t0">POT</span><span class="sc" id="sc">0 - 0</span><span class="t1">RIV</span><span class="ck" id="ck">00:00</span></div>
+<div id="mom" class="ui" hidden aria-label="Élan des deux équipes"><i></i><b></b></div><div id="dfi" class="ui" hidden></div>
+<div id="tools" class="ui" hidden><button id="bCam" type="button">Caméra</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+<div id="ban" class="ui" aria-live="polite"><div class="big"></div><small></small></div>
+<div id="rep" class="ui" hidden>RALENTI</div>
+<div id="card" class="ui" hidden></div>
+<div id="tag" class="ui" hidden><span></span><i><b></b></i><div class="pw" id="pw"><b></b></div></div>
+<canvas id="rad" class="ui" hidden></canvas><canvas id="gv" class="ui" width="516" height="208" hidden></canvas>
+<style>
+#stick{width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);display:none;pointer-events:none;transform:translate(-50%,-50%)}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.7)}
+.btn{position:fixed;z-index:3;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.03em;border:2px solid rgba(255,255,255,.5);background:rgba(10,15,28,.42);touch-action:none}
+.btn.down{background:rgba(255,255,255,.3)}
+#bPass{border-color:#58d37a;color:#8ff0a8}#bShoot{border-color:#ff6152;color:#ff9c90}#bThru{border-color:#ffd23c;color:#ffe07a}#bCross{border-color:#5aa7ff;color:#9ccaff}#bSkill{border-color:#d9a4ff;color:#e6c4ff}
+.btn{text-align:center;line-height:1}.btn.sm span{font-size:12px}.btn.hot{background:rgba(255,255,255,.34)}
+#tag.off span{color:#ff8a7e}#card{left:calc(50% - 78px);top:20%;width:26px;height:38px;border-radius:3px;background:#ffd21f;box-shadow:0 2px 12px rgba(0,0,0,.5);transform:translateX(-90px) rotate(8deg)}
+#tag .pw{display:none;width:92px;height:9px;margin:4px auto 0;border:1.5px solid #fff;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden}#tag .pw.on{display:block}#tag .pw b{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fd06d 0 45px,#ffd23c 62px,#ff9a3c 70px,#ff3b2f 80px);background-size:92px 100%}#tag .pw.tir b{background:linear-gradient(90deg,#cfd6e2 0 26px,#4fd06d 31px 62px,#ffb03c 68px,#ff3b2f 74px);background-size:92px 100%}#tag .pw.trop{border-color:#ff3b2f}
+</style>
+<div id="stick" class="ui"><div id="knob"></div></div>
+<div id="pad" hidden>
+<div id="bThru" class="btn"><span>PROF.</span></div>
+<div id="bCross" class="btn"><span>CENTRE</span></div>
+<div id="bShoot" class="btn"><span>TIR</span></div>
+<div id="bPass" class="btn"><span>PASSE</span></div>
+<div id="bSprint" class="btn"><span>SPRINT</span></div>
+<div id="bSkill" class="btn"><span>GESTE</span></div>
+</div>
+<style>
+#meas{left:10px;top:48px;background:rgba(10,15,28,.8);border-radius:6px;padding:7px 9px;font-size:11px;pointer-events:none}
+.ms{display:grid;grid-template-columns:auto auto;gap:3px 12px;font-variant-numeric:tabular-nums}.ms b{text-align:right}.ms span{color:var(--mut)}
+@media (orientation:portrait){#meas{top:auto;bottom:250px}}
+#edit{z-index:12;left:50%;top:14px;transform:translateX(-50%);width:min(340px,92vw);box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;touch-action:auto}
+#edit p{margin:0 0 6px}#edit label{display:block;color:var(--mut);font-size:12px}#edit input{width:100%;height:30px;touch-action:none}#edit .row{margin:4px 0 0}#edit button{flex:1;padding:9px 4px;background:#141b2c;border:1px solid var(--line);border-radius:6px;font-weight:700}#edit #eOk{background:var(--gold);color:#17130a}
+</style>
+<div id="meas" class="ui" hidden></div>
+<div id="edit" class="ui" hidden><p>Faites glisser les boutons où vous voulez.</p><label for="iSize">Taille</label><input id="iSize" type="range" min="70" max="140" step="5" value="100"><div class="row"><button id="eSide" type="button">Autre côté</button><button id="eRst" type="button">Par défaut</button><button id="eOk" type="button">Terminé</button></div></div>
+<style>
+.sheet{position:fixed;z-index:10;overflow-y:auto;touch-action:pan-y;background:linear-gradient(180deg,rgba(10,15,28,.72),rgba(10,15,28,.95));box-sizing:border-box;padding:18px 18px 22px;left:0;right:0;bottom:0;max-height:62%}
+@media (orientation:landscape){.sheet{top:0;right:auto;width:min(430px,56%);max-height:none;background:linear-gradient(90deg,rgba(10,15,28,.96),rgba(10,15,28,.8))}}
+.sheet>p:first-of-type{margin:3px 0}
+@media (max-height:480px){.sheet{padding:10px 16px 16px}.sheet .row{margin:5px 0}.sheet h1{font-size:26px!important}.sheet input,.sheet select{padding:6px 8px!important}.seg button{padding:7px 4px}.go{padding:11px!important;margin-top:5px!important}}
+.sheet h1{font-size:34px;line-height:1;margin:0;font-weight:800}.sheet h2{font-size:19px;margin:16px 0 6px;font-weight:700}
+.sheet p{margin:6px 0;color:var(--mut)}.row{display:flex;gap:8px;margin:8px 0;align-items:center}.row>*{min-width:0}
+.sheet label{flex:1;font-size:12px;color:var(--mut)}.sheet input,.sheet select{display:block;width:100%;box-sizing:border-box;margin-top:3px;background:#141b2c;border:1px solid var(--line);border-radius:6px;padding:9px;font-size:16px;color:var(--ink)}
+.seg{display:flex;gap:6px;flex:1}.seg button{flex:1;padding:9px 4px;background:#141b2c;border:1px solid var(--line);border-radius:6px;font-weight:700}.seg button[aria-pressed=true]{background:#eef1f6;color:#0b1120;border-color:#eef1f6}
+.go{width:100%;padding:14px;border:0;border-radius:8px;background:var(--red);font:800 21px/1 "Barlow Condensed",sans-serif;margin-top:10px}.alt{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:700;margin-top:8px}
+.pf{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pf svg{flex:0 0 132px;width:132px;height:132px}.pf>div{flex:1;min-width:190px}
+.ov{font-size:40px;font-weight:800;line-height:1;color:var(--gold)}.up{color:#7fe08f;font-weight:700;font-size:13px}
+.nt{display:flex;gap:3px;align-items:flex-end;height:38px;margin-top:4px}.nt i{flex:1;max-width:16px;background:#5b6f96;border-radius:2px 2px 0 0}.nt i:last-child{background:var(--gold)}
+.at{display:grid;grid-template-columns:92px 1fr 26px 26px;gap:8px;align-items:center;margin:5px 0}.at .bar{height:7px;border-radius:4px;background:#1d2740;overflow:hidden}.at .bar{position:relative}.at .bar i{display:block;height:100%;background:var(--gold)}.at .bar u{position:absolute;top:0;bottom:0;width:2px;background:#fff}.at .num{font-size:18px;text-align:right}.at button{height:32px;border-radius:6px;border:1px solid var(--line);background:#141b2c;font-weight:700}.at button:disabled{opacity:.3}
+.st{display:grid;grid-template-columns:44px 1fr 44px;gap:4px 8px;text-align:center;font-variant-numeric:tabular-nums}.st .num{font-size:18px}.st span:nth-child(3n+2){color:var(--mut)}
+.note{display:flex;gap:14px;align-items:center}.note .num{font-size:58px;font-weight:800;line-height:1;color:var(--gold)}
+.tac{flex-wrap:wrap}.tac button{flex:1 1 30%}#cPal{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}#cPal button{aspect-ratio:1;max-height:42px;width:100%;border-radius:6px;border:2px solid rgba(255,255,255,.18);padding:0}#cPal button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}#cPart i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;border:1px solid rgba(255,255,255,.5);pointer-events:none}.seg button{font-size:13px}
+.cm{display:grid;grid-template-columns:1fr 74px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}.cm span:first-child{text-align:right}.cm em{text-align:center;font-style:normal}.cm b,.tro{color:var(--gold)}#cup{padding-bottom:26px}
+#load{height:4px;background:#1d2740;border-radius:2px;overflow:hidden;margin-top:14px}#load i{display:block;height:100%;width:0;background:var(--gold)}
+
+/* Accueil : la scène en plein écran, le joueur au centre droit, les actions à gauche */
+:root{--club:#a3121f;--clubink:#fff}
+.home{position:fixed;inset:0;z-index:10;display:grid;box-sizing:border-box;grid-template:"h a" auto "n a" 1fr "f f" auto/minmax(0,300px) 1fr;padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(6,10,20,.88) 0,rgba(6,10,20,.62) 32%,rgba(6,10,20,0) 58%),linear-gradient(0deg,rgba(6,10,20,.85) 0,rgba(6,10,20,0) 24%)}
+.home header{grid-area:h}.home h1{margin:0;font-size:40px;line-height:.9;font-weight:800;letter-spacing:-.005em;text-transform:uppercase;white-space:nowrap}.home header p{margin:3px 0 0;color:#cdd5e2;font-size:14px}
+.home nav{grid-area:n;display:grid;align-content:center;gap:6px;max-width:270px;padding-top:8px}
+.play{border:0;border-radius:4px;background:var(--club);color:var(--clubink);text-align:left;padding:10px 16px;font:800 29px/1 "Barlow Condensed","Arial Narrow",sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}.play:disabled{opacity:.55}.play:active{filter:brightness(1.15)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pick button{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border:0;border-radius:4px;background:rgba(255,255,255,.13);padding:9px 11px}.pick small{color:#c3ccda;font-size:12px}.pick b{font-weight:700;font-size:14px}
+.ln{border:0;background:none;text-align:left;padding:5px 0;font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;display:flex;gap:10px;align-items:baseline}.ln small{font:500 13px "Barlow",system-ui,sans-serif;color:#c3ccda}.ln:disabled{opacity:.5}
+.home footer{grid-area:f;display:flex;gap:26px}.home footer button{border:0;background:none;padding:10px 0;font-weight:700;font-size:15px;color:#e4e9f1}
+.home aside{grid-area:a;align-self:start;justify-self:end;display:flex;align-items:center;gap:10px;text-align:left;text-shadow:0 1px 8px rgba(0,0,0,.7)}.home aside .ov{color:#fff;font-size:44px}.home aside b,.home aside small{display:block}.home aside b{font-size:16px}.home aside small{color:#d5dce8;font-size:12px}
+.home #load{position:absolute;left:0;right:0;bottom:0;margin:0;border-radius:0}.home #load i{background:var(--club)}.home #err{position:absolute;left:22px;bottom:46px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.ok{border:0;border-radius:4px;background:var(--club);color:var(--clubink);font-weight:700;padding:10px 16px}
+.lb{font-size:12px;color:var(--mut);margin:11px 0 4px}.sheet label.f{display:block}
+.sheet .go{background:var(--club);color:var(--clubink)}
+@media (orientation:portrait){.home{grid-template:"h" auto "a" auto "." 1fr "n" auto "f" auto/1fr;background:linear-gradient(180deg,rgba(6,10,20,.72) 0,rgba(6,10,20,0) 24%,rgba(6,10,20,0) 46%,rgba(6,10,20,.9) 72%)}.home nav{max-width:none}.home aside{justify-self:start;margin-top:8px}.home footer{justify-content:space-between;padding-top:4px}}
+@media (orientation:landscape) and (min-height:560px){.home nav{gap:11px}.home h1{font-size:68px}.home nav,.home{--w:340px}.play{padding:18px 20px;font-size:38px}}
+@media (orientation:landscape){.sheet{width:min(430px,52%)}}
+#err{color:#ffb4a8}details{margin:10px 0;color:var(--mut)}summary{color:var(--ink);font-weight:700}
+</style>
+<div id="menu" class="home">
+  <header><h1 id="hClub">LES POTES</h1><p id="hSub"></p></header>
+  <nav>
+    <button id="go" class="play" type="button" disabled>Chargement…</button>
+    <div class="pick"><button id="qLv" type="button"><small>Niveau</small><b></b></button><button id="qLen" type="button"><small>Durée</small><b></b></button></div>
+    <div class="duo"><button id="bLig" class="ln" type="button" disabled>Championnat</button><button id="bCup" class="ln" type="button" disabled>Coupe</button></div>
+    <button id="bTrain" class="ln" type="button" disabled>Entraînement</button>
+  </nav>
+  <footer><button id="bMoi" type="button">Mon joueur</button><button id="bClub" type="button">Mon club</button><button id="bOpt" type="button">Réglages</button></footer>
+  <aside><span class="ov num" id="hOv"></span><span><b id="hNm"></b><small id="car"></small></span></aside>
+  <div id="load"><i></i></div><p id="err"></p>
+</div>
+<div id="moi" class="sheet" hidden><div class="top"><h1>Mon joueur</h1><button class="ok" type="button">Terminé</button></div>
+  <div class="row"><label>Nom sur le maillot<input id="iName" maxlength="12" autocomplete="off"></label><label style="flex:0 0 74px">Numéro<input id="iNum" type="number" min="1" max="99"></label></div>
+  <div class="row"><label>Profil<select id="iProf"></select></label><label>Poste<select id="iPos"></select></label></div>
+  <div class="lb">Visage</div><div class="seg" id="sChar" role="group" aria-label="Visage"></div><button id="bScan" class="alt" type="button">Scanner mon visage</button>
+  <h2>Qualités</h2><div id="attrs"></div>
+</div>
+<style>
+.src{display:grid;gap:8px;margin:12px 0}.src .go,.src .alt{display:block;box-sizing:border-box;margin:0;text-align:center;position:relative;overflow:hidden}.sheet .src input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;font-size:60px}.src label{color:inherit;font-size:inherit}.src label.go{font-size:21px}.src label.alt{color:var(--ink);font-size:14px}
+.src label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+#sMsg{margin:2px 0 6px;color:var(--ink);font-weight:700}#sMsg:empty{display:none}#sBar{height:5px;border-radius:3px;background:#1d2740;overflow:hidden}#sBar i{display:block;height:100%;width:0;background:#eef1f6}
+#sTei{display:flex;gap:6px;flex-wrap:wrap}#sTei{display:grid!important;grid-template-columns:repeat(8,1fr)}#sTei button{height:36px;border-radius:6px;border:2px solid rgba(255,255,255,.18);font-weight:700;font-size:12px;padding:0;background:#141b2c}#sTei button[aria-pressed=true]{border-color:#eef1f6;box-shadow:0 0 0 1px #eef1f6}
+.sheet input[type=range]{accent-color:#eef1f6;padding:0;height:34px;touch-action:none}
+#pMsg{color:var(--ink);font-weight:700}#pMsg:empty{display:none}#pListe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.carte{display:flex;gap:8px;align-items:center;background:#141b2c;border:1px solid var(--line);border-radius:8px;padding:6px;min-width:0}.carte .tete{padding:0;width:48px;height:58px;flex:none;border-radius:6px;overflow:hidden;background:#1d2740}.carte img{width:100%;height:100%;object-fit:cover;display:block}.carte div{min-width:0;flex:1}.carte b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.sheet .carte select{padding:5px 0 5px 3px!important;font-size:16px;margin-top:4px}
+#sCoif{display:grid;grid-template-columns:repeat(4,1fr)}#sCoif button{font-size:13px}#sChar{display:grid;grid-template-columns:repeat(8,1fr)}#sChar [data-id]{grid-column:1/-1}#sRole{flex-wrap:wrap}#sRole button{flex:1 1 40%}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(125% 100% at 50% 52%,transparent 50%,rgba(0,2,8,.44) 100%)}
+#live{position:fixed;inset:0;z-index:20;background:#05070d;overflow:hidden}#live .im{position:absolute;inset:0;display:grid;place-items:center;transform:scaleX(-1)}#live video,#live canvas{grid-area:1/1;width:100%;height:100%;object-fit:cover}
+#live .ov2{position:absolute;left:50%;top:47%;width:min(46vh,62vw);aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 0 100vmax rgba(5,7,13,.5)}
+#live p{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));margin:0;text-align:center;font:700 22px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;text-shadow:0 1px 8px #000;padding:0 90px}#live .pas{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px}#live .pas i{width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}#live .pas b{display:block;height:100%;width:0;background:#fff}
+#live button{position:absolute;top:10px;right:12px;border:0;border-radius:6px;background:rgba(10,15,28,.8);font-weight:700;padding:11px 15px}
+</style>
+<div id="scan" class="sheet" hidden><div class="top"><h1>Visage</h1><button class="ok" id="sRet" type="button">Retour</button></div>
+  <p id="sMsg" role="status"></p><div id="sBar" hidden><i></i></div>
+  <div id="sSrc"><div class="seg" id="sSexe0" role="group" aria-label="Homme ou femme"></div><p>Lumière douce de face, sans lunettes, cheveux dégagés, bouche fermée. Tenez le téléphone à bout de bras.</p>
+    <div class="src"><button class="go" id="sLive" type="button">Caméra en direct</button><label class="go" id="sFilm">Filmer ma tête, 5 secondes<input id="fFilm" type="file" accept="video/*" capture="user"></label><label class="alt">Prendre une photo de face<input id="fPhoto" type="file" accept="image/*" capture="user"></label><label class="alt">Choisir des photos ou une vidéo<input id="fChoix" type="file" accept="image/*,video/*" multiple></label></div>
+    <p>En vidéo : regardez l'objectif 2 secondes, puis tournez doucement la tête à gauche, puis à droite.</p><p>Tout est calculé sur cet appareil. Votre image n'est envoyée nulle part.</p></div>
+  <div id="sRes" hidden><div class="row"><label>Nom<input id="sNom" maxlength="12" autocomplete="off"></label><label style="flex:0 0 74px">Numéro<input id="sNum" type="number" min="1" max="99"></label></div><div class="seg" id="sSexe" role="group" aria-label="Homme ou femme"></div><div class="lb">Ce joueur joue</div><div class="seg" id="sRole" role="group" aria-label="Rôle dans le jeu"></div><div class="lb">Coiffure</div><div class="seg" id="sCoif" role="group" aria-label="Coiffure"></div>
+    <div class="lb">Couleur des cheveux</div><div id="sTei" role="group" aria-label="Couleur des cheveux"></div>
+    <div class="lb">Yeux</div><div class="seg" id="sYeux" role="group" aria-label="Couleur des yeux"><button type="button" data-v="p">Les miens</button><button type="button" data-v="a">Marron</button><button type="button" data-v="d">Bleus</button></div>
+    <label class="f lb" for="sClair">Peau plus foncée ou plus claire<input id="sClair" type="range" min="-1" max="1" step=".1" value="0"></label>
+    <div class="src"><button class="go" id="sOk" type="button">Enregistrer ce visage</button><button class="alt" id="sRe" type="button">Refaire le scan</button><button class="alt" id="sDel" type="button">Supprimer ce visage</button></div></div>
+</div>
+<div id="prof" class="sheet" hidden><div class="top"><h1>Mes visages</h1><button class="ok" type="button">Terminé</button></div><p id="pNb"></p><p id="pMsg" role="status"></p><div id="pListe"></div><button class="go" id="pAdd" type="button">Ajouter un visage</button><p>Demandez son accord à chaque personne. Les visages restent sur cet appareil.</p></div>
+<div id="live" hidden><div class="im"><video id="lVid" muted playsinline></video><canvas id="lTr"></canvas></div><div class="ov2"></div><div class="pas"><i><b></b></i><i><b></b></i><i><b></b></i></div><p id="lMsg" role="status"></p><button id="lStop" type="button">Annuler</button></div>
+<div id="opts" class="sheet" hidden><div class="top"><h1>Réglages</h1><button class="ok" type="button">Terminé</button></div>
+  <div class="lb">Adversaire</div><div class="seg" id="sLv" role="group" aria-label="Niveau de l'adversaire"><button type="button" data-v="0">Facile</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Difficile</button></div>
+  <div class="lb">Rendu et effets d'image</div><div class="seg" id="sRendu" role="group" aria-label="Rendu et effets d'image"><button type="button" data-v="2">Réaliste</button><button type="button" data-v="1">Standard</button><button type="button" data-v="0">Léger</button></div><p>Réaliste : halo des projecteurs, étalonnage, grain, flou de vitesse. Standard : sans les effets d'image. Léger : aucun effet, pour gagner en fluidité.</p>
+  <div class="lb">Durée d'une mi-temps</div><div class="seg" id="sLen" role="group" aria-label="Durée d'une mi-temps"><button type="button" data-v="45">45 s</button><button type="button" data-v="120">2 min</button><button type="button" data-v="180">3 min</button><button type="button" data-v="300">5 min</button></div>
+  <div class="lb">Autres joueurs</div><div class="seg" id="sMix" role="group" aria-label="Autres joueurs"><button type="button" data-v="m">Hommes</button><button type="button" data-v="f">Femmes</button><button type="button" data-v="x">Mixte</button></div>
+  <div class="lb">Hors-jeu</div><div class="seg" id="sOff" role="group" aria-label="Hors-jeu"><button type="button" data-v="1">Oui</button><button type="button" data-v="0">Non</button></div>
+  <div class="lb">Visée du tir</div><div class="seg" id="sAim" role="group" aria-label="Visée du tir"><button type="button" data-v="0">Assistée</button><button type="button" data-v="1">Manuelle</button></div>
+  <button id="bEdit" class="alt" type="button">Placer les boutons à l'écran</button>
+  <details><summary>Commandes</summary><p><b>Pouce gauche</b> : déplacement et visée. Tirez le joystick plus loin pour sprinter.</p><p><b>Avec le ballon</b> : PASSE, PROF. (passe en profondeur), CENTRE (ballon levé), TIR. Maintenez pour remplir la jauge, relâchez pour frapper. Au tir, tout est dans le dosage : gris, la frappe est molle ; vert, elle est bonne ; rouge, elle part trop fort et vous risquez de dévisser. En relâchant, un coup de pouce sur le côté donne de l'effet : plus il est vif ou courbé, plus le ballon tourne ; vers le bas, la frappe plonge. Double appui sur TIR : ras de terre, dosé par le second appui. Double appui sur PASSE : passe légèrement levée ; sur PROF. : ballon lobé par-dessus la défense. </p><p><b>GESTE</b>, avec le ballon et près d'un défenseur : joystick de côté, crochet ; vers l'arrière, demi-tour ; vers l'avant, passement de jambes, ou grand pont si vous courez vite ; joystick au centre, feinte de frappe. Gardez-le appuyé pour protéger le ballon. Répéter le même geste sur le même défenseur marche de moins en moins, et chaque geste fatigue un peu.</p><p><b>Combinaisons</b> : gardez le pouce sur GESTE et glissez, par rapport au sens de course de votre joueur. Côté : crochet. Arrière : demi-tour. Avant : passement ou grand pont.<br>Gauche puis droite, ou l'inverse : <b>élastico</b>.<br>Avant puis côté : <b>double contact</b>.<br>Arrière puis côté : <b>roulette</b>.<br>Avant puis arrière : <b>talonnade</b>.<br>Arrière puis avant : <b>coup du foulard</b>.<br>TIR puis PASSE : <b>feinte de frappe</b>.<br>Deux gestes différents à la suite forment un enchaînement, plus dur à lire pour le défenseur. L'élastico et le foulard se ratent si votre dribble est faible. Manette : stick droit.</p><p><b>Caméra joueur</b> : elle se rapproche quand vous avez le ballon et s'élargit quand il est loin. En sprint, les bords de l'image deviennent légèrement flous. Tous les effets se règlent dans Réglages, Rendu et effets d'image.</p><p><b>ÉPAULE</b>, sans le ballon : coup d'épaule quand vous êtes à côté de l'adversaire. Dans le dos, percuter en pleine course est souvent sifflé ; loin du ballon aussi. Les profils costauds gagnent plus de duels.</p><p><b>Viser</b> : gardez TIR appuyé et glissez le pouce. La vignette montre le but vu du tireur : gauche, droite et haut déplacent le viseur, vers le bas vous piquez le ballon. Jauge courte : tir placé, enroulé. Jauge longue : tir tendu. Dans le rouge, il monte et perd en précision. Deux tirs sur trois partent dans le cercle, et le mot à droite dit ce qui l'agrandit. Sans glisser, vous visez au joystick, et la jauge règle aussi la hauteur.</p><p><b>Ras de terre</b> : deux appuis rapides sur TIR. Le ballon part au sol, plus fort, mais moins précis.</p><p><b>Effet</b> : au moment de relâcher TIR, donnez un coup de pouce rapide à gauche ou à droite. Le ballon tourne de ce côté et arrive où vous visiez.</p><p><b>Tir assisté</b> : le viseur reste dans le cadre. <b>Tir manuel</b> : cercle plus petit, mais vous pouvez viser à côté.</p><p><b>Sans le ballon, un partenaire l'a</b> : le bouton lui demande l'action, y compris de tirer.</p><p><b>Gardien</b> : joystick relâché, il se place seul. PLONGER au moment du tir (avec le joystick pour choisir le côté), SORTIR (maintenir), PIEDS pour se jeter dans les pieds. Ballon en main : visez et relancez.</p><p><b>En défense</b> : DEBOUT (tacle debout), GLISSÉ, CONTENIR (maintenir), SORTIE (gardien, maintenir).</p><p><b>Manette</b> : A passe, B tir, X centre, Y profondeur, gâchette droite sprint, bouton haut droit enroulé, haut gauche piqué. <b>Clavier</b> : ZQSD, J passe, I profondeur, L centre, K tir, Maj sprint, U enroulé, O piqué.</p></details>
+  <details><summary>Crédits</summary><p>Corps et peaux : MakeHuman et sa communauté (CC0). Têtes : ICT-FaceKit, USC Institute for Creative Technologies (MIT). Visages des autres joueurs : images générées, jeu SFHQ de David Beniaguev (MIT), aucune personne réelle. Repérage du visage : MediaPipe Face Landmarker (Google, Apache 2.0). Mouvements : mocap.cs.cmu.edu, base créée avec le soutien de la NSF EIA-0196217. Tribunes et sifflet : Eat the Whistle (Gabriele Greco) et Tux Football (Jason Wood, Christoph Brill), GPL v2 ou suivante ; clameur : Dust Racing 2D ; « ooh » : FooBillard++. Chocs et foule : Kenney et OpenGameArt (CC0). Sons mélangés et retravaillés pour ce jeu. Équipes et marques fictives.</p></details>
+</div>
+<div id="club" class="sheet" hidden><div class="top"><h1>Mon club</h1><button id="cOk" class="ok" type="button">Terminé</button></div><p id="cTro"></p><label class="f">Nom du club<input id="cName" maxlength="12" autocomplete="off"></label><div class="row"><div class="seg" id="cPat" role="group" aria-label="Motif du maillot"></div></div><div class="row"><div class="seg" id="cPart" role="group" aria-label="Partie à colorer"></div></div><div id="cPal" role="group" aria-label="Couleurs"></div><h2>Système de jeu</h2><div class="seg tac" id="cSys" role="group" aria-label="Système de jeu"></div><h2>Consigne</h2><div class="seg tac" id="cSty" role="group" aria-label="Consigne d'équipe"></div><p id="cTac"></p><h2>Célébration</h2><div class="seg tac" id="cCel" role="group" aria-label="Célébration de but"></div><p>Modifiable aussi pendant le match, depuis la pause.</p></div>
+<div id="lig" class="sheet" hidden><h1>Championnat</h1><h2 id="ligH"></h2><p id="ligP"></p><div id="ligB"></div><button id="ligGo" class="go" type="button">Jouer</button><button id="ligBack" class="alt" type="button">Menu</button><div id="ligR"></div><p>Saisons de six matchs, cinq divisions. 11 points : montée. Les adversaires suivent votre division, pas le réglage de niveau.</p></div>
+<div id="cup" class="sheet" hidden><h1>Coupe des clubs</h1><p id="cupH"></p><button id="cupGo" class="go" type="button">Jouer</button><button id="cupBack" class="alt" type="button">Menu</button><p>8 clubs, élimination directe. Égalité : tirs au but. La finale se joue un niveau au-dessus.</p><div id="cupT"></div></div>
+<div id="end" class="sheet" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script src="sim.js"></script>
+<script src="career.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

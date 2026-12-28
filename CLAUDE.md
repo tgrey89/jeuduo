@@ -3,7 +3,7 @@
 Lire ce fichier **avant toute modification**. Il donne ce qui vaut pour
 tout le dépôt ; chaque jeu a ensuite ses propres documents.
 
-## Ce dépôt contient DEUX jeux
+## Ce dépôt contient TROIS jeux
 
 Ils sont indépendants : code séparé, documents séparés, versions
 séparées. La seule chose qu'ils partagent est ce fichier et l'hébergement.
@@ -17,10 +17,18 @@ séparées. La seule chose qu'ils partagent est ce fichier et l'hébergement.
 | Ses règles | `duo/MEMOIRE.md` | `callaghan/CLAUDE.md` puis `callaghan/MEMOIRE.md` |
 | Son manifeste | `duo/manifest.webmanifest` | `callaghan/manifest.webmanifest` |
 
+**Club Pro est le troisième, dans `clubpro/`.** Match de football 3D à
+8 contre 8, adresse `…/jeuduo/clubpro/`, version `Club Pro, version N`.
+Ses règles sont dans `clubpro/MEMOIRE.md`, les licences de ses modèles,
+mouvements et sons dans `clubpro/CREDITS.md`. Il ne partage aucun
+fichier avec les deux autres. Il n'a pas encore de suite de tests dans
+ce dépôt : ses contrôles (simulation sous node, captures) tournent hors
+dépôt, et il faut le dire à chaque livraison.
+
 **La racine ne sert plus un jeu mais le CHOIX entre les deux.** Avant,
 elle servait DUO, ce qui faisait croire que le dépôt ÉTAIT DUO et que
 Callaghan en était un sous-produit. Elle ne contient plus que
-`CLAUDE.md`, la page de choix, et les deux dossiers.
+`CLAUDE.md`, la page de choix, et les dossiers des jeux.
 
 **`dtour/` reste, et ne contient qu'une redirection.** Le jeu y a vécu
 longtemps ; c'est une adresse posée sur des écrans d'accueil et envoyée à
