@@ -1,0 +1,47 @@
+# Club Pro : règles de structure
+
+À lire avec `../CLAUDE.md` (flux de travail) et `MEMOIRE.md` (fonctionnement du jeu).
+
+## Choix techniques
+
+- JavaScript en modules, sans étape de fabrication : GitHub Pages sert les fichiers tels quels. Pas de changement de langage.
+- Python et Node ne servent que dans `outils/`. Le jeu n'en dépend jamais.
+- Toute nouvelle bibliothèque se discute avant : poids, licence, version fixée.
+
+## Qui fait quoi
+
+| Partie | Peut utiliser | Ne doit jamais utiliser |
+|---|---|---|
+| Règles du match (`sim.js`) | rien d'autre | écran, son, three.js, `Math.random`, stockage |
+| Joueurs, stade, effets (`players.js`, `stadium.js`...) | three.js, leurs données | règles du match, menus |
+| Son (`son.js`) | ses données | règles du match |
+| Progression (`career.js`) | rien d'autre | écran, stockage |
+| Visages (`scan/`) | son dossier | envoi d'image vers l'extérieur |
+| Assemblage (`game.js`) | tout ce qui précède | calcul d'une règle du match |
+
+Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
+
+## Écrire du code
+
+- Un fichier a un seul sujet. Au-delà de 500 lignes, on se demande s'il faut le couper.
+- Code nouveau : une instruction par ligne, 120 caractères au plus, fonctions de 60 lignes au plus.
+- Noms en français et entiers (`vitesseBallon`, pas `vb`), sauf `x`, `y`, `z`, `t`, `dt`.
+- Un nombre de réglage a un nom, une unité et une place en tête de fichier ou dans une table (`TW`, `ACRO`).
+- Un commentaire dit pourquoi, pas ce que fait la ligne.
+- L'ancien code serré se remet en forme quand on y touche, dans un commit à part, sans changer le jeu.
+
+## Fichiers et données
+
+- Une donnée fabriquée (`anims.json`, `players.json`...) ne se retouche pas à la main : on modifie le script de `outils/` et on relance.
+- Toute donnée tierce a sa ligne dans `CREDITS.md` dans le même commit.
+- Pas de source lourde, de copie de sauvegarde ni de fichier inutilisé : l'historique git suffit.
+- Un script d'outil reçoit ses chemins en paramètres, jamais de chemin propre à une machine.
+- Sauvegarde du joueur : on ajoute des champs avec une valeur par défaut, on n'en renomme pas.
+
+## Livrer
+
+1. Un sujet par version. Déplacer du code et changer le jeu sont deux commits différents.
+2. Un déplacement de code doit donner des matchs identiques, à graine égale, avant et après.
+3. Règle du match modifiée : 100 matchs avant, 100 après (`outils/tests/bilan.js`).
+4. Affichage modifié : images regardées, en paysage et en portrait, hommes et femmes.
+5. Version augmentée dans `game.js`, `MEMOIRE.md` complété, commit, accord de Thibaut, puis envoi.
