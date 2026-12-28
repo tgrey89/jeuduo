@@ -1,0 +1,6 @@
+<body><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><script type="module">
+import {ouvrir,charge} from '/scan/repere.js';import * as T from '/scan/tete.js';import {peau,cheveux} from '/scan/visage.js';
+await T.chargerTete(charge,'/scan/');const RP=await ouvrir();
+window.cuit=async(u,S,tl,sx)=>{const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);const v=RP.voir(c);if(!v)return null;v.img=g.getImageData(0,0,c.width,c.height);const pe=peau(v),lu=tl==='nul'?null:tl||cheveux(v,pe),o=T.construire([v],lu,S,sx);const d=document.createElement('canvas');d.width=d.height=160;d.getContext('2d').drawImage(o.dens,0,0,160,160);
+ return {m:2,sexe:sx||'m',lacet:v.lacet,c:o.forme.c,e:o.forme.e,ton:o.ton.map(Math.round),ir:o.ir&&o.ir.map(Math.round),ri:+o.ri.toFixed(3),lu,img:o.img.toDataURL('image/jpeg',.84),dens:d.toDataURL('image/jpeg',.85)};};window.ok=1;
+</script></body>

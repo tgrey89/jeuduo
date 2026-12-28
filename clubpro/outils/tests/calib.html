@@ -1,0 +1,12 @@
+<body><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><script src="/sim.js"></script><script type="module">
+import * as THREE from 'three';import {loadPlayers,Figure} from '/players.js';import {ouvrir} from '/scan/repere.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(768,768,false);document.body.append(R.domElement);
+await loadPlayers('/');const M=await ouvrir();
+window.vue=async(ch,yaw,pitch=0,av='')=>{const s=new THREE.Scene();s.background=new THREE.Color(.45,.5,.55);s.add(new THREE.HemisphereLight(0xffffff,0x998877,2.2));const l=new THREE.DirectionalLight(0xffffff,1.6);l.position.set(.4,.8,1.5);s.add(l);
+ const f=new Figure({char:ch,kit:{shirt:'#888888',pat:'uni',sleeve:'#888888',trim:'#888888',num:'#888888',shorts:'#222222',socks:'#222222',boots:'#222222',name:'',number:'',sponsor:''},mv:{build:'s',cad:1,arm:1,lean:0}});s.add(f.root);f.root.updateMatrixWorld(true);
+ const hd=new THREE.Vector3().setFromMatrixPosition(f.bn.Head.matrixWorld),t=[hd.x,hd.y+.1,hd.z+.05],h=.17,c=new THREE.OrthographicCamera(-h,h,h,-h,.01,5);
+ c.position.set(t[0]+Math.sin(yaw)*Math.cos(pitch),t[1]+Math.sin(pitch),t[2]+Math.cos(yaw)*Math.cos(pitch));c.lookAt(...t);R.render(s,c);
+ const cv=document.createElement('canvas');cv.width=cv.height=768;cv.getContext('2d').drawImage(R.domElement,0,0);const r=M.voir(cv);return {t,h,r:r&&{...r,p:[...r.p]},u:cv.toDataURL('image/jpeg',.9)};};
+window.voirU=async u=>{const i=new Image();i.src=u;await i.decode();const t0=performance.now(),r=M.voir(i);return r&&{...r,p:[...r.p],ms:performance.now()-t0};};
+window.ok=1;
+</script>

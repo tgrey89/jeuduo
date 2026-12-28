@@ -1,0 +1,19 @@
+<body style="margin:0"><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><script type="module">
+import * as THREE from 'three';import {ouvrir} from '/scan/repere.js';window.THREE=THREE;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(900,900,false);R.toneMapping=THREE.NoToneMapping;document.body.append(R.domElement);window.R=R;
+const b=await (await fetch('/tete/tete.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),T={f32:Float32Array,u16:Uint16Array,i16:Int16Array,i8:Int8Array,u8:Uint8Array},A=a=>new T[a[2]](b,4+n+a[0],a[1]);
+window.H=H;const pos0=Float32Array.from(A(H.pos),x=>x/1000),uv=Float32Array.from(A(H.uv),x=>x/65535),id=A(H.id);
+window.geom=(c,part)=>{const g=new THREE.BufferGeometry(),p=pos0.slice();(c||[]).forEach((w,k)=>{const s=w*H.idS[k],o=k*p.length;for(let i=0;i<p.length;i++)p[i]+=s*id[o+i];});g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(A(H.idx[part]),1));g.computeVertexNormals();return g;};
+const tx=u=>new Promise(r=>new THREE.TextureLoader().load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;r(t);}));window.tx=tx;
+const M=await ouvrir();
+const base={};for(const c of'abcd')base[c]=await tx('/tete/base_'+c+'.jpg');
+function yeux(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle='#e9e4df';g.fillRect(0,0,1024,512);return c;}
+window.vue=(ch,co,yaw)=>{const s=new THREE.Scene();s.background=new THREE.Color(.45,.5,.55);s.add(new THREE.HemisphereLight(0xffffff,0x998877,2.2));const l=new THREE.DirectionalLight(0xffffff,1.6);l.position.set(.4,.8,1.5);s.add(l);
+ const m=new THREE.Mesh(geom(co,'peau'),new THREE.MeshStandardMaterial({map:base[ch],roughness:.6}));s.add(m);
+ const e=new THREE.Mesh(geom(co,'yeux'),new THREE.MeshStandardMaterial({color:0xf2ece8,roughness:.2}));s.add(e);const P=e.geometry.attributes.position.array;
+ for(const [a,z] of window.IR){const q=[0,0,0];for(let k=0;k<3;k++)q[k]=P[a*3+k];for(const [r,c,dz] of[[.60,0x5a3d28,.03],[.27,0x050505,.05]]){const d=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:c}));d.position.set(q[0],q[1],q[2]+dz);s.add(d);}}
+ const h=14,c=new THREE.OrthographicCamera(-h,h,h,-h,1,200),t=[0,-1,4];c.position.set(t[0]+Math.sin(yaw)*60,t[1],t[2]+Math.cos(yaw)*60);c.lookAt(...t);R.render(s,c);const r=M.voir(R.domElement);return r&&[...r.p];};
+// centre de chaque iris : sommet le plus avancé
+{const src=A(H.src);window.IR=[[22221,23020],[23791,24590]].map(([a,z])=>{let b=-1,m=-9;for(let i=0;i<src.length;i++)if(src[i]>=a&&src[i]<=z&&pos0[i*3+2]>m){m=pos0[i*3+2];b=i;}return [b,m];});}
+window.voir=async u=>{const i=new Image();i.src=u;await i.decode();const r=M.voir(i);return r&&{...r,p:[...r.p]};};window.ok=1;
+</script></body>

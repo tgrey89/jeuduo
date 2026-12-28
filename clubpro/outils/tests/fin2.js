@@ -1,0 +1,3 @@
+require(process.argv[2]);const S=globalThis.SIM,DT=1/120;let r={but:0,tacle:0,faute:0,block:0,parade:0,tirs:0,cad:0,passe:0,ok:0,stag:0,chute:0},n=40;
+for(let sd=1;sd<=n;sd++){const w=S.create(sd*17,{humanSlot:-1,half:120,level:1});let pt=null;for(let i=0;i<500*120&&w.mode!=='end';i++){const o0=w.passFrom;S.step(w,{mx:0,mz:0},DT);for(const e of w.events){if(e.type in r)r[e.type]++;if(e.type==='kick'&&e.kind==='pass'){r.passe++;pt=e.p.team;}}w.events.length=0;if(pt!==null&&w.owner){if(w.owner.team===pt)r.ok++;pt=null;}}r.tirs+=w.shots[0]+w.shots[1];r.cad+=w.onTarget[0]+w.onTarget[1];}
+for(const k in r)r[k]=(r[k]/n).toFixed(1);console.log(process.argv[2].split('/').slice(-2)[0],JSON.stringify(r),'passes réussies',(100*r.ok/r.passe).toFixed(0)+'%');

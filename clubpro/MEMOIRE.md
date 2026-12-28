@@ -85,3 +85,6 @@ paysage ; clavier ou manette sur PC.
 - players.json : gabarit `f` (MakeHuman, CC0) en trois tailles ; `taille()` affine la silhouette. Fiches : `sexe` m ou f.
 - cheveux.js : `STYLES` (courts), `LONGS` (longs, queue, chignon, natte, dreads...), noms dans `COUPES_NOMS`. Les longs suivent le crâne et le dos, et se balancent (`ba`).
 - visages/ : 16 visages générés, 8 hommes puis 8 femmes ; réglage « Autres joueurs » (C.mix).
+
+## Outils
+Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.

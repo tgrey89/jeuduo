@@ -1,0 +1,4 @@
+require('/home/claude/proclub/sim.js');const S=globalThis.SIM,DT=1/120;
+for(const cote of[-1,0,1]){let u=0,n=0,b=0,N=8,an='';for(let s=1;s<=N;s++){const w=S.create(s*17,{humanSlot:7,half:120}),h=w.human;for(let i=0;i<150*120&&w.mode!=='end';i++){const o=w.owner,A=S.ATT[0],bl=w.ball;let tx=bl.x,tz=bl.z;if(o===h){tx=S.xOf(0,cote*15);tz=A*30;}else if(o&&o.team===0){tx=S.xOf(0,cote*12);tz=bl.z+A*6;}const dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz)||1;if(o===h&&h.holdT>1.6&&!w.cmd)w.cmd={type:'pass',power:.2,ax:cote*S.xOf(0,1),az:A*.4,ttl:.5};S.step(w,{mx:dx/d,mz:dz/d,sprint:d>7},DT);w.events.length=0;
+ if(i>60*120&&w.mode==='play'&&o&&o.team===0){let m=0,c=0;for(const p of w.teams[1])if(p.line!=='G'){m+=S.xOf(0,p.x);c++;}u+=m/c-.35*S.xOf(0,bl.x);n++;}}const a=S.analyse(w);an+=(a.eux||'-')+'/'+(a.moi||'-')+' ';}
+ console.log('je joue',['à gauche','au centre','à droite'][cote+1],': bloc adverse décalé de',(u/n).toFixed(2),'m |',an);}

@@ -1,0 +1,7 @@
+require('/home/claude/proclub/sim.js');const S=globalThis.SIM,DT=1/120;
+for(let s=1;s<=14;s++){const w=S.create(s,{humanSlot:7,half:180}),h=w.human;let last=0,lm='',n=0;while(w.mode!=='end'&&n<600*120){n++;const b=w.ball;let tx=b.x,tz=b.z;if(w.owner===h){tx=0;tz=-35;}else if(w.owner&&w.owner.team===0){tx=h.x*.7;tz=Math.max(-28,b.z-9);}const dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz)||1;
+  if(w.owner===h&&!w.cmd&&!h.wind){const q=Math.hypot(h.x-2,h.z+35);if(q<15)w.cmd={type:'shoot',power:.6,ax:(2-h.x)/q,az:(-35-h.z)/q,ttl:.6};else if(w.rnd()<.012){const m=w.teams[0].filter(p=>p!==h&&p.line!=='G').sort((a,c)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(c.x-h.x,c.z-h.z))[1],l=Math.hypot(m.x-h.x,m.z-h.z);w.cmd={type:'pass',power:.1,ax:(m.x-h.x)/l,az:(m.z-h.z)/l,ttl:.6};}}
+  if(w.restart&&w.restart.taker===h&&w.restart.t>1.2&&!w.cmd&&!h.wind)w.cmd={type:'pass',power:.1,ax:-Math.sign(h.x||1),az:0,ttl:.6};
+  S.step(w,{mx:dx/d,mz:dz/d,sprint:d>6},DT);w.events.length=0;if(w.mode!==lm){lm=w.mode;last=n;}}
+ if(w.mode!=='end'){const o=w.owner,k=w.keepers;console.log('BLOQUE',s,w.mode,'clock',w.clock.toFixed(0),'owner',o&&[o.team,o.line,o.hands,o.holdT.toFixed(1),!!o.wind],'ball',[w.ball.x,w.ball.y,w.ball.z].map(x=>+x.toFixed(2)),'retro',w.retro,'restart',w.restart&&[w.restart.type,w.restart.t,w.restart.taker.line,w.restart.taker===h],'shotLive',w.shotLive,'half',w.half,k.map(q=>[q.x.toFixed(1),q.z.toFixed(1),!!q.dv,q.recoverT]));break;}}
+console.log('fini');
