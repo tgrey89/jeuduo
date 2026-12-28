@@ -43,7 +43,7 @@ function mkPlayer(team,slot,w){
     chestT:0,jumpT:0,down:0,ix:0,iz:0,lk:false,still:0,pokeT:0,diveT:0,diveS:0,fallT:0,ctlT:0,yellow:0,offK:-1,v0:7.4,commitT:0,recoverT:0,cx:0,cz:0,reactT:0,shotId:-1,ddx:0,ddz:0,vmax:7.2+w.rnd()*0.5,num:slot+1};
 }
 function place(p,x,z){p.x=x;p.z=z;p.vx=p.vz=0;p.ix=p.iz=0;p.still=0;p.fx=0;p.fz=ATT[p.team];p.touchCd=0;p.kickCd=0;p.kickAnim=0;p.lean=0;p.dv=null;p.sa=null;
-  p.saving=false;p.hands=false;p.holdT=0;p.commitT=0;p.recoverT=0;p.shotId=-1;p.ddx=p.ddz=0;p.sprinting=false;p.intent=null;p.fedBy=null;p.wind=null;p.fallT=0;p.pokeT=0;p.diveT=0;p.jumpT=0;p.throwing=false;p.run=null;p.gg=0;p.sx=null;p.beat=p.stag=p.chg=p.skT=0;p.tap=p.tapT=p.ap=p.apT=0;p.choc=null;p.sk=null;p.shield=false;}
+  p.saving=false;p.hands=false;p.holdT=0;p.commitT=0;p.recoverT=0;p.shotId=-1;p.ddx=p.ddz=0;p.sprinting=false;p.intent=null;p.fedBy=null;p.wind=null;p.fallT=0;p.pokeT=0;p.diveT=0;p.jumpT=0;p.throwing=false;p.run=null;p.gg=0;p.sx=null;p.beat=p.stag=p.chg=p.skT=0;p.tap=p.tapT=p.ap=p.apT=0;p.choc=null;p.sk=null;p.shield=false;p.acro=null;}
 
 function create(seed,opts){
   opts=opts||{};
@@ -226,6 +226,7 @@ const BMV={};for(const k in MV){const m=MV[k],d=/ailier|finisseur/.test(k)?.15:.
 let _B=null;                                                                       // ballon du match en cours, pour l'orientation des joueurs
 /* Course avec inertie : on démarre fort puis l'accélération s'éteint, on freine et on tourne avec une adhérence limitée. */
 function move(p,dx,dz,vmax,dt){
+  if(p.acro)return;                                                              // en l'air ou au sol : le geste se termine d'abord
   const f=1-Math.exp(-(p.isHuman?24:10)*dt);p.ix+=(dx*vmax-p.ix)*f;p.iz+=(dz*vmax-p.iz)*f;
   const sp=Math.hypot(p.vx,p.vz),g0=(p.isHuman?1.08:1)*(p.beat>0?.3:1)*(p.stag>0?.4:1)*(p.burst>0?1.3:1),g=g0*p.mv.acc*(p.sk&&p.sk.kind!=='feinte'?1.7:1),gt=g0*p.mv.turn*(p.sk&&VIF.test(p.sk.kind)?2.6:1);let ax=p.ix-p.vx,az=p.iz-p.vz;
   if(sp>.6){
@@ -249,6 +250,7 @@ function goTo(p,tx,tz,vmax,dt,arrive){
   const s=arrive?Math.min(1,d/1.5):1;dx=dx/d*s;dz=dz/d*s;p.ddx=dx;p.ddz=dz;move(p,dx,dz,vmax,dt);
 }
 function face(p,tx,tz,dt){
+  if(p.acro)return;
   let dx=tx-p.x,dz=tz-p.z;const d=Math.hypot(dx,dz);if(d<0.1)return;dx/=d;dz/=d;
   const k=Math.min(1,8*dt);let fx=p.fx+(dx-p.fx)*k,fz=p.fz+(dz-p.fz)*k;const fl=Math.hypot(fx,fz)||1;p.fx=fx/fl;p.fz=fz/fl;
 }
@@ -394,7 +396,7 @@ function processCmd(w,dt){
   const mine=o===h||(!o&&(w.passTarget===h||Math.hypot(b.x-h.x,b.z-h.z)<4));
   if(c.age>(mine?3:Math.max(0.6,c.ttl))){w.cmd=null;if(mine)S.lost++;else S.cut++;return;}
   if(r&&r.taker!==h){w.cmd=null;S.given--;return;}
-  if(h.wind||h.commitT>0||h.recoverT>0)return;
+  if(h.wind||h.commitT>0||h.recoverT>0||h.acro)return;
   if(c.type==='dive'){w.cmd=null;S.done++;startDive(w,h,c);return;}
   if(c.type==='skill'&&h.wind&&c.coupe){h.wind=null;h.skT=0;}
   if(c.type==='skill'){w.cmd=null;if(o===h&&!r&&skill(w,h,c.power?c.ax:0,c.power?c.az:0,c.kind))S.done++;else S.cut++;return;}
@@ -531,14 +533,55 @@ function tickPoke(w,dt){
 }
 function anticipateJump(w){                                                      // saut déclenché juste avant l'arrivée du ballon
   const b=w.ball,t=.2;if(w.owner||b.y<1.3||Math.hypot(b.vx,b.vz)>17)return;const y=b.y+b.vy*t-.5*P.G*t*t;if(y<1.75||y>2.55)return;const x=b.x+b.vx*t,z=b.z+b.vz*t;
-  for(const p of w.players)if(p.line!=='G'&&p.jumpT<=0&&p!==w.lastKicker&&!(w.leve&&p===w.passTarget&&!p.isHuman&&vOf(p.team,p.z)<57)&&!p.throwing&&Math.hypot(x-p.x-p.vx*t,z-p.z-p.vz*t)<.75&&(!p.isHuman||w.cmd))p.jumpT=.5;
+  for(const p of w.players)if(p.line!=='G'&&!p.acro&&p.jumpT<=0&&p!==w.lastKicker&&!(w.leve&&p===w.passTarget&&!p.isHuman&&vOf(p.team,p.z)<57)&&!p.throwing&&Math.hypot(x-p.x-p.vx*t,z-p.z-p.vz*t)<.75&&(!p.isHuman||w.cmd))p.jumpT=.5;
+}
+/* ---------- Gestes acrobatiques ----------
+   Retourné et tête plongeante. Ils partent seuls quand on tire (TIR gardé pour un ballon en l'air, ou choix du bot), si le ballon doit
+   passer au bon endroit au moment du contact. Le corps est engagé : si le ballon n'est pas au rendez-vous, le geste est manqué et le joueur est au sol.
+   T : instant du contact, D : durée relevé compris (mêmes durées que les clips), h : hauteur du contact, av : distance du ballon devant le bassin. */
+const ACRO={retourne:{T:.33,D:1.6,h:1.88,bas:1.45,haut:2.05,av:.25,but:15,rate:.30,err:6.5,v:16.5},
+  plongeante:{T:.32,D:1.7,h:1.08,bas:.55,haut:1.32,av:.80,but:17,rate:.14,err:4.6,v:15}},_ac={x:0,y:0,z:0};
+function acrobatie(w){
+  const b=w.ball;if(w.owner||w.mode!=='play'||w.so||b.y<.45&&b.vy<3||b.y>6||Math.abs(b.z)<P.HL-20)return;
+  const hv=Math.hypot(b.vx,b.vz);if(hv<2.5||hv>21)return;const T=b.z*ATT[0]>0?0:1,gz=ATT[T]*P.HL;let vu=false;
+  for(const p of w.teams[T]){
+    if(p.line==='G'||p.acro||p.wind||p.throwing||p===w.lastKicker||p.fallT>0||p.recoverT>0||p.commitT>0||p.stag>0||p.beat>0||p.jumpT>0||p.kickCd>0)continue;
+    if(p.isHuman?!(w.cmd&&w.cmd.type==='shoot'):p.acK===w.kickId)continue;if(Math.hypot(b.x-p.x,b.z-p.z)>9)continue;
+    if(!vu){vu=true;Object.assign(_ac,b);for(let i=0;i<30;i++)stepBall(_ac,.011);}
+    const a=_ac,D=Math.hypot(a.x,gz-a.z)||1,ux=-a.x/D,uz=(gz-a.z)/D;if(D>17||(gz-a.z)*ATT[T]<1.5)continue;
+    let k=null,cx=0,cz=0,fx=0,fz=0;const qx=p.x+p.vx*.33,qz=p.z+p.vz*.33;
+    if(a.y>=ACRO.retourne.bas&&a.y<=ACRO.retourne.haut&&D<ACRO.retourne.but&&p.fx*ux+p.fz*uz<-.1){              // dos au but, ballon à hauteur d'épaule
+      fx=-ux;fz=-uz;cx=a.x-fx*ACRO.retourne.av;cz=a.z-fz*ACRO.retourne.av;if(Math.hypot(cx-p.x,cz-p.z)<1.1&&Math.hypot(cx-qx,cz-qz)<.75)k='retourne';}
+    else if(a.y>=ACRO.plongeante.bas&&a.y<=ACRO.plongeante.haut){                                              // lancé vers le but, ballon trop loin pour le pied
+      const dx=a.x-p.x,dz=a.z-p.z,l=Math.hypot(dx,dz)||1;fx=dx/l;fz=dz/l;const e=l-ACRO.plongeante.av,v=p.vx*fx+p.vz*fz;
+      if(fx*ux+fz*uz>.35&&v>2.6&&e>.9&&e<2.6&&e<v*.33+1&&Math.hypot(a.x-qx,a.z-qz)>.6){k='plongeante';cx=p.x+fx*e;cz=p.z+fz*e;}}
+    if(!k)continue;
+    if(!p.isHuman){p.acK=w.kickId;if(w.rnd()>(k==='retourne'?.16:.45))continue;}                                                 // une seule décision par ballon : le geste reste rare
+    const A=ACRO[k];p.acro={k,t:0,T:A.T,D:A.D,x0:p.x,z0:p.z,cx,cz,bx:a.x,by:a.y,bz:a.z,dy:clamp(a.y-A.h,-.4,.2),v0x:p.vx,v0z:p.vz,fait:false,c:p.isHuman?w.cmd:null};
+    if(p.isHuman){w.cmd=null;w.cmdStat.done++;}p.fx=fx;p.fz=fz;p.sprinting=false;p.sk=null;p.vx=(cx-p.x)/A.T;p.vz=(cz-p.z)/A.T;ev(w,'acro',{p,k});return;
+  }
+}
+function stepAcro(w,p,dt){
+  const a=p.acro,b=w.ball,A=ACRO[a.k];if(p.fallT>0){p.acro=null;return;}a.t+=dt;
+  if(!a.fait){
+    const u=Math.min(1,a.t/a.T);p.x=a.x0+(a.cx-a.x0)*u;p.z=a.z0+(a.cz-a.z0)*u;
+    if(u<1)return;a.fait=true;p.vx*=a.k==='retourne'?.25:.8;p.vz*=a.k==='retourne'?.25:.8;
+    if(w.owner||w.mode!=='play'||Math.hypot(b.x-a.bx,b.y-a.by,b.z-a.bz)>.42){ev(w,'acrovide',{p,k:a.k,o:!!w.owner,d:Math.hypot(b.x-a.bx,b.y-a.by,b.z-a.bz)});return;}                         // le ballon n'est plus là : il passe
+    if(isOffside(w,p))return;if(w.rnd()<A.rate*(p.isHuman?1.15-.05*w.attr.shot:1)){p.kickCd=.4;ev(w,'acrorate',{p,k:a.k});return;}
+    const K=w.keepers[1-p.team],lv=p.team===1?[1.3,1,.8][w.lv]:1;let tx=(K.x>0?-1:1)*(P.GW/2-.6),ty=.3+w.rnd()*1.5;
+    if(a.c){const s=shotPlan(w,p,a.c);if(!s.out){tx=clamp(s.tx,-P.GW/2+.35,P.GW/2-.35);ty=clamp(s.ty,.2,P.GH-.3);}}
+    shotAt(w,p,tx,ty,A.v+w.rnd()*3,A.err*lv,0,false);ev(w,'acrotir',{p,k:a.k,human:p.isHuman});
+    return;
+  }
+  const f=Math.exp(-(a.k==='retourne'?6:3.4)*dt);p.vx*=f;p.vz*=f;p.x=clamp(p.x+p.vx*dt,-P.HW-1,P.HW+1);p.z=clamp(p.z+p.vz*dt,-P.HL-1,P.HL+1);
+  if(a.t>=a.D){p.acro=null;p.vx=p.vz=p.ix=p.iz=0;}
 }
 function ownership(w){
   const b=w.ball;let o=w.owner;
   if(o&&o.hands)return;
   if(o&&(Math.hypot(b.x-o.x,b.z-o.z)>2.4||b.y>1.2)){o=w.owner=null;}
   for(const q of w.players){
-    if(q===o||q.kickCd>0||(!o&&q.beat>0))continue;
+    if(q===o||q.kickCd>0||q.acro||(!o&&q.beat>0))continue;
     const d=Math.hypot(b.x-q.x,b.z-q.z);const hr=!q.isHuman?.85:!o&&w.passTarget&&w.passTarget.team!==q.team?[1.3,TW.hi,TW.hi-.1][w.lv]:1.3;if(d>hr)continue;
     if(!o&&q.isHuman&&w.cmd&&KICK[w.cmd.type]&&b.y<1.3)continue;                                          // reprise en une touche
     if(o){
@@ -588,7 +631,7 @@ function devie(w,q,nx,nz,rel,e){
 function corpsBallon(w,dt){
   const b=w.ball;if(w.owner||w.inGoal)return;
   for(const q of w.players){
-    if(q.dv||q.kickCd>0&&q===w.lastKicker||q.beat>0&&b.y<.6)continue;                                      // défenseur éliminé jambes ouvertes : le petit pont passe
+    if(q.dv||q.acro||q.kickCd>0&&q===w.lastKicker||q.beat>0&&b.y<.6)continue;                                      // défenseur éliminé jambes ouvertes : le petit pont passe
     const sol=q.fallT>.5&&q.fallT<2,H=sol?.35:1.82+(q.jumpT>0?.3:0);if(b.y>H+.05||q===w.passTarget&&b.y<.9||q.line==='G'&&w.mode==='play'&&inArea(q.team,b.x,b.z)&&!retrait(w,q))continue;
     const R=(sol?.3:b.y<.85?.13:b.y<1.5?.2:.11)+P.R,rx=b.x-q.x,rz=b.z-q.z,rvx=b.vx-q.vx,rvz=b.vz-q.vz,A=rvx*rvx+rvz*rvz,B=rx*rvx+rz*rvz,C=rx*rx+rz*rz-R*R;if(B>=0||A<.25||C>A*dt*dt*2+1)continue;
     let t=0;if(C>0){const D=B*B-A*C;if(D<0)continue;t=(-B-Math.sqrt(D))/A;if(t>dt)continue;}
@@ -713,6 +756,7 @@ function controlHuman(w,inp,dt){
   const h=w.human;if(!h)return;
   {const v=Math.hypot(h.vx,h.vz)*dt;w.hs.distM+=v;if(h.sprinting)w.hs.sprintM+=v;if(w.owner===h)w.hs.ballM+=v;}
   if(h.line==='G'){humanKeeper(w,h,inp,dt);return;}
+  if(h.acro)return;
   if(h.commitT>0){h.commitT-=dt;goTo(h,h.cx,h.cz,7.2,dt,false);if(h.commitT<=0)h.recoverT=0.75;return;}
   let dx=0,dz=0;const m=Math.hypot(inp.mx,inp.mz);
   if(m>0.12){const mm=Math.min(1,m);dx=inp.mx/m*mm;dz=inp.mz/m*mm;}
@@ -981,6 +1025,7 @@ function defend(w,p,dt){
 }
 function aiField(w,p,dt){
   const T=p.team,o=w.owner;
+  if(p.acro)return;
   if(p.recoverT>0){p.recoverT-=dt;move(p,0,0,3,dt);return;}
   if(p.commitT>0){p.commitT-=dt;goTo(p,p.cx,p.cz,7.2,dt,false);if(p.commitT<=0)p.recoverT=0.8;return;}
   if(o===p){carrier(w,p,dt);return;}
@@ -1279,6 +1324,7 @@ function step(w,inp,dt){
     if(!p.isHuman&&w.mode==='play'){p.stamina=Math.max(.35,p.stamina-dt/(2*w.halfLen)*.85*Math.hypot(p.vx,p.vz)/6);p.vmax=p.v0*(.87+.13*p.stamina);}if(p.kickAnim>0)p.kickAnim=Math.max(0,p.kickAnim-dt*3.2);}
   if(w.callT>0)w.callT-=dt;
   for(const k of w.keepers)if(k.dv)stepPlonge(w,k,dt);
+  for(const p of w.players)if(p.acro)stepAcro(w,p,dt);
   w.pbx=b.x;w.pby=b.y;w.pbz=b.z;
   if(w.mode==='end')return;
   if(w.so){stepShootout(w,inp,dt);return;}
@@ -1311,7 +1357,7 @@ function step(w,inp,dt){
   controlHuman(w,inp,dt);
   for(const p of w.players){if(p.isHuman)continue;if(w.train&&w.human.line==='G'){if(p===w.owner){p.x+=0;move(p,0,ATT[1],w.trainWait<.5?3:0,dt);p.ddx=0;p.ddz=ATT[1];w.trainWait-=dt;if(w.trainWait<=0&&!p.wind)startWind(w,p,'shot',0,ATT[1],{t:'shoot'});}continue;}if(w.train&&p.team===1&&p.line!=='G')continue;if(p.line==='G')aiKeeper(w,p,dt);else aiField(w,p,dt);}
   separate(w);
-  anticipateJump(w);ownership(w);if(w.mode==='play')tickPoke(w,dt);if(w.mode==='play'&&!w.train)checkFouls(w,dt);
+  acrobatie(w);anticipateJump(w);ownership(w);if(w.mode==='play')tickPoke(w,dt);if(w.mode==='play'&&!w.train)checkFouls(w,dt);
   if(w.mode!=='play')return;
   processCmd(w,dt);
   tickWind(w,dt);
@@ -1322,5 +1368,5 @@ function step(w,inp,dt){
 function rating(w){const s=w.hs;
   return clamp(6+1.2*s.goals+0.7*s.assists+0.04*s.passOk-0.06*(s.passes-s.passOk)+0.15*(s.tackles+s.duels)+0.08*s.beat+0.1*s.inter-0.1*s.losses+0.1*s.onTarget-0.25*(s.fouls||0)+(w.human&&w.human.line==='G'?.55*s.saves-.45*s.conceded+.4:0),3,10);}
 
-root.SIM={xg:xgAt,analyse,SYS,gardien:(w,k,dt)=>{_B=w.ball;k.lk=w.owner!==k;if(k.dv)stepPlonge(w,k,dt);aiKeeper(w,k,dt);},bouge:(p,b,x,z,v,dt)=>{_B=b;move(p,x,z,v,dt);},STYLE,tactique,MV,TW,SK,skillKind,passP,passSpeed,offsideLine,worth,choosePass,vOf,shotPlan,offsideNow:(w,p)=>w.offside&&w.mode==='play'&&w.owner&&w.owner.team===p.team&&w.owner!==p&&vOf(p.team,p.z)>offsideLine(w,p.team)+.25,P,FORM,ATT,create,step,pickMate,rating,zOf,xOf};
+root.SIM={xg:xgAt,analyse,SYS,gardien:(w,k,dt)=>{_B=w.ball;k.lk=w.owner!==k;if(k.dv)stepPlonge(w,k,dt);aiKeeper(w,k,dt);},bouge:(p,b,x,z,v,dt)=>{_B=b;move(p,x,z,v,dt);},STYLE,tactique,MV,TW,SK,ACRO,skillKind,passP,passSpeed,offsideLine,worth,choosePass,vOf,shotPlan,offsideNow:(w,p)=>w.offside&&w.mode==='play'&&w.owner&&w.owner.team===p.team&&w.owner!==p&&vOf(p.team,p.z)>offsideLine(w,p.team)+.25,P,FORM,ATT,create,step,pickMate,rating,zOf,xOf};
 })(typeof window!=='undefined'?window:globalThis);

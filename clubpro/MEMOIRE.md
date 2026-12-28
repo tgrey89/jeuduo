@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 39`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 40`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -25,8 +25,8 @@ paysage ; clavier ou manette sur PC.
 
 ## À savoir
 
-- three.js r170 et MediaPipe sont chargés depuis jsdelivr : il faut du
-  réseau au premier lancement.
+- three.js r170 est chargé depuis jsdelivr et les polices depuis Google
+  Fonts : il faut du réseau. MediaPipe est dans `scan/`.
 - Trois niveaux de rendu dans Réglages : Réaliste, Standard, Léger. Sur
   téléphone, le jeu repasse seul en Standard s'il rame.
 - Les données `.json` sont produites hors dépôt (scripts de fabrication
@@ -38,7 +38,7 @@ paysage ; clavier ou manette sur PC.
   selon le style du club (`STYLE`) ; niveau du club dans `career.js` (`r`).
 - Têtes, chute, relevé et joie viennent de captures CMU, déclenchés par
   l'état du joueur dans `pose()` (`game.js`), donc valables au ralenti.
-  Le tacle glissé, les gestes et le gardien restent posés à la main.
+  Tacle, gardien, volée, retourné : voir v40.
 - Tir dosé à la durée d'appui ; au-delà de 74 % de la jauge, risque de
   dévisser (`dev` dans `shotPlan`). Double appui : TIR ras de terre,
   PASSE levée, PROF. lobée ; le second appui dose.
@@ -85,6 +85,14 @@ paysage ; clavier ou manette sur PC.
 - players.json : gabarit `f` (MakeHuman, CC0) en trois tailles ; `taille()` affine la silhouette. Fiches : `sexe` m ou f.
 - cheveux.js : `STYLES` (courts), `LONGS` (longs, queue, chignon, natte, dreads...), noms dans `COUPES_NOMS`. Les longs suivent le crâne et le dos, et se balancent (`ba`).
 - visages/ : 16 visages générés, 8 hommes puis 8 femmes ; réglage « Autres joueurs » (C.mix).
+## v40 : gardien et gestes
+- anims.json : 19 clips de Gameplay Football (domaine public) ajoutés aux 21 anciens, inchangés. Fabriqués par `outils/corps/football.py`.
+- Gardien : `gclip` (game.js) choisit le clip, `plongeon` (players.js) le joue et amène les gants où le calcul du match les place. La difficulté ne dépend donc pas du clip.
+- Retourné et tête plongeante : table `ACRO` et `acrobatie` (sim.js), déclenchés seuls avec TIR ou par les bots. `p.acro` bloque les autres actions jusqu'au relevé.
+- Tacle suivi du relevé, chute vers l'avant en course (`chute2`), contrôle de la poitrine, volée.
+- Ralenti : 42 valeurs par joueur et par image ; toute pose nouvelle doit y être enregistrée.
+- Avant-bras gauche troué bras levé : `geoTete` prenait une partie du bras pour la tête, car leurs zones de texture se touchent. Le tri tient compte de la place du sommet.
+- 104 matchs avant et après : buts 0,94 puis 1,07 ; tirs 6,37 puis 6,34 ; arrêts 2,07 puis 2,10 ; retournés 0,19 et têtes plongeantes 0,09 par match.
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.

@@ -254,8 +254,8 @@ function geoTete(v,bk){
   if(st){const Lp=surPoints(pos,C2),S=Lp[10*3+1]-Lp[152*3+1],cx=[0,Lp[152*3+1],(Lp[234*3+2]+Lp[454*3+2])/2-.018],tt=new Float32Array(n*4),G=v.H.g,De=v.H.D,de=new Float32Array(n);for(let i=0;i<n;i++){for(let d=0;d<3;d++)tt[i*4+d]=(pos[i*3+d]-cx[d])/S;de[i]=M.uv[i*2+1]<.28?0:De[Math.min(G-1,(1-M.uv[i*2+1])*G|0)*G+Math.min(G-1,M.uv[i*2]*G|0)];}const o={pos,nor:N,tc:tt,idx:M.moy,dens:i=>de[i],c0:cx,yh:yH,yn:yN};if(LONGS[v.k]){const a=s.attributes.position.array,b=geo(bk,'kit').attributes.position.array,q=o.corps=new Float32Array(a.length+b.length);q.set(a);q.set(b,a.length);}hc=geoMeches(o,v.k,S/18.5,v.bot?.6:1,si,sw);hc.userData.low=geoMeches(o,v.k,S/18.5,.12,si,sw);}
   else if(v.k){hc=coque(14,M.moy);hc.userData.low=coque(5,M.bas);}else{hc=new THREE.BufferGeometry();hc.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));hc.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(12),4));hc.setAttribute('skinWeight',new THREE.BufferAttribute(new Uint8Array(12),4,true));hc.setDrawRange(0,0);hc.userData.low=hc;}
   if(v.k)for(let i=0;i<n;i++)if(M.uv[i*2+1]>.28){const G=v.H.g,q=v.H.D[Math.min(G-1,(1-M.uv[i*2+1])*G|0)*G+Math.min(G-1,M.uv[i*2]*G|0)];ao[i]*=1-(v.lg?.74:.62)*q;}
-  /* corps sans sa tête */
-  const o=new THREE.BufferGeometry(),U=s.attributes.uv.array,bp=s.attributes.position.array,hc0=i=>horsCorps(U,i)||bp[i*3+1]>yN-.055&&Math.abs(bp[i*3])<.12,sans=ix=>{const q=[];for(let t=0;t<ix.length;t+=3)if(!(hc0(ix[t])&&hc0(ix[t+1])&&hc0(ix[t+2])))q.push(ix[t],ix[t+1],ix[t+2]);return n0(q,U.length/2);};for(const a in s.attributes)o.setAttribute(a,s.attributes[a]);o.setIndex(sans(s.index.array));o.boundingSphere=s.boundingSphere;o.userData.idx0=sans(s.userData.idx0).array;leger(o);
+  /* corps sans sa tête : repérée par la texture ET par la place, sinon l'avant-bras gauche, qui déborde sur cette zone de texture, partait avec */
+  const o=new THREE.BufferGeometry(),U=s.attributes.uv.array,bp=s.attributes.position.array,hc0=i=>horsCorps(U,i)&&Math.abs(bp[i*3])<.16||bp[i*3+1]>yN-.055&&Math.abs(bp[i*3])<.12,sans=ix=>{const q=[];for(let t=0;t<ix.length;t+=3)if(!(hc0(ix[t])&&hc0(ix[t+1])&&hc0(ix[t+2])))q.push(ix[t],ix[t+1],ix[t+2]);return n0(q,U.length/2);};for(const a in s.attributes)o.setAttribute(a,s.attributes[a]);o.setIndex(sans(s.index.array));o.boundingSphere=s.boundingSphere;o.userData.idx0=sans(s.userData.idx0).array;leger(o);
   return v.g[bk]=[o,hc,h,ci];
 }
 const n0=(q,n)=>new THREE.BufferAttribute(n>65535?new Uint32Array(q):new Uint16Array(q),1),horsCorps=(u,i)=>tete(u,i)||u[i*2]>.858&&u[i*2+1]>.862;
@@ -342,7 +342,9 @@ const V3=()=>new THREE.Vector3(),_p0=V3(),_hp=V3(),_h=V3(),_k=V3(),_a0=V3(),_t=V
 let CL5=null,CV=null;const _v=new THREE.Vector3(),_a=new Q(),_b=new Q(),PRO=1.15;
 const _qa=new Q(),_qb=new Q(),_va=V3(),_vb=V3(),_vc=V3(),_vd=V3();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
-const CORPS={tete:1,tete2:1,chute:1,releve:1,joie:1,joie2:1,roue:1,salto:1,poulet:1};
+const CORPS={tete:1,tete2:1,chute:1,releve:1,joie:1,joie2:1,roue:1,salto:1,poulet:1,tacle:1,tacle2:1,retourne:1,plongeante:1,chute2:1};
+/* gestes qui finissent au sol : pieds libres jusqu'à ce que le joueur soit debout, tête non tenue vers le ballon */
+const SOL={tacle:.1,tacle2:.1,retourne:.12,plongeante:.12,chute2:.08};
 export class Figure{
   constructor(o){
     const V=o.visage;this.char=o.char=V?V.h:o.char;const bk=o.char+'_'+((o.mv&&o.mv.build)||'s'),c=(carrure(bk),D.h.chars[bk]),N=D.h.bones.length;
@@ -377,6 +379,8 @@ export class Figure{
   paumes(v,av=.09){this.root.updateMatrixWorld(true);const B=this.bn;B.LeftHand.getWorldPosition(v);B.RightHand.getWorldPosition(_w);_u.copy(v);v.add(_w).multiplyScalar(.5);B.LeftForeArm.getWorldPosition(_t);_u.sub(_t);B.RightForeArm.getWorldPosition(_t);_w.sub(_t);return v.addScaledVector(_u.add(_w).normalize(),av);}
   /* action ponctuelle : 'shot' | 'pass' calée sur l'instant de contact */
   play(name,at,mirror){const c=AN[name];if(!c)return;this.act={c,nom:name,t:c.contact+.035-(at??.05),mirror:!!mirror,w:0};}
+  /* geste joué depuis son début */
+  joue(name,mirror){const c=AN[name];if(c)this.act={c,nom:name,t:0,mirror:!!mirror,w:0};}
   sample(c,t,w,mirror,A,mask){
     if(w<=0)return 0;const N=this.N;let f=c.loop?((t/c.dur)%1+1)%1*c.n:clamp(t/c.dur,0,1)*(c.n-1);let i=Math.floor(f),u=f-i,j=i+1;if(c.loop)j%=c.n;else j=Math.min(j,c.n-1);
     const q=c.q;for(let b=0;b<N;b++){
@@ -417,7 +421,7 @@ export class Figure{
     if(bk>.01){hip+=this.sample(AN.back,this.phase*AN.back.dur,(1-W[0])*bk*mv*(1-bf),false,A);if(bf>.01)hip+=this.sample(L[2],-this.phase*L[2].dur,(1-W[0])*bk*mv*bf,false,A);}
     if(wm>.01){const M=this.mm,Q=M.A,o=1-wm;for(let b=0;b<this.N;b++){const d=b*4,l=(o/(Math.hypot(A[d],A[d+1],A[d+2],A[d+3])||1))*(A[d]*Q[d]+A[d+1]*Q[d+1]+A[d+2]*Q[d+2]+A[d+3]*Q[d+3]<0?-1:1);for(let e=0;e<4;e++)A[d+e]=A[d+e]*l+Q[d+e]*wm;}hip=hip*o+M.ab[1]*wm;this.hx=this.hx*o+M.ab[0]*wm;this.hz=this.hz*o+M.ab[2]*wm;this.dbg=PAS.clips[PAS.cd[M.i]].f;this.bas=damp(this.bas||0,!s.gk&&/^102_2/.test(PAS.clips[PAS.cd[M.i]].f)?wm:0,8,dt);this.cst=damp(this.cst??1,/^\*[^w]/.test(PAS.clips[PAS.cd[M.i]].f)?.05:1,10,dt);}
     /* frappe */
-    let a=this.act;if(a){if(!a.out)a.t+=dt;const e=a.c.dur-a.t;a.w=a.out?a.w-dt/.16:clamp(Math.min(a.w+dt/.07,e/.28),0,1);if(e<=0||a.w<=0){this.act=null;a=null;}else{const w=a.w,r=1-w;for(let b=0;b<A.length;b++)A[b]*=r;hip=hip*r+this.sample(a.c,a.t,w,a.mirror,A);}}
+    let a=this.act;if(a){if(!a.out)a.t+=dt;const e=a.c.dur-a.t;a.w=a.out?a.w-dt/(a.fo||.16):clamp(Math.min(a.w+dt/.07,e/.28),0,1);if(e<=0||a.w<=0){this.act=null;a=null;}else{const w=a.w,r=1-w;for(let b=0;b<A.length;b++)A[b]*=r;hip=hip*r+this.sample(a.c,a.t,w,a.mirror,A);}}
     for(let b=0;b<this.N;b++){const d=b*4;this.bones[b].quaternion.set(A[d],A[d+1],A[d+2],A[d+3]).normalize();}
     const B=this.bn;{const r=(1-.95*clamp((v-1.6)/1.4,0,1)*(1-sh))*(1-wm)+(this.cst??1)*wm;for(let n=0;n<4;n++)this.pro[n][0].quaternion.multiply(_q.identity().slerp(this.pro[n][1],r));}   // pronation : paumes vers les cuisses
     const H=this.bones[0];H.position.set(this.hx*this.hipK,hip*this.hipK,this.hz*this.hipK);
@@ -461,24 +465,7 @@ export class Figure{
         this.set(near+'UpLeg',-.95*c-.35*e,0,sd*.1,Math.max(c,e)*.85);this.set(near+'Leg',1.2*c+.75*e,0,0,Math.max(c,e)*.85);this.set(far+'UpLeg',-.35*c+.12*e,0,-sd*.18*e,Math.max(c,e)*.85);this.set(far+'Leg',.7*c+.12*e,0,0,Math.max(c,e)*.85);
         this.set('Spine1',0,0,-sd*.18*e,e);this.arms(.16+.2*(1-e),.35+.65*e,.45-.2*e,-.05,.6+.4*e,.55-.35*e,Math.min(1,pu*1.1));
       }}
-    else if(s.pose==='plonge'){                                                  // arrêt : bassin, inclinaison et gants viennent du calcul du match
-      const g=s.pg,sd=g.s,hp=H.position.y,near=sd>0?'Left':'Right',far=sd>0?'Right':'Left',S=this.scale;H.position.x=H.position.z=0;tx=0;
-      for(const n of['Spine','Spine1','Spine2','Neck','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg'])B[n].quaternion.slerp(_q.identity(),.9);
-      if(g.debout){                                                              // debout ou accroupi derrière le ballon
-        const c=clamp((.92-g.gy)/.42,0,1);H.position.y=hp-(.92-g.gy);ox=g.gx/S;ty=0;tz=-g.gx*.12;if(g.gy>.95){ty=g.gy-.95;H.position.y=hp;}this.set('Neck',.12+.1*c,0,0,1);this.set('Head',.12+.25*c-(g.hy>1.6?.4:0),0,0,1);
-        this.set('Spine',.30*c+.05,0,0,1);this.set('Spine1',.30*c,0,0,1);this.set(near+'UpLeg',-1.35*c-.12,0,sd*.16,1);this.set(near+'Leg',1.55*c+.2,0,0,1);this.set(far+'UpLeg',-.55*c-.1,0,-sd*.14,1);this.set(far+'Leg',1.75*c+.2,0,0,1);
-        const ys=g.gy+.50-.10*c,zs=.12+.34*c;for(const m of[1,-1]){const vx=g.hx-g.gx-m*.19,vy=g.hy-ys,vz=.50-zs*.3,l=Math.hypot(vx,vy,vz)||1,a=vx/l*m,b=vy/l,d=vz/l;this.arm1(m,a+.22*(1-Math.max(0,b)),b-.22,d,a-.16,b+.16,d+.12,Math.min(1,g.ext*1.6));}
-      }else{
-        const e=g.ext,up=Math.sin(Math.PI*clamp(g.u*1.4,0,1))*(1-g.ph*.5),r=g.r||0,cr=g.ph===2?Math.sin(Math.PI*Math.min(1,r*1.02)):0;tz=-sd*g.A;ox=(g.gx-sd*Math.sin(g.A)*hp*S)/S;ty=(g.gy-Math.cos(g.A)*hp*S)/S;
-        /* jambe d'appel tendue derrière, l'autre ramenée ; au sol les deux se relâchent ; pour se relever, un genou puis l'autre */
-        this.set(near+'UpLeg',.16*up-.12-1.0*cr,0,sd*(.05+.10*up),1);this.set(near+'Leg',.10+.25*(1-up)+1.7*cr,0,0,1);this.set(far+'UpLeg',-.75*up-.22-.7*cr,0,-sd*(.10+.16*up),1);this.set(far+'Leg',1.15*up+.35+1.4*cr,0,0,1);
-        this.set('Spine',.05+.35*cr,0,-sd*.10*e,1);this.set('Spine1',-.05+.2*cr,0,-sd*.14*e,1);this.set('Spine2',0,0,-sd*.10*e,1);this.set('Neck',-.1,0,sd*.22*e,1);this.set('Head',-.12,sd*.15,sd*.20*e,.9);
-        if(g.pris)this.arms(.25,.55*e+.1,.7,-.42,.55*e,.75,1);
-        else{const k=Math.min(1,e*1.5);this.arms(.20*(1-e)+.10,.98*e-.3*(1-e),.24+.4*(1-e),-.13,.97*e+.1,.22+.5*(1-e),k);}
-        if(cr>.05)this.arms(.4,-.75,.45,.1,-.9,.35,cr*.9);
-      }}
-    else if(s.pose==='slide'){const e=k;tx=-1.05*e;ty=-.05*e;H.position.y=damp(H.position.y,H.position.y,1,dt)*(1-e)+.30*e;tx=0;
-      this.set('Hips',-1.0,.25,0,e);this.set('RightUpLeg',-.45,0,-.05,e);this.set('RightLeg',.12,0,0,e);this.set('LeftUpLeg',-.75,0,.35,e);this.set('LeftLeg',1.75,0,0,e);this.set('Spine',.35,0,0,e);this.set('Spine1',.3,0,0,e);this.set('Neck',.35,0,0,e);this.arms(.6,-.6,-.55,.35,-.9,-.2,e);}
+    else if(s.pose==='plonge'){tx=tz=ty=ox=0;this.plongeon(s.pg,dt);}               // arrêt : bassin et gants viennent du calcul du match, le corps d'un geste capté
     else if(s.pose==='hold'){this.arms(.16,-.93,.22,-.30,.30,.90,k);}
     else if(s.pose==='throw'){const g=s.lache?1-k:0;this.arms(.14,.95-.75*g,.10+.95*g,-.34+.2*g,.86-.7*g,-.42+1.3*g,Math.min(1,k*1.6));this.rx('Spine1',-.16*k+.3*g*k);this.rx('Spine2',-.12*k);}
     else if(s.pose==='avion'){const q=Math.sin(this.idleT*2.6)*.30;this.arms(.98,.14,-.06,.98,.10,.02,k);tz+=q*k;this.rx('Head',-.12*k);}
@@ -487,6 +474,7 @@ export class Figure{
       this.set('Spine',-.10,0,0,e);this.set('Spine1',-.16,0,0,e);this.set('Spine2',-.12,0,0,e);this.set('Neck',-.10,0,0,e);this.set('Head',-.16,0,0,e);this.arms(.80,.42+.10*Math.sin(this.idleT*7),-.10,.55,.80,.15,e);tx-=.10*e;}
     else if(s.pose==='joy'){this.arms(.8,.6+.12*Math.sin(this.idleT*9),.1,.35,.9,.15,k);}
     else if(s.pose==='ready'){const bo=Math.sin(this.idleT*7.5)*.012*k;this.arms(.55,-.78,.3+bo*4,.12,-.12+bo*6,.95,k*.7);H.position.y+=bo;}
+    if(s.pose!=='plonge'&&this.kp>0){this.kp=Math.max(0,this.kp-dt/.16);const e=this.kp*this.kp*(3-2*this.kp),K=this.kq;for(let b=0;b<this.N;b++)this.bones[b].quaternion.slerp(_q.fromArray(K,b*4),e);H.position.y+=(this.ky-H.position.y)*e;}   // fin d'arrêt : retour en douceur
     /* gestes et duels, par-dessus la course */
     this.gk=damp(this.gk||0,s.sk?1:0,s.sk?26:9,dt);if(s.sk){if(this.gu===undefined||s.sk.u<this.gu-.2)this.gv=[.8+Math.random()*.42,(Math.random()-.5)*.6,(Math.random()-.5)*.35];this.gu=s.sk.u;this.gs=s.sk;}else this.gu=undefined;
     if(this.gk>.02&&this.gs&&s.pose!=='dive'&&s.pose!=='plonge'){const g=this.gs,gv=this.gv||[1,0,0],e=this.gk*gv[0],sd=g.side,u=g.u;this.rx('Spine1',gv[2]*.3*this.gk);
@@ -525,10 +513,48 @@ this.arm1(1,.22,-.97,-.09,.08,-.91,.40,1);this.arm1(-1,.24,-.96,-.07,.07,-.89,.4
       B.Neck.quaternion.setFromEuler(_e.set(.05,.05*Math.sin(t*.4),0));B.Head.quaternion.setFromEuler(_e.set(.02-.006*br,-.12+.10*Math.sin(t*.4),.015*Math.sin(t*.31)));}
     /* cheveux longs : un ressort, poussé par la course, les virages et les appuis */
     if(this.ba){const n=Math.min(dt,.033),c=Math.cos(this.yaw),z=Math.sin(this.yaw),lx=s.vx*c-s.vz*z,lz=s.vx*z+s.vz*c,hy=H.position.y,vy=this.hy0===undefined?0:(hy-this.hy0)/Math.max(dt,1e-3);this.hy0=hy;const t=[-lx*.014-lat*.006,Math.min(.07,Math.abs(lz)*.009),-Math.max(0,lz)*.016+Math.max(0,-lz)*.01];for(let e=0;e<3;e++){const f=(t[e]-this.ba[e])*95-this.bv[e]*7-(e===1?clamp(vy,-2,2)*2.4:0);this.bv[e]+=f*n;this.ba[e]=clamp(this.ba[e]+this.bv[e]*n,-.14,.14);}}
-    if(s.lookX!==undefined&&!(corps>.3&&(a.nom==='chute'||a.nom==='releve'))&&s.pose!=='dive'&&s.pose!=='plonge'){let r=Math.atan2(s.lookX-s.x,s.lookZ-s.z)-this.yaw;r=((r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;this.hd=damp(this.hd||0,Math.abs(r)<2.2?clamp(r,-1,1):0,6,dt);const d=Math.hypot(s.lookX-s.x,s.lookZ-s.z);B.Neck.quaternion.premultiply(_q.setFromAxisAngle(Y,this.hd*.45));B.Head.quaternion.premultiply(_q.setFromAxisAngle(Y,this.hd*.45));const m=clamp((v-1.5)/2,0,1);this.haut=damp(this.haut??1,s.porte?(s.touch>.05||Math.sin(this.idleT*2.3+(this.nz?this.nz[1]:0))<-.35?1:.1):1,7,dt);this.rx('Head',clamp(.9/Math.max(d,1.6),0,.35)*.75*this.haut-.13*m);this.rx('Neck',-.09*m*(1.3-.3*this.haut));}   // balle au pied : la tête se lève pour regarder le jeu, et ne replonge qu'à la touche
+    if(s.lookX!==undefined&&!(corps>.3&&(a.nom==='chute'||a.nom==='releve'||SOL[a.nom]))&&s.pose!=='dive'&&s.pose!=='plonge'){let r=Math.atan2(s.lookX-s.x,s.lookZ-s.z)-this.yaw;r=((r+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;this.hd=damp(this.hd||0,Math.abs(r)<2.2?clamp(r,-1,1):0,6,dt);const d=Math.hypot(s.lookX-s.x,s.lookZ-s.z);B.Neck.quaternion.premultiply(_q.setFromAxisAngle(Y,this.hd*.45));B.Head.quaternion.premultiply(_q.setFromAxisAngle(Y,this.hd*.45));const m=clamp((v-1.5)/2,0,1);this.haut=damp(this.haut??1,s.porte?(s.touch>.05||Math.sin(this.idleT*2.3+(this.nz?this.nz[1]:0))<-.35?1:.1):1,7,dt);this.rx('Head',clamp(.9/Math.max(d,1.6),0,.35)*.75*this.haut-.13*m);this.rx('Neck',-.09*m*(1.3-.3*this.haut));}   // balle au pied : la tête se lève pour regarder le jeu, et ne replonge qu'à la touche
     if(!s.pose&&!corps&&Math.abs(tz)>.02){B.Spine2.quaternion.premultiply(_q.setFromAxisAngle(Z,-tz*.24));B.Neck.quaternion.premultiply(_q.setFromAxisAngle(Z,-tz*.26));B.Head.quaternion.premultiply(_q.setFromAxisAngle(Z,-tz*.24));}      // dans un virage le corps penche, la tête reste droite
+    if(corps&&s.acy)ty+=s.acy*a.w*Math.exp(-(((a.t-a.c.contact)/.17)**2));   // un ballon un peu plus haut ou plus bas : le saut s'adapte
     this.tilt.rotation.set(tx,ry,tz);this.tilt.position.set(ox,ty+(s.jump||0),0);
-    this.tn=s.tend||0;this.ball=s.touch>.02||this.gk>.3?s:null;const free=corps>.25&&a.nom!=='joie'&&a.nom!=='poulet'&&!(a.nom==='releve'&&a.t>.75||a.nom==='chute'&&a.t>2.1||a.nom[0]!=='c'&&a.nom!=='releve'&&hip<this.hip0/this.hipK*.985&&a.t<a.c.contact-.12)||s.pose==='plonge'&&!s.pg.debout||s.pose==='dive'||s.pose==='slide'||s.pose==='genoux'||(s.jump||0)>.02;if(s.pose!=='menu')this.plant(dt,free,Math.hypot(s.x-(this.lx??s.x),s.z-(this.lz??s.z))>.9);this.lx=s.x;this.lz=s.z;
+    this.tn=s.tend||0;this.ball=s.touch>.02||this.gk>.3?s:null;const free=corps>.25&&SOL[a.nom]?a.t>SOL[a.nom]&&a.t<a.c.dur-.2:corps>.25&&a.nom!=='joie'&&a.nom!=='poulet'&&!(a.nom==='releve'&&a.t>.75||a.nom==='chute'&&a.t>2.1||a.nom[0]!=='c'&&a.nom!=='releve'&&hip<this.hip0/this.hipK*.985&&a.t<a.c.contact-.12)||s.pose==='plonge'&&!s.pg.debout||s.pose==='dive'||s.pose==='slide'||s.pose==='genoux'||(s.jump||0)>.02;if(s.pose!=='menu')this.plant(dt,free,Math.hypot(s.x-(this.lx??s.x),s.z-(this.lz??s.z))>.9);this.lx=s.x;this.lz=s.z;
+  }
+  /* Gardien : la pose vient d'un clip choisi selon la hauteur du ballon (g.cl), calé sur le vol, la réception puis le relevé.
+     Le bassin (gx, gy) et les gants (hx, hy) restent ceux du match : ce que l'on voit est ce qui arrête. */
+  plongeon(g,dt){
+    const S=this.scale,sd=g.s,B=this.bn,H=this.bones[0],N=this.N,c=AN[g.cl]||AN.g_mi,deb=!!g.debout,mir=!deb&&sd<0,A=this.ka||(this.ka=new Float32Array(N*4)),L=this.kb||(this.kb=new Float32Array(N*4)),K=this.kq||(this.kq=new Float32Array(N*4)),hx0=this.hx,hz0=this.hz;
+    if(!(this.kp>0)||g.ph===0&&this.kph>0)this.kt=0;this.kp=Math.min(1,(this.kp||0)+dt/.08);this.kph=g.ph;
+    if(g.ph===0)this.kt=Math.max(this.kt,c.contact*Math.min(1,g.u));else if(g.ph===1)this.kt=Math.min(c.dur,Math.max(this.kt,c.contact)+dt*(deb?.8:1.25));
+    A.fill(0);let y=this.sample(c,this.kt,1,mir,A)*this.hipK,e=0;
+    if(g.ph===2){const r=clamp(g.r,0,1);e=lisse(r,0,.32);L.fill(0);const yl=this.sample(AN.g_leve,r*AN.g_leve.dur,1,mir,L)*this.hipK;y=g.gy/S*(1-e)+yl*e;}
+    this.hx=hx0;this.hz=hz0;
+    for(let b=0;b<N;b++){const d=b*4;_qa.set(A[d],A[d+1],A[d+2],A[d+3]).normalize();
+      if(b===0&&!deb){                                                             // inclinaison du corps : celle du match, partagée entre le bassin et le dos
+        _va.set(0,1,0).applyQuaternion(_qa);const a0=Math.atan2(_va.x,_va.y);let q=sd*g.A-a0;q-=6.28318*Math.round(q/6.28318);this.kd=clamp(q,-.9,.9)*(1-e);_qa.premultiply(_q.setFromAxisAngle(Z,-this.kd*.6));}
+      if(e>0){_qb.set(L[d],L[d+1],L[d+2],L[d+3]).normalize();if(b===0)_qb.premultiply(_q.setFromAxisAngle(Y,sd*1.5708*(1-lisse(g.r,.15,.9))));_qa.slerp(_qb,e);}
+      this.bones[b].quaternion.slerp(_qa,this.kp);}
+    if(!deb){const q=-this.kd*.2*this.kp;for(const n of['Spine1','Spine2'])B[n].quaternion.multiply(_q.setFromAxisAngle(Z,q));}
+    if(g.ph!==2)y=deb?Math.max(y,g.gy>.95?g.gy/S:0):g.gy/S;
+    H.position.x=g.gx/S;H.position.z=0;H.position.y+=(y-H.position.y)*this.kp;
+    /* gants : ils vont au ballon du calcul ; après une parade, les bras reprennent le geste */
+    const ap=g.ph===0?1:Math.max(0,1-(this.kt-c.contact)/.22),k=(g.pris?1:ap)*Math.min(1,g.ext*(deb?1.6:1.5))*this.kp;
+    if(k>.01){const ux=g.hx-g.gx,uy=g.hy-g.gy-.4,l=Math.hypot(ux,uy)||1,px=uy/l*.105,py=-ux/l*.105,loin=!deb&&!g.pris&&g.A>.9;let df=0,dx=0,dy=0;
+      for(const m of[1,-1]){const q=deb?m:px>=0?m:-m;this.bras(m,(g.hx+px*q)/S,Math.max(.07,(g.hy+py*q)/S),.17/S,loin&&m!==sd?k*.5:k);if(this.brD>df){df=this.brD;dx=this.brX;dy=this.brY;}this.paume(m,0,-.15,1,.85*k,.35);}
+      df=Math.min(df,.32)*k;H.position.x+=dx*df;H.position.y+=dy*df;}                                                 // trop court : le corps s'étire vers le ballon
+    if(!deb&&g.ph>0){let bas=9;for(const n of['Left','Right']){_va.copy(B[n+'UpLeg'].position).applyQuaternion(H.quaternion);_vb.copy(B[n+'Leg'].position).applyQuaternion(_q.copy(H.quaternion).multiply(B[n+'UpLeg'].quaternion));bas=Math.min(bas,H.position.y+_va.y+_vb.y);}if(bas<.06)H.position.y+=.06-bas;}      // genoux sur l'herbe
+    for(const m of[1,-1]){const h=this.main(m);if(h.y<.075/S)this.bras(m,h.x+(h.x-H.position.x)*.12,.085/S,h.z,1,0);}                 // les mains se posent sur l'herbe, jamais dessous
+    for(let b=0;b<N;b++)this.bones[b].quaternion.toArray(K,b*4);this.ky=H.position.y;
+  }
+  /* amène une main (m : 1 gauche, -1 droite) sur un point du repère du joueur ; l'épaule tourne, le coude plie dans son plan */
+  main(m){const B=this.bn,S=m>0?'Left':'Right',p=this.mnP||(this.mnP=new THREE.Vector3()),q=this.mnQ||(this.mnQ=new Q());p.copy(this.bones[0].position);q.copy(this.bones[0].quaternion);for(const o of[B.Spine,B.Spine1,B.Spine2,B[S+'Shoulder'],B[S+'Arm'],B[S+'ForeArm'],B[S+'Hand']]){p.add(_va.copy(o.position).applyQuaternion(q));q.multiply(o.quaternion);}return p;}
+  bras(m,x,y,z,k,pa_=.09){
+    const B=this.bn,S=m>0?'Left':'Right',U=B[S+'Arm'],F=B[S+'ForeArm'],h=this.brP||(this.brP=[0,1,2,3,4,5,6].map(()=>new THREE.Vector3())),q=this.brQ||(this.brQ=[0,1,2,3].map(()=>new Q())),[pa,pc,ph,a,b,n,t]=h,[qp,qa,qf,r]=q;
+    pa.copy(this.bones[0].position);qp.copy(this.bones[0].quaternion);for(const o of[B.Spine,B.Spine1,B.Spine2,B[S+'Shoulder']]){pa.add(a.copy(o.position).applyQuaternion(qp));qp.multiply(o.quaternion);}
+    pa.add(a.copy(U.position).applyQuaternion(qp));qa.copy(qp).multiply(U.quaternion);pc.copy(F.position).applyQuaternion(qa).add(pa);qf.copy(qa).multiply(F.quaternion);ph.copy(B[S+'Hand'].position).applyQuaternion(qf).add(pc);
+    t.set(x,y,z).sub(pa);const l1=pc.distanceTo(pa),l2=ph.distanceTo(pc),L=t.length()||1,d=clamp(L-pa_,Math.abs(l1-l2)+.13,(l1+l2)*.992);t.multiplyScalar(1/L);this.brD=Math.max(0,L-pa_-(l1+l2)*.992);this.brX=t.x;this.brY=t.y;
+    a.copy(pc).sub(pa);b.copy(ph).sub(pc);n.crossVectors(a,b);if(n.lengthSq()<1e-6)n.set(1,0,0).applyQuaternion(qa);n.normalize();
+    const cur=a.angleTo(b),veut=Math.PI-Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1));r.setFromAxisAngle(n,veut-cur);b.applyQuaternion(r);qf.premultiply(r);a.add(b).normalize();r.setFromUnitVectors(a,t);qa.premultiply(r);qf.premultiply(r);
+    r.copy(qa).invert().multiply(qf);F.quaternion.slerp(r,k);r.copy(qp).invert().multiply(qa);U.quaternion.slerp(r,k);
   }
   /* Appuis. Le point fixe est la semelle, pas la cheville : on pose le talon, on roule, on pousse sur la pointe.
      Tant que l'appui dure, ce point ne bouge pas ; si la jambe devient trop courte, le talon se lève autour de la pointe. */

@@ -1,0 +1,9 @@
+/* But sur retourné, puis ralenti : le geste doit y être rejoué. node vue.mjs ralenti.mjs <sortie> [largeur] [hauteur] */
+export default async({page,args})=>{const [l=844,h=390]=args.map(Number),p=await page(l,h,{len:'120'});
+  const r=await p.ev(`(()=>{const G=__g,R=G.R,R0=R.render;window.__hold=1;R.render=()=>{};G.start(null);const w=G.w,b=w.ball,sg=Math.sign(SIM.ATT[0]),P=w.players;for(let i=0;i<200;i++)G.tick(1/60);let ok='';
+    for(let e=0;e<25&&!ok;e++){w.mode='play';w.restart=null;w.owner=w.passTarget=w.passFrom=w.cmd=null;P.forEach((q,i)=>{q.x=(i%2?-1:1)*18;q.z=(i-8)*.8;q.acro=q.dv=null;q.commitT=q.recoverT=q.fallT=q.jumpT=q.kickCd=0;});
+      const q=P[6],z0=sg*26;q.x=0;q.z=z0;q.fx=0;q.fz=-sg;q.vx=q.vz=0;b.x=0;b.z=z0-.25*sg;b.y=3.6;b.vx=b.vz=0;b.vy=-3.4;w.lastKicker=P[5];
+      let y=3.6,v=-3.4;for(let i=0;i<40;i++){v-=9.81/120;y+=v/120;}q.acro={k:'retourne',t:0,T:.33,D:1.6,x0:0,z0,cx:0,cz:z0,bx:0,by:y,bz:b.z,dy:0,fait:false,c:null};
+      for(let i=0;i<110&&!ok;i++){G.tick(1/60);if(w.mode==='goal')ok='but essai '+(e+1);}}
+    if(!ok)return 'pas de but';for(let i=0;i<30;i++)G.tick(1/60);G.startReplay();if(G.state!=='replay')return ok+', ralenti non lancé';const vus={};let n=0;while(G.state==='replay'&&n<900){G.tick(1/60);n++;const a=G.figs()[6].act;if(a){vus[a.nom]=(vus[a.nom]||0)+1;if(a.nom==='retourne'&&a.t>.36&&!window.fige){window.fige=1;R.render=R0;G.tick(1/60);return ok+' | geste au ralenti : '+JSON.stringify(vus);}}}return ok+' | ralenti sans retourné '+JSON.stringify(vus);})()`);
+  await p.shot('ralenti');const s=await p.ev(`(()=>{let n=0;const R=__g.R,R0=R.render;R.render=()=>{};while(__g.state==='replay'&&n<1500){__g.tick(1/60);n++;}for(let i=0;i<120;i++)__g.tick(1/60);R.render=R0;return __g.state;})()`);console.log(l+'x'+h,r,'| après :',s,'| erreurs',JSON.stringify(p.err));};
