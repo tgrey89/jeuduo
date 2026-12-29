@@ -130,7 +130,7 @@ function hairMaterial(k, col) {
   const id = k + (col || ''),
     q = STYLES[k] && new THREE.Color(col || CHEV[k]).multiplyScalar(1.5);
   return (poils[id] = poils[id] ||
-    (q ? [matiereMeches(THREE, q), matiereMeches(THREE, q, true)] : 0) || [
+    (q ? [false, true].map((loin) => matiereMeches(THREE, q, loin, false, STYLES[k].frise)) : 0) || [
       poil(k, col || CHEV[k]),
       poil(k, col || CHEV[k], true),
     ]);

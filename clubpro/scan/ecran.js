@@ -174,8 +174,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     await new Promise((r) => setTimeout(r, 30));
     const f = V[0],
       pe = peau(f),
-      lu = cheveux(f, pe) || hautes(f, pe),
-      o = construire(V, lu, 1536, sexe);
+      brut = cheveux(f, pe) || hautes(f, pe),
+      o = construire(V, brut, 1536, sexe),
+      /* même correction de lumière que la peau */
+      lu = brut && brut.map((x, k) => Math.min(255, x * Math.pow(o.gain[k], 1 / 2.2)));
     const garde =
       essai && dernier
         ? { cheveux: essai.cheveux, tk: essai.tk, yeux: essai.yeux, clair: essai.clair }

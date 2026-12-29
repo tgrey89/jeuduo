@@ -3,6 +3,9 @@
    ajuster(M, carte, vues) -> {c, e, cam[]} : identité, expression, caméra de chaque vue (distance comprise : l'effet selfie est corrigé)
    modeler(M, carte, F)    -> positions des sommets, avec le reste d'écart à la photo
    peindre(...)            -> peau dépliée ; tout est calculé sur l'appareil */
+import { implanter } from './implantation.js';
+import { unifier } from './teint.js';
+import { gainPhoto } from './exposition.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, x) => {
     x = cl((x - a) / (b - a), 0, 1);
@@ -860,7 +863,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
       const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
       return s - Math.floor(s);
     },
-    gn = opt.gain || [1, 1, 1];
+    gn = opt.gain ? opt.gain(ton.map(srgb)) : [1, 1, 1];
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
       const o = y * S + x,
@@ -904,7 +907,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
       }
       out[o * 4 + 3] = 255;
     }
-  return { data: out, S, ton: ton.map(srgb), dens: ha, g, barbe: bs };
+  return { data: out, S, ton: ton.map((x, k) => srgb(x * gn[k])), gain: gn, dens: ha, g, barbe: bs };
 }
 /* Racines des cheveux : la peau foncée sous la coupe. t : teinte 0-255, k : force (0 rasé, 1 dense) */
 export function racines(d, S, dens, g, t, k) {
@@ -1258,7 +1261,7 @@ export function construire(vues, cheveux, S = 1536, sexe = 'm') {
     v = vues[f],
     b = lit(fond, S),
     P = peindre(M, C, F, G, vues, b),
-    X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f' }),
+    X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f', gain: (ton) => gainPhoto(v, ton) }),
     c = document.createElement('canvas');
   c.width = S;
   c.height = Math.round(S * 0.725);
@@ -1280,6 +1283,7 @@ export function construire(vues, cheveux, S = 1536, sexe = 'm') {
     img: c,
     dens: d,
     ton: X.ton,
+    gain: X.gain.map((x) => +x.toFixed(3)),
     ir: couleurIris(v),
     ri: rayonIris(v, F.cam[f]),
     forme: { c: F.c.map((x) => +x.toFixed(3)), e: F.e.map((x) => +x.toFixed(3)), k: F.cam[f], p: enB(xy) },
@@ -1319,14 +1323,17 @@ export function habillerTete(f, gain, teinte, k, iris) {
   }
   const g = f.dens.width,
     q = lit(f.dens, g).data,
-    D = new Float32Array(g * g);
-  for (let i = 0; i < g * g; i++) D[i] = q[i * 4] / 255;
+    lu = new Float32Array(g * g);
+  for (let i = 0; i < g * g; i++) lu[i] = q[i * 4] / 255;
+  const { cases: D, sommets } = implanter(PRETE.M, lu, g, f.sexe);
+  const ton = f.ton.map((v, i) => v * gain[i]);
+  unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f');
   if (k) racines(d, S, D, g, teinte, k);
   x.putImageData(I, 0, 0);
   const n = Math.round(S * 0.25);
   x.putImageData(new ImageData(dessinerOeil(n, iris, f.ri || 0.6), n, n), 0, S - n);
   const t = new Uint8Array(g * g);
   for (let y = 0; y < g; y++) for (let i = 0; i < g; i++) t[(g - 1 - y) * g + i] = D[y * g + i] * 255;
-  return { c, D, g, t };
+  return { c, D, g, t, sommets };
 }
 export { surPoints };

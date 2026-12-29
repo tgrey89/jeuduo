@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 43`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 47`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -143,11 +143,21 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `allures.js`, `RELIEF` : différences entre profils multipliées par 1,6, pour se voir à la caméra du match.
 - Limite : de côté à plus de 3,4 m/s sans tourner, encore 27 à 32 cm (rare : le joueur se tourne en général).
 
+## v47 : visages et cheveux sans trous
+- Cause des trous : l'implantation était lue sur l'image dépliée du crâne, qui a des coutures (derrière l'oreille, sur le côté), et suivait trop la photo (encoches de l'afro, cheveux sur la joue).
+- `scan/implantation.js` : contour tracé sur la tête en 3D (`CONTOUR`, homme et femme), symétrique ; la photo ne règle que la hauteur du front et des golfes, dans des limites. `conflits` repeint les cases du crâne qui montraient l'intérieur de la bouche.
+- `scan/teint.js` : retire les taches de lumière de la photo, raccorde visage et crâne, refait l'ombre de barbe des hommes, éclaircit les cernes. Appliqué au chargement : les visages déjà scannés en profitent.
+- `scan/exposition.js` : le blanc des yeux sert de repère de lumière ; une photo sombre ou jaune ne fonce plus la peau. Appliqué au scan : un ancien visage doit être rescanné.
+- `cheveux.js` : afro en touffes frisées (`frise`), tresses jusqu'à la nuque, mèches du bord en pointe ; couleurs moins vives (`POIL`, `joueurs/tete.js`).
+- Contrôles : `tetes.mjs` (les 16 têtes tout autour), `scan.mjs` (scan complet de visages générés, deux mauvaises lumières).
+- Préparation des 16 têtes au démarrage : 0,55 s puis 1,1 s sur PC ; fluidité inchangée.
+
 ## À améliorer
 Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
 
-- Joueurs : tresses plaquées en pointillés et dreads clairsemées, vues de près.
-- Scan du visage : bon sur les photos du propriétaire du jeu, résultats bizarres sur celles d'autres personnes. À reprendre juste après les courses, avec des visages variés (générés, licence libre ; jamais de vraie photo dans le dépôt).
+- Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
+- Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
+- Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.

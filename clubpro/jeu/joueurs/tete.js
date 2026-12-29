@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { caler, deformer, normales, sortir } from '../../scan/visage.js';
 import { charge } from '../../scan/repere.js';
+import { surCrane } from '../../scan/implantation.js';
 import { LONGS, STYLES, matiereMeches } from '../cheveux.js';
 import {
   PRETE,
@@ -34,6 +35,14 @@ const COUPE2 = {
 
 export const chargeTete = () => chargerTete(charge, new URL('../../scan/', import.meta.url).href);
 
+/* Une chevelure réelle est peu saturée, et sa partie claire ne dépasse pas une certaine clarté. */
+const POIL = { gris: 0.14, max: 0.24 };
+function couleurPoil(c) {
+  const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
+    k = l > POIL.max ? POIL.max / l : 1;
+  return new THREE.Color().setRGB(...c.map((x) => (x + (l - x) * POIL.gris) * k));
+}
+
 function tete2(f) {
   const wb = balance(f.ton),
     t2 = f.ton.map((x, i) => x * wb[i]),
@@ -53,7 +62,7 @@ function tete2(f) {
   const map = new THREE.CanvasTexture(H.c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const col = new THREE.Color().setRGB(...tr.map((x) => Math.pow(x / 255, 2.2) * (auto ? 1.9 : 1.35))),
+  const col = couleurPoil(tr.map((x) => Math.pow(x / 255, 2.2) * (auto ? 1.9 : 1.35))),
     dt = new THREE.DataTexture(H.t, H.g, H.g, THREE.RedFormat);
   dt.magFilter = dt.minFilter = THREE.LinearFilter;
   dt.needsUpdate = true;
@@ -99,7 +108,7 @@ function tete2(f) {
     tete: dress(mt, 'skin', false, null),
     poil:
       STYLES[k] || lg
-        ? [matiereMeches(THREE, col, false, lg), matiereMeches(THREE, col, true, lg)]
+        ? [false, true].map((loin) => matiereMeches(THREE, col, loin, lg, !lg && STYLES[k].frise))
         : [
             poilTete(THREE, dt, col, false, k === 'b' || k === 'g'),
             poilTete(THREE, dt, col, true, k === 'b' || k === 'g'),
@@ -264,18 +273,20 @@ function geoTete(v, bk) {
     const a = Math.round(255 * w),
       b = Math.round((255 - a) * q);
     sw.set([a, b, 255 - a - b, 0], i * 4);
-    ao[i] = oeS.has(i)
-      ? 255
-      : Math.round(
-          60 +
-            190 *
-              Math.min(
-                1,
-                zo[
-                  (Math.min(127, ((1 - M.uv[i * 2 + 1]) * 128) | 0) * 128 + Math.min(127, (M.uv[i * 2] * 128) | 0)) * 4
-                ] / 140,
-              ),
-        );
+    ao[i] =
+      oeS.has(i) || surCrane(M, i)
+        ? 250
+        : Math.round(
+            60 +
+              190 *
+                Math.min(
+                  1,
+                  zo[
+                    (Math.min(127, ((1 - M.uv[i * 2 + 1]) * 128) | 0) * 128 + Math.min(127, (M.uv[i * 2] * 128) | 0)) *
+                      4
+                  ] / 140,
+                ),
+          );
   }
   const mk = (ix) => {
     const g = new THREE.BufferGeometry();
@@ -382,16 +393,8 @@ function geoTete(v, bk) {
       S = Lp[10 * 3 + 1] - Lp[152 * 3 + 1],
       cx = [0, Lp[152 * 3 + 1], (Lp[234 * 3 + 2] + Lp[454 * 3 + 2]) / 2 - 0.018],
       tt = new Float32Array(n * 4),
-      G = v.H.g,
-      De = v.H.D,
-      de = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      for (let d = 0; d < 3; d++) tt[i * 4 + d] = (pos[i * 3 + d] - cx[d]) / S;
-      de[i] =
-        M.uv[i * 2 + 1] < 0.28
-          ? 0
-          : De[Math.min(G - 1, ((1 - M.uv[i * 2 + 1]) * G) | 0) * G + Math.min(G - 1, (M.uv[i * 2] * G) | 0)];
-    }
+      de = v.H.sommets;
+    for (let i = 0; i < n; i++) for (let d = 0; d < 3; d++) tt[i * 4 + d] = (pos[i * 3 + d] - cx[d]) / S;
     const o = { pos, nor: N, tc: tt, idx: M.moy, dens: (i) => de[i], c0: cx, yh: yH, yn: yN };
     if (LONGS[v.k]) {
       const a = s.attributes.position.array,
@@ -413,13 +416,7 @@ function geoTete(v, bk) {
     hc.setDrawRange(0, 0);
     hc.userData.low = hc;
   }
-  if (v.k)
-    for (let i = 0; i < n; i++)
-      if (M.uv[i * 2 + 1] > 0.28) {
-        const G = v.H.g,
-          q = v.H.D[Math.min(G - 1, ((1 - M.uv[i * 2 + 1]) * G) | 0) * G + Math.min(G - 1, (M.uv[i * 2] * G) | 0)];
-        ao[i] *= 1 - (v.lg ? 0.5 : 0.62) * q;
-      }
+  if (v.k) for (let i = 0; i < n; i++) ao[i] *= 1 - (v.lg ? 0.5 : 0.62) * v.H.sommets[i];
   /* corps sans sa tête : repérée par la texture ET par la place, sinon l'avant-bras gauche, qui déborde sur cette zone de texture, partait avec */
   const o = new THREE.BufferGeometry(),
     U = s.attributes.uv.array,

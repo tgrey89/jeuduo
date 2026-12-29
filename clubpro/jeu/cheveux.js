@@ -62,6 +62,31 @@ export const COUPES_NOMS = {
   },
 };
 export const STYLES = {
+  /* touffes frisées : lames larges, orientées dans tous les sens */
+  b: {
+    frise: true,
+    n: 5200,
+    seg: 2,
+    lar: 1.5,
+    haut: 4.3,
+    bas: 2.3,
+    mil: 3.7,
+    jit: 0.8,
+    gr: 0,
+    dir: (p, h) => [1, p[0] * 0.3, 0.1 * h, 0],
+  },
+  g: {
+    frise: true,
+    n: 9500,
+    seg: 1,
+    lar: 0.9,
+    haut: 1.15,
+    bas: 0.5,
+    mil: 0.85,
+    jit: 0.7,
+    gr: 0,
+    dir: () => [1, 0, 0, 0],
+  },
   c: {
     n: 12500,
     seg: 2,
@@ -146,16 +171,21 @@ export const STYLES = {
     dir: (p, h) => [0.8, -p[0] * 1.2, 0.55 * h, -0.12],
   },
   t: {
-    n: 15000,
+    n: 17000,
     seg: 2,
-    lar: 0.26,
-    haut: 0.62,
-    bas: 0.5,
-    mil: 0.55,
-    jit: 0.1,
+    lar: 0.3,
+    haut: 1.05,
+    bas: 0.8,
+    mil: 0.95,
+    jit: 0.05,
     gr: 0,
-    masque: (p) => ss(0.16, 0.34, Math.abs(((Math.atan2(p[0], p[1] - 0.62) * 4.4 + 50.5) % 1) - 0.5) * -1 + 0.5),
-    dir: (p, h) => [0.3, 0, -0.35 * (1 - h), -0.9],
+    /* rangs du front vers la nuque ; derrière, ils descendent */
+    masque: (p) =>
+      ss(0.2, 0.32, 0.5 - Math.abs(((Math.atan2(p[0], Math.max(0.3, p[1] - 0.62)) * 4.4 + 50.5) % 1) - 0.5)),
+    dir: (p) => {
+      const bas = ss(0.05, -0.35, p[2]);
+      return [0.3, 0, -0.9 * bas, -0.9 * (1 - bas)];
+    },
   },
 };
 /* o : {pos, nor, tc, idx, dens(i) 0-1} ; ech : cm -> unité du maillage. Rend {pos,nor,tan,uv,h,v,src,idx} */
@@ -400,7 +430,8 @@ export function longues(o, G, ech, part = 1) {
     B = [],
     I = [];
   /* chemin : points {p, n (vers l'extérieur)} -> ruban */
-  const ruban = (ch, W, va, bal, src, eff = 1) => {
+  /* racineFine : largeur à la racine ; une mèche du bord naît en pointe, sinon la lisière fait des dents */
+  const ruban = (ch, W, va, bal, src, eff = 1, racineFine = 1) => {
     const m = ch.length,
       o0 = P.length / 3,
       u0 = Math.floor(R() * 4) / 4;
@@ -414,7 +445,7 @@ export function longues(o, G, ech, part = 1) {
       let s = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]];
       const ls = Math.hypot(...s) || 1,
         y = k / (m - 1),
-        w = W * (eff ? 0.75 + 0.25 * Math.sin(PI * Math.min(1, 0.25 + y * 0.9)) : 1);
+        w = W * (eff ? 0.75 + 0.25 * Math.sin(PI * Math.min(1, 0.25 + y * 0.9)) : 1) * (k ? 1 : racineFine);
       for (const z of [-1, 1]) {
         for (let e = 0; e < 3; e++) {
           P.push(ch[k].p[e] + (s[e] / ls) * z * w * 0.5 - n[e] * 0.06 * w);
@@ -422,7 +453,7 @@ export function longues(o, G, ech, part = 1) {
           TG.push(t[e]);
         }
         UV.push(u0 + (z > 0 ? 0.245 : 0.005), y);
-        H.push(0.35 + 0.65 * y);
+        H.push(racineFine < 1 ? 0.6 + 0.4 * y : 0.35 + 0.65 * y);
         V.push(va);
         B.push(bal ? bal(y, ch[k].p) : 0);
         Q.push(src);
@@ -521,7 +552,8 @@ export function longues(o, G, ech, part = 1) {
           rr = rs(f, th) + (0.1 + Math.sin(PI * y) * 0.35 + 0.25 * y) * ech + cou * 0.6 * Math.min(1, y * 4);
         ch.push({ p: [0, 1, 2].map((e) => C[e] + d[e] * rr), n: d });
       }
-      ruban(ch, lar * 0.72, va, null, ix[0]);
+      const bord = ss(0.4, 1, Math.min(dens(ix[0]), dens(ix[1]), dens(ix[2])));
+      ruban(ch, lar * (0.26 + 0.46 * bord), va, null, ix[0], 1, 0.12);
       continue;
     }
     /* lâchés : raie au milieu, derrière les oreilles, puis dans le dos ou devant l'épaule */
@@ -611,11 +643,13 @@ export function longues(o, G, ech, part = 1) {
       va,
       bob ? (e) => 0.3 * ss(0.4, 1, e) : (e, p) => 0.85 * ss(0, 1, (c0[1] + 4 * ech - p[1]) / (24 * ech)),
       ix[0],
+      1,
+      dens(ix[0]) < 0.95 ? 0.12 : 1,
     );
   }
   if (part > 0.2) {
-    const m = part < 1 ? 600 : 700,
-      noue = G.queue || G.chignon;
+    const noue = G.queue || G.chignon,
+      m = noue ? 1300 : 700;
     for (let q = 0; q < m && tot; q++) {
       let t = T[Math.floor(R() * T.length)],
         best = t,
@@ -630,6 +664,7 @@ export function longues(o, G, ech, part = 1) {
       }
       if (tc[idx[best] * 4 + 1] < 0.45) continue;
       if (G.masque && G.masque([0, 1, 2].map((e) => tc[idx[best] * 4 + e])) < 0.5) continue;
+      if (!noue && tc[idx[best] * 4 + 1] < 0.85 && tc[idx[best] * 4 + 2] > 0) continue;
       const i = idx[best],
         p = dans(best),
         a = p[0] - C[0],
@@ -661,7 +696,7 @@ export function longues(o, G, ech, part = 1) {
             t2 = t0 + (si_ * d * (f < 1 ? 0.95 : 0.6)) / Math.max(0.4, Math.sin(f));
           ch.push({ p: sph(f2, t2, rs(f2, t2) + (0.05 + 0.35 * Math.sin(PI * y * 0.6)) * ech), n: nsph(f2, t2) });
         }
-      ruban(ch, (part < 1 ? 0.3 : 0.24) * ech, 0.7 + 0.4 * R(), null, i);
+      ruban(ch, (part < 1 ? 0.3 : 0.24) * ech, 0.7 + 0.4 * R(), null, i, 1, noue ? 0.5 : 1);
     }
   }
   if (G.queue && G.natte) {
@@ -864,11 +899,34 @@ const dessinLongs = (n = 512) => {
     }),
   );
 };
+/* Touffe frisée : petites boucles serrées dans une forme arrondie, plus claires vers la pointe. */
+function dessinFrise(n = 512) {
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d'),
+    R = alea(17),
+    l = n / 4;
+  for (let m = 0; m < 4; m++)
+    for (let k = 0; k < 190; k++) {
+      const y = R(),
+        demi = 0.4 * Math.sqrt(Math.max(0, 1 - ((y - 0.25) / 0.7) ** 2)),
+        r = l * (0.035 + 0.05 * R()),
+        s = Math.round(60 + 150 * R()),
+        a = R() * 6.3;
+      if (y > 0.93) continue;
+      g.strokeStyle = `rgb(${s},${s},${s})`;
+      g.lineWidth = l * (0.014 + 0.012 * R());
+      g.beginPath();
+      g.arc(l * (m + 0.5 + (R() * 2 - 1) * demi), n * (1 - y), r, a, a + 3.4 + 2 * R());
+      g.stroke();
+    }
+  return c;
+}
 const TXM = {};
-export function matiereMeches(THREE, col, far, long) {
-  const kt = long ? 'l' : 'c';
+export function matiereMeches(THREE, col, far, long, frise) {
+  const kt = frise ? 'f' : long ? 'l' : 'c';
   if (!TXM[kt]) {
-    TXM[kt] = new THREE.CanvasTexture(long ? dessinLongs() : dessinMeches());
+    TXM[kt] = new THREE.CanvasTexture(frise ? dessinFrise() : long ? dessinLongs() : dessinMeches());
     TXM[kt].anisotropy = 8;
   }
   const b = { color: col, map: TXM[kt], alphaTest: far ? 0.2 : 0.32, side: THREE.DoubleSide, alphaToCoverage: !far },
