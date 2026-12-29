@@ -43,7 +43,9 @@ export function lireBase(u8, os, joints) {
       fin[i] = c.o + c.n - 1;
     }
   });
-  const B = { n, nb, q, r, ord, mir, clips: H.clips, cd, deb, fin };
+  /* cycles (nom avec *) : foulées régulières, faites pour être répétées */
+  const cyc = Uint8Array.from(cd, (k) => (H.clips[k].f.includes('*') ? 1 : 0));
+  const B = { n, nb, q, r, ord, mir, clips: H.clips, cd, deb, fin, cyc };
   traits(B, H.bones, joints);
   return B;
 }
@@ -176,6 +178,9 @@ for (const b of [12, 18])
     MI[b + k] = b + 3 + k;
     MI[b + 3 + k] = b + k;
   }
+/* coût ajouté aux extraits quand l'allure est régulière ; plus fort de côté, où seuls les cycles gardent les pieds au sol */
+const STABLE = 0.6;
+const STABLE_COTE = 6;
 export class Marche {
   constructor(B) {
     this.B = B;
@@ -253,14 +258,23 @@ export class Marche {
       if (r > 4) bc = cout(i0, this.m ? qm : q, 1e9) * 0.72 - 0.25;
     }
     this.cc = bc;
+    /* allure régulière : on préfère une vraie foulée à un extrait ; un extrait ne revient jamais en arrière, sinon le joueur se fige et glisse */
+    const cyc = B.cyc,
+      regulier = this.stable ? (this.cote ? STABLE_COTE : STABLE) : 0,
+      ici = this.i >= 0 && !cyc[i0] ? B.cd[i0] : -1,
+      passe = this.tq > 0 ? this.quitte : -1;
+    if (bi < 0 && bc < 1e9 && !cyc[i0]) bc += regulier;
     const vois = (i) => {
-      let c = cout(i, q, bc);
+      const k = B.cd[i];
+      if ((k === ici && i <= i0) || k === passe) return;
+      const p = cyc[i] ? 0 : regulier;
+      let c = cout(i, q, bc - p) + p;
       if (c < bc) {
         bc = c;
         bi = i;
         bm = false;
       }
-      c = cout(i, qm, bc);
+      c = cout(i, qm, bc - p) + p;
       if (c < bc) {
         bc = c;
         bi = i;
@@ -281,6 +295,10 @@ export class Marche {
     }
     this.c = bc;
     if (bi < 0 || (!force && bm === this.m && B.cd[bi] === B.cd[i0] && Math.abs(bi - i0) < 7 && this.i >= 0)) return;
+    if (ici >= 0 && B.cd[bi] !== ici) {
+      this.quitte = ici;
+      this.tq = 1;
+    }
     this.saut(bi, bm);
   }
   saut(i, m) {
@@ -361,12 +379,15 @@ export class Marche {
     const B = this.B;
     this.trajet(d);
     this.lib += dt;
+    this.tq = Math.max(0, (this.tq || 0) - dt);
+    this.stable = Math.hypot(d.wx - d.vx, d.wz - d.vz) < 0.5 && Math.abs(d.dy) < 0.2;
+    this.cote = Math.abs(d.vx) > 0.8 && Math.abs(d.vx) > Math.abs(d.vz);
     if (this.i < 0) this.cherche(true);
     else {
       const i = this.i,
         vc = Math.hypot(B.v[i * 2], B.v[i * 2 + 1]),
         vd = Math.hypot(d.vx, d.vz),
-        r = vc > 0.5 && vd > 0.4 ? cl(vd / vc, 0.72, 1.35) : vd < 0.4 && vc > 0.6 ? 0.8 : 1;
+        r = vc > 0.5 && vd > 0.4 ? cl(vd / vc, B.cyc[i] ? 0.55 : 0.72, 1.35) : vd < 0.4 && vc > 0.6 ? 0.8 : 1;
       this.rate += (r - this.rate) * (1 - Math.exp(-10 * dt));
       this.u += dt * 30 * this.rate * (d.cad || 1);
       while (this.u >= 1) {

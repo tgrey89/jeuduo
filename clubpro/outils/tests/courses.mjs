@@ -29,6 +29,9 @@ function filme(noms, sexe, cote) {
     courbe: (t) => [5.4 * Math.sin(t * 1.3), 5.4 * Math.cos(t * 1.3), Math.sin(t * 1.3), Math.cos(t * 1.3)],
     recul: () => [0, -2.6, 0, 1],
     chasse: () => [2.8, 0, 0, 1],
+    chasseG: () => [-2.8, 0, 0, 1],
+    chasseL: () => [1.6, 0, 0, 1],
+    chasseV: () => [3.8, 0, 0, 1],
     recul45: () => [2, -2.4, 0, 1],
   };
   const liste = noms ? noms.split(',') : Object.keys(TRAJETS);

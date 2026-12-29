@@ -85,6 +85,8 @@ const PROFILS = {
   },
 };
 const NEUTRE = { bras: 1, buste: 1, rebond: 1, coude: 0, ouvert: 0, penche: 0, tete: 0, cadence: 1, bas: 0 };
+/* les profils doivent se reconnaître de loin, à la caméra du match */
+const RELIEF = 1.6;
 /* écart maximal d'un joueur à son profil */
 const ECART = {
   bras: 0.16,
@@ -121,7 +123,7 @@ function puissance(q, k) {
 export class Allure {
   constructor(profil) {
     const base = PROFILS[profil] || NEUTRE;
-    for (const n in NEUTRE) this[n] = base[n] + (Math.random() * 2 - 1) * ECART[n];
+    for (const n in NEUTRE) this[n] = NEUTRE[n] + (base[n] - NEUTRE[n]) * RELIEF + (Math.random() * 2 - 1) * ECART[n];
     this.asym = (Math.random() * 2 - 1) * 0.12; // un bras balance un peu plus que l'autre
     this.moy = {};
     this.haut = null;

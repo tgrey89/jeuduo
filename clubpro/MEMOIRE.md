@@ -136,13 +136,20 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Les cheveux bougent avec le joueur : ressort `this.ba` (`figure.js`), poussé par la vitesse, les virages et la foulée (gauche-droite). Part de chaque mèche : `bal` (`cheveux.js`), `souple` pour les coupes courtes ; dégradé, brosse, afro et rasé restent fixes.
 - Contrôles : `coiffures.mjs` (codes de coupe, visage), `balance.mjs` (cheveux en course).
 
+## v46 : appuis et profils de course
+- `figure.js`, `DEVIE` : le bassin tourne vers la direction réelle quand la capture va ailleurs ; le buste compense.
+- `mm.js` : un extrait ne revient plus en arrière sur lui-même (le joueur se figeait accroupi et glissait en pas chassés) ; à allure régulière, `STABLE` et `STABLE_COTE` font préférer les foulées répétables.
+- Pas chassés à 2,8 m/s : écart entre pied posé et capture (9e décile) de 36 à 7 cm ; à 1,6 m/s, de 28-38 à 13-25 cm.
+- `allures.js`, `RELIEF` : différences entre profils multipliées par 1,6, pour se voir à la caméra du match.
+- Limite : de côté à plus de 3,4 m/s sans tourner, encore 27 à 32 cm (rare : le joueur se tourne en général).
+
 ## À améliorer
 Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
 
 - Joueurs : tresses plaquées en pointillés et dreads clairsemées, vues de près.
 - Scan du visage : bon sur les photos du propriétaire du jeu, résultats bizarres sur celles d'autres personnes. À reprendre juste après les courses, avec des visages variés (générés, licence libre ; jamais de vraie photo dans le dépôt).
 - Joueuses : le texte du sponsor est serré sur le buste.
-- Courses : les pieds glissent encore, surtout en pas chassés ; différences entre profils peu visibles de loin.
+- Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.
 - Réseau : three.js et les polices viennent d'Internet ; les mettre dans le dépôt permettrait de jouer hors ligne.
 - Code : ranger `game.js`, la fonction `update` de `joueurs/figure.js` et `index.html`.

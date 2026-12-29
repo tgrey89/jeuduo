@@ -82,6 +82,9 @@ const SOL = { tacle: 0.1, tacle2: 0.1, retourne: 0.12, plongeante: 0.12, chute2:
 /* joueur de champ aux aguets : part de la pose fléchie de la capture, trop accroupie si on la prend entière */
 const FLECHI = 0.45;
 /* debout : écart (m) au-delà duquel un pied se replace */
+/* rad : plus grande rotation du bassin vers la direction réelle ; au-delà de DEVIE_MAX, la capture va ailleurs (demi-tour), on ne corrige pas */
+const DEVIE = 0.8;
+const DEVIE_MAX = 1.3;
 const REPLACE = 0.08;
 
 export class Figure {
@@ -595,6 +598,27 @@ export class Figure {
     }
     const B = this.bn;
     if (wm > 0.01) hip += this.allure.applique(B, hip, spd, wm * (a ? 1 - a.w : 1), dt);
+    /* la capture ne va pas toujours exactement où va le joueur : le bassin tourne de l'écart, le buste compense, les pieds ne dérapent plus */
+    {
+      let e = 0;
+      if (wm > 0.01 && spd > 0.6 && !a) {
+        const M = this.mm;
+        const cx = M.B.v[M.i * 2] * (M.m ? -1 : 1);
+        const cz = M.B.v[M.i * 2 + 1];
+        if (Math.hypot(cx, cz) > 0.6) {
+          e = Math.atan2(this.dm.vx, this.dm.vz) - Math.atan2(cx, cz);
+          e -= 2 * Math.PI * Math.round(e / (2 * Math.PI));
+          e = Math.abs(e) > DEVIE_MAX ? 0 : clamp(e, -DEVIE, DEVIE);
+        }
+      }
+      this.devie = damp(this.devie || 0, e, 9, dt);
+      const q = this.devie * wm;
+      if (Math.abs(q) > 0.01) {
+        this.bones[0].quaternion.premultiply(_q.setFromAxisAngle(Y, q));
+        B.Spine.quaternion.premultiply(_q.setFromAxisAngle(Y, -q * 0.5));
+        B.Spine2.quaternion.premultiply(_q.setFromAxisAngle(Y, -q * 0.5));
+      }
+    }
     {
       const r = (1 - 0.95 * clamp((v - 1.6) / 1.4, 0, 1) * (1 - sh)) * (1 - wm) + wm;
       for (let n = 0; n < 4; n++) this.pro[n][0].quaternion.multiply(_q.identity().slerp(this.pro[n][1], r));
