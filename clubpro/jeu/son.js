@@ -2,6 +2,18 @@
    chaque choc de ballon est placé dans l'espace et renvoyé par les tribunes. Entrées : son.play(nom), son.at(nom,x,z), son.update(). */
 import { lireSuivi } from './chargement.js';
 
+/* Durée des boucles, en secondes ; mêmes valeurs dans outils/son/fabriquer.py. */
+export const BOUCLE = { amb: 28, tension: 22 };
+/* On saute le début du mp3 : son raccord n'est pas net. */
+const DEBUT_BOUCLE = 0.12;
+const NB_CHANTS = 6;
+/* Claquements qui accélèrent jusqu'à la clameur : joués une seule fois, et sur nos corners. */
+const CHANTS_CORNER = [1, 2];
+const FONDU_CHANT = 1.9;
+/* « but », « but1 », « but2 »... forment la famille « but » : on demande la famille, la variante est tirée au sort. */
+const familles = {};
+const derniere = {};
+
 let ac = null,
   B = {},
   out = null,
@@ -17,6 +29,26 @@ let ac = null,
   clap = 0;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   rnd = (a, b) => a + Math.random() * (b - a);
+/* Plafond de sortie : rien ne change sous 0,7, puis la courbe se couche vers 0,98. But, poteau et sifflet peuvent tomber ensemble. */
+const SEUIL_PLAFOND = 0.7;
+const PLAFOND = 0.98;
+const ENTREE_MAX = 3;
+function plafond() {
+  const n = 6001;
+  const courbe = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ((2 * i) / (n - 1) - 1) * ENTREE_MAX;
+    const a = Math.abs(x);
+    const marge = PLAFOND - SEUIL_PLAFOND;
+    courbe[i] = a < SEUIL_PLAFOND ? x : Math.sign(x) * (SEUIL_PLAFOND + marge * Math.tanh((a - SEUIL_PLAFOND) / marge));
+  }
+  const entree = ac.createGain();
+  entree.gain.value = 1 / ENTREE_MAX;
+  const forme = ac.createWaveShaper();
+  forme.curve = courbe;
+  entree.connect(forme);
+  return [entree, forme];
+}
 export const son = {
   mute: false,
   log: null,
@@ -40,6 +72,7 @@ export const son = {
             });
             await new Promise((r) => setTimeout(r, 8));
           }
+          for (const k of Object.keys(B)) (familles[k.replace(/\d$/, '')] ||= []).push(k);
           return true;
         })
         .catch((e) => {
@@ -64,7 +97,9 @@ export const son = {
     out = ac.createGain();
     out.gain.value = 1.15;
     out.connect(cp);
-    cp.connect(ac.destination);
+    const [entree, sortie] = plafond();
+    cp.connect(entree);
+    sortie.connect(ac.destination);
     const lp = ac.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 2300;
@@ -119,8 +154,8 @@ export const son = {
       f = ac.createBiquadFilter();
     s.buffer = B[k];
     s.loop = true;
-    s.loopStart = 0.12;
-    s.loopEnd = 0.12 + 22;
+    s.loopStart = DEBUT_BOUCLE;
+    s.loopEnd = DEBUT_BOUCLE + BOUCLE[k];
     f.type = 'lowpass';
     f.frequency.value = 6000;
     g.gain.value = 0;
@@ -130,9 +165,18 @@ export const son = {
     s.start(0, rnd(0.2, 20));
     return { g: g.gain, f: f.frequency };
   },
-  play(k, o = {}) {
-    if (this.log) this.log.push([k, o.v ?? 1]);
-    if (!ready || !B[k] || this.mute) return null;
+  /* Variante d'une famille, jamais deux fois de suite la même ; un nom exact hors famille reste tel quel. */
+  variante(k) {
+    const f = familles[k];
+    if (!f) return k;
+    const libres = f.length > 1 ? f.filter((n) => n !== derniere[k]) : f;
+    return (derniere[k] = libres[(Math.random() * libres.length) | 0]);
+  },
+  play(nom, o = {}) {
+    if (this.log) this.log.push([nom, o.v ?? 1]);
+    if (!ready || this.mute) return null;
+    const k = this.variante(nom);
+    if (!B[k]) return null;
     const s = ac.createBufferSource(),
       g = ac.createGain(),
       t = ac.currentTime + (o.d || 0);
@@ -190,8 +234,13 @@ export const son = {
     });
   },
   frappe(v, x, z) {
-    const k = v > 16 ? 'tir' + ((Math.random() * 3) | 0) : 'passe' + ((Math.random() * 4) | 0);
-    this.at(k, x, z, cl(0.32 + v * 0.05, 0.35, 1.5), v > 16 ? 1 : cl(1.12 - v * 0.008, 0.95, 1.12));
+    this.at(
+      v > 16 ? 'tir' : 'passe',
+      x,
+      z,
+      cl(0.32 + v * 0.05, 0.35, 1.5),
+      v > 16 ? 1 : cl(1.12 - v * 0.008, 0.95, 1.12),
+    );
   },
   sifflet(n) {
     this.play(['sifc', 'sifc', 'sif2', 'siff'][n] || 'sifl', { v: 0.42, e: 0.35, r: rnd(0.985, 1.015) });
@@ -199,10 +248,44 @@ export const son = {
   foule(k, v = 1, o = {}) {
     this.play(k, { v, ...o });
     if (ready && chant && /but|ooh|boo/.test(k) && v > 0.5) {
-      chant.gain.setTargetAtTime(0, ac.currentTime, 0.25);
-      chant = null;
+      this.taireChant(0.25);
       nextC = rnd(9, 16);
     }
+  },
+  /* Tir manqué : plus il passe près du but (écart en mètres), plus le public réagit. */
+  manque(ecart, part = 1) {
+    if (ecart > 8) return;
+    const v = part * cl(1.1 - ecart * 0.12, 0.2, 1.1);
+    this.foule('ooh', v, { d: 0.05 + ecart * 0.03, lp: ecart > 3 ? 3500 : undefined });
+    if (ecart < 1 && part === 1) this.foule('appl', 0.35, { d: 1.8 });
+  },
+  corner() {
+    if (!ready || this.mute) return;
+    this.taireChant(0.4);
+    this.lancerChant(CHANTS_CORNER[(Math.random() * CHANTS_CORNER.length) | 0]);
+  },
+  taireChant(duree) {
+    if (chant) chant.gain.setTargetAtTime(0, ac.currentTime, duree);
+    chant = null;
+  },
+  lancerChant(i) {
+    last = i;
+    const t = ac.currentTime,
+      k = 'chant' + i,
+      L = B[k].duration - FONDU_CHANT,
+      n = CHANTS_CORNER.includes(i) ? 1 : 2,
+      pan = rnd(-0.45, 0.45),
+      v = rnd(0.42, 0.72);
+    chant = ac.createGain();
+    chant.connect(chG);
+    for (let j = 0; j < n; j++) {
+      const c = this.play(k, { v: 0.001, d: j * L, pan, to: chant });
+      if (!c) break;
+      const a = t + j * L;
+      c.g.gain.setValueAtTime(j ? v : 0.001, a);
+      if (!j) c.g.gain.linearRampToValueAtTime(v, a + 1.6);
+    }
+    nextC = L * n + rnd(6, 17);
   },
   /* danger 0-1, fièvre 0-1 ; menu : rumeur lointaine */
   update(dt, s) {
@@ -215,36 +298,15 @@ export const son = {
     ten.g.setTargetAtTime(m * q * cl(s.danger * 1.1 + s.ex * 0.4 - 0.12, 0, 1.25), t, s.danger > 0.5 ? 0.35 : 0.9);
     ten.f.setTargetAtTime(1800 + 5500 * s.danger, t, 0.4);
     if (s.menu || s.pause) {
-      if (chant) {
-        chant.gain.setTargetAtTime(0, t, 0.4);
-        chant = null;
-      }
+      this.taireChant(0.4);
       return;
     }
     nextC -= dt * (s.danger > 0.6 ? 0.25 : 1);
     if (nextC <= 0) {
       let i;
-      do i = 1 + ((Math.random() * 6) | 0);
+      do i = 1 + ((Math.random() * NB_CHANTS) | 0);
       while (i === last);
-      last = i;
-      const k = 'chant' + i,
-        L = B[k].duration - 1.9,
-        n = L < 7 ? 3 : 2,
-        pan = rnd(-0.45, 0.45),
-        v = rnd(0.42, 0.72);
-      const G = ac.createGain();
-      G.connect(chG);
-      chant = G;
-      for (let j = 0; j < n; j++) {
-        const c = this.play(k, { v: 0.001, d: j * L, pan, to: G });
-        if (!c) break;
-        const a = t + j * L;
-        c.g.gain.setValueAtTime(j ? v : 0.001, a);
-        if (!j) {
-          c.g.gain.linearRampToValueAtTime(v, a + 1.6);
-        }
-      }
-      nextC = L * n + rnd(6, 17);
+      this.lancerChant(i);
     }
   },
 };

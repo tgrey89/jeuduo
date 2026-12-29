@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 49`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 50`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -169,8 +169,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Les sons se chargent en même temps que le reste ; le jeu s'ouvre au plus 15 s après s'ils traînent. Panne : message et bouton « Recharger ».
 - Contrôle : `accueil.mjs` (chargement lent, ballon, accueil, panne, portrait et paysage).
 
+## v50 : sons libres
+
+- 58 sons tirés de 34 enregistrements CC0 et CC BY (Freesound par FSD50K, Wikimedia Commons) ; plus aucun son GPL. Liste dans `CREDITS.md` et `outils/son/sources.json`, fabrication par `outils/son/fabriquer.py`.
+- `son.js` : on demande une famille (`tir`, `passe`, `pas`, `ooh`, `but`...), la variante est tirée au sort, jamais deux fois de suite la même. `manque(ecart)` : le public réagit selon la distance du tir au but ; `corner()` : claquements sur nos corners. Plafond de sortie contre la saturation.
+- Points faibles probables : `chant6` (notes inventées), `filet` (herbes froissées, aucun filet libre trouvé), `chant3` et `chant5` (montés), `poteau`. Écoute humaine à faire, sur iPhone aussi.
+- Contrôle : `sons.mjs` (décodage, noms demandés, niveaux, raccords).
+
 ## À améliorer
-Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.

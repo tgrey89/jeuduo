@@ -1,0 +1,342 @@
+[
+  {
+    "fichier": "57587.wav",
+    "titre": "applause.wav",
+    "auteur": "cognito perceptu",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/57587/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/57587.wav",
+    "sha256": "2e084c3b6e845d90af84333541a0fe4e4a03db7e6f78119496477c295b5a1ce6"
+  },
+  {
+    "fichier": "88499.wav",
+    "titre": "ball tap catch basketball.wav",
+    "auteur": "shakaharu",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/88499/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/88499.wav",
+    "sha256": "dbbc5f4eb370cb7d5a1e558e13cc3144caa8dc58bb3f1083559a530f06868cc3"
+  },
+  {
+    "fichier": "99636.wav",
+    "titre": "small crowd yelling 'YEAH'.wav",
+    "auteur": "Tomlija",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/99636/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/99636.wav",
+    "sha256": "d480c70214459a56ab2414871fc28bae58bcff12b99c746a1034f6bd7e92ed3c"
+  },
+  {
+    "fichier": "130568.wav",
+    "titre": "RoaringCrowd.wav",
+    "auteur": "benfree",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/130568/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/130568.wav",
+    "sha256": "b29de7eac919bc52bb51969213ffb6650242d62012b00d54db03356bb98453c2"
+  },
+  {
+    "fichier": "157037.wav",
+    "titre": "Running through grass",
+    "auteur": "Slave2theLight",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/157037/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/157037.wav",
+    "sha256": "35e5d48b3675b3108ea94dbe77e318bd5d7529b694d2bb77e40e26bc4cbc8c85"
+  },
+  {
+    "fichier": "187136.wav",
+    "titre": "BodyFall.wav",
+    "auteur": "000600",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/187136/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/187136.wav",
+    "sha256": "a3df05323d2c31eab1487b4580f9f60b04c53013c5871e50807f3b4a3d0385d7"
+  },
+  {
+    "fichier": "201203.wav",
+    "titre": "Syracuse Dome Cheering.wav",
+    "auteur": "jjhouse4",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/201203/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/201203.wav",
+    "sha256": "301099d6524665736fc85052daa2d99cf8dfc4b2030be16187742f79a357598d"
+  },
+  {
+    "fichier": "232358.wav",
+    "titre": "Heavy Impacts",
+    "auteur": "RICHERlandTV",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/232358/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/232358.wav",
+    "sha256": "be8f57d97e85a0e4ceaafd138939ed521082a240b91cd765cd91bd152c11133e"
+  },
+  {
+    "fichier": "237675.wav",
+    "titre": "Football Crowd - 3 Near miss 2- Southampton Vs Hull at Saint Mary's Stadium.wav",
+    "auteur": "Quistard",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/237675/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/237675.wav",
+    "sha256": "ff2f23e9f716f1c3a2e98047be3d4751889ef8a9faa62ef36c8a46f0c726c00b"
+  },
+  {
+    "fichier": "237682.wav",
+    "titre": "Football Crowd - Near miss Ooh 3 - Southampton Vs Hull at Saint Mary's Stadium.wav",
+    "auteur": "Quistard",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/237682/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/237682.wav",
+    "sha256": "2be738c04bd30937cae623d172d203a5031058c096ea4ba37bb9282201d99d88"
+  },
+  {
+    "fichier": "237683.wav",
+    "titre": "Football Crowd - Near Miss ooh - Southampton Vs Hull at Saint Mary's Stadium.wav",
+    "auteur": "Quistard",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/237683/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/237683.wav",
+    "sha256": "85d87e6ee5d14b831d01692dcff59a78d0ee645597c9404904289f061070573c"
+  },
+  {
+    "fichier": "237684.wav",
+    "titre": "Football Crowd - Near miss ooh 2 - Southampton Vs Hull at Saint Mary's Stadium.wav",
+    "auteur": "Quistard",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/237684/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/237684.wav",
+    "sha256": "213049d5813922405407c0fbaecd80a68a39570ba994b84bd3ae833bdc3856fd"
+  },
+  {
+    "fichier": "240760.wav",
+    "titre": "SI SE PUEDE.wav",
+    "auteur": "vinjatovix",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/240760/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/240760.wav",
+    "sha256": "dc1b409c9e2b8ddfecd442c197ff83a80a206c3f0f06ac879a457b6c496fdd52"
+  },
+  {
+    "fichier": "263680.wav",
+    "titre": "Football stadium fans are not happy with the referee",
+    "auteur": "avakas",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/263680/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/263680.wav",
+    "sha256": "18e833eb8eee50451fa0adfaec2fe1cce4318f27fe1ac159dd21be1a0bd83e7d"
+  },
+  {
+    "fichier": "278927.wav",
+    "titre": "soil_13c_sportshoes_run.wav",
+    "auteur": "sturmankin",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/278927/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/278927.wav",
+    "sha256": "a8360a221413665edd33f5f3e5c264405b4157c7defb8479138f2b42078079ec"
+  },
+  {
+    "fichier": "321810.wav",
+    "titre": "Blocking Arm With Hand",
+    "auteur": "mmasonghi",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/321810/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/321810.wav",
+    "sha256": "e3e4d8d58d6b1f8c269d37db9ba2cae26da9153c30ffb1b5cba309a6fe93038a"
+  },
+  {
+    "fichier": "324182.wav",
+    "titre": "Applause 07.wav",
+    "auteur": "kwahmah_02",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/324182/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/324182.wav",
+    "sha256": "ae0056b4410b53c60db7e980c74e2103e9330157f09ebcd27fc651dc27353d3d"
+  },
+  {
+    "fichier": "324189.wav",
+    "titre": "Applause 08.wav",
+    "auteur": "kwahmah_02",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/324189/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/324189.wav",
+    "sha256": "b5de360f09c97d857cb4605235e4351dc92c3fd585264e8e45f0a835c6a1e7e0"
+  },
+  {
+    "fichier": "336997.wav",
+    "titre": "boo 01.wav",
+    "auteur": "Corsica_S",
+    "licence": "CC BY 3.0",
+    "page": "https://freesound.org/s/336997/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/336997.wav",
+    "sha256": "a1f3a127704d9b4a47119a3a629bd96b5924fe37ee1c15b5a345b4ba57696431"
+  },
+  {
+    "fichier": "340936.wav",
+    "titre": "Marching band drumming in parade",
+    "auteur": "SoundsAreGr8",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/340936/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/340936.wav",
+    "sha256": "0bf1cfe93b31cae7099624424d3e1301e21e40915a9e63e6f0d6e0247cd6ffed"
+  },
+  {
+    "fichier": "346692.wav",
+    "titre": "Body fall_04.wav",
+    "auteur": "Adam_N",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/346692/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/346692.wav",
+    "sha256": "4e6040edb174ec5a199902a037ed78d7da0aef41e2b3024bee90265dd51f7f05"
+  },
+  {
+    "fichier": "346693.wav",
+    "titre": "Body fall_03.wav",
+    "auteur": "Adam_N",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/346693/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/346693.wav",
+    "sha256": "905d639af0d85d2ef82f3ef907f80a9b7f1817502454ea89c2b28c6bc0615151"
+  },
+  {
+    "fichier": "346694.wav",
+    "titre": "Body fall_02.wav",
+    "auteur": "Adam_N",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/346694/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/346694.wav",
+    "sha256": "c7773a1a6a7984c2bd53c630aef5ba2547d85a5a3b57d74c80959eaeba935d2c"
+  },
+  {
+    "fichier": "346695.wav",
+    "titre": "Body fall_01.wav",
+    "auteur": "Adam_N",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/346695/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/346695.wav",
+    "sha256": "6e543a2ca01a4b4794cb8dffa05984cb15ad73d0ba171e7a26609939af02e996"
+  },
+  {
+    "fichier": "348243.wav",
+    "titre": "PUNCH-BOXING-02.wav",
+    "auteur": "newagesoup",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/348243/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/348243.wav",
+    "sha256": "102dc566fb3851c674de15925172816cab809f165eb1e964e70c090a0e6844b2"
+  },
+  {
+    "fichier": "348244.wav",
+    "titre": "PUNCH-BOXING-01.wav",
+    "auteur": "newagesoup",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/348244/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/348244.wav",
+    "sha256": "f8eda6966b24ff1ccdc595506c14b78514a0711e823fcfe2ac0aa4359db8247a"
+  },
+  {
+    "fichier": "369081.wav",
+    "titre": "VSH-10-fist-thump-metal pipe-short.wav",
+    "auteur": "newagesoup",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/369081/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/369081.wav",
+    "sha256": "3da03ab859db3c4ed5978e38e08a440c51122d9cb4594199efd559f849f14143"
+  },
+  {
+    "fichier": "369419.wav",
+    "titre": "Maraca_05.aif",
+    "auteur": "_vk",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/369419/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/369419.wav",
+    "sha256": "bfd96903520abb8b6dbbdb5a6b7d1aaddc001a14c49f793b677e5362b43143e5"
+  },
+  {
+    "fichier": "389665.wav",
+    "titre": "Thump; close.wav",
+    "auteur": "TylerAM",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/389665/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/389665.wav",
+    "sha256": "6fcde4422fc65b8a0610d06abbab6dba03fd9daed380b3339629398ccd253e15"
+  },
+  {
+    "fichier": "397434.wav",
+    "titre": "Crowd Cheer",
+    "auteur": "FoolBoyMedia",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/397434/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/397434.wav",
+    "sha256": "1fb4761e5ca66ea0440dabb8392806fe2ea664b628fb238e782d41b04e7f6fee"
+  },
+  {
+    "fichier": "400866.wav",
+    "titre": "metallic thumps.wav",
+    "auteur": "eardeer",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/400866/",
+    "licence_lue": "FSD50K 1.0, dev_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/dev/400866.wav",
+    "sha256": "8e6770fc99ce626e9b32e873f9da95099dcd008f2799171ee2e68a764f9d5098"
+  },
+  {
+    "fichier": "410866.wav",
+    "titre": "crowd_warmup.wav",
+    "auteur": "djnicke",
+    "licence": "CC0 1.0",
+    "page": "https://freesound.org/s/410866/",
+    "licence_lue": "FSD50K 1.0, eval_clips_info_FSD50K.json, https://zenodo.org/records/4060432",
+    "telechargement": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/ccf1acaff12f3f4a4c10052dddafbb6d22152c9b/clips/eval/410866.wav",
+    "sha256": "96d03f0baf7e4657b92b5c627aad718f493d769261eb266795a9f256533a9f9e"
+  },
+  {
+    "fichier": "218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "titre": "Referee whistle blow, gymnasium",
+    "auteur": "SpliceSound",
+    "licence": "CC0 1.0",
+    "page": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "licence_lue": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "telechargement": "https://upload.wikimedia.org/wikipedia/commons/7/7d/218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "sha256": "6659d56633874aba1b03a1639df8019eef0fe57569ea98159e16d1273041c509"
+  },
+  {
+    "fichier": "WWS_FootballAustriavs.Sweden.ogg",
+    "titre": "Football Austria vs. Sweden",
+    "auteur": "Torsten Nilsson, Work With Sounds",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg",
+    "licence_lue": "https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg",
+    "telechargement": "https://upload.wikimedia.org/wikipedia/commons/e/ec/WWS_FootballAustriavs.Sweden.ogg",
+    "sha256": "f9c69fbfef8134e325f763d07e16e3ea5d8d825f2143eb77441f2ff4acc3a422"
+  }
+]

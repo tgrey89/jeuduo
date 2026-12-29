@@ -1772,6 +1772,7 @@ function events() {
         continue;
       }
       if (e.rtype !== 'kickoff' || w.clock < 1) whistle(1);
+      if (e.rtype === 'corner' && e.team === 0) son.corner();
       if (e.rtype === 'kickoff' && w.clock < 1) {
         banner(
           foe.name + ' (' + (foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0)) + ')',
@@ -1881,9 +1882,10 @@ function events() {
     else if (e.type === 'serie') {
       snap = true;
       histClear();
-    } else if (e.type === 'sortie' && e.team === 0) {
-      ex = 0.6;
-      if (w.shotBy && w.shotBy.team === 0 && Math.abs(w.ball.x) < 7) son.foule('ooh', 0.85);
+    } else if (e.type === 'sortie') {
+      if (e.team === 0) ex = 0.6;
+      const ecart = Math.hypot(Math.max(0, Math.abs(w.ball.x) - P.GW / 2), Math.max(0, w.ball.y - P.GH));
+      if (w.shotBy && w.shotBy.team === e.team) son.manque(ecart, e.team === 0 ? 1 : 0.4);
     } else if (e.type === 'tacle' && e.human) banner('Ballon récupéré', '', 0.8);
     else if (e.type === 'block') son.at('corps', w.ball.x, w.ball.z, 0.9, 1.2);
     if (e.type === 'tacle') {
@@ -3060,8 +3062,7 @@ function sons(dt) {
     if (f) {
       const q = Math.floor(f.phase * 2),
         v = Math.hypot(w.human.vx, w.human.vz);
-      if (q !== stepP && v > 2.2)
-        son.at('pas' + ((Math.random() * 4) | 0), w.human.x, w.human.z, cl(v * 0.035, 0.06, 0.28));
+      if (q !== stepP && v > 2.2) son.at('pas', w.human.x, w.human.z, cl(v * 0.035, 0.06, 0.28));
       stepP = q;
     }
   }
