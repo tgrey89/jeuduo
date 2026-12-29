@@ -71,7 +71,12 @@ function tickWind(w, dt) {
 /* Ordre donné juste avant que le partenaire lâche le ballon vers nous : il est gardé pour la réception. */
 const AVANCE = 0.35; // secondes
 /* Un ordre de frappe attend-il l'arrivée du ballon ? */
-const enAttente = (w) => (w.cmd && KICK[w.cmd.type] && w.owner !== w.human && !w.restart ? w.cmd.type : '');
+const ATTENTE_REMISE = 14; // secondes : durée maximale d'une remise en jeu laissée au joueur
+const enAttente = (w) => {
+  const c = w.cmd;
+  if (!c || !KICK[c.type] || w.owner === w.human) return '';
+  return !w.restart || w.restart.taker === w.human ? c.type : '';
+};
 
 function processCmd(w, dt) {
   if (w.prevu) {
@@ -99,7 +104,8 @@ function processCmd(w, dt) {
   }
   c.age += dt;
   const mine = o === h || (!o && (w.passTarget === h || Math.hypot(b.x - h.x, b.z - h.z) < 4));
-  const attente = w.passTarget === h ? 6 : mine ? 3 : Math.max(0.6, c.ttl);
+  const placement = !!r && r.taker === h; // il marche encore vers le ballon : l'ordre attend qu'il y soit
+  const attente = placement ? ATTENTE_REMISE : w.passTarget === h ? 6 : mine ? 3 : Math.max(0.6, c.ttl);
   if (c.age > attente) {
     w.cmd = null;
     if (mine) S.lost++;

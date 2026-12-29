@@ -9,7 +9,7 @@ import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerAide, presDuBut } from './aide.js';
 import { balance, creerFlou } from './effort.js';
-import { CADRE, cadreCote } from './cadrage.js';
+import { CADRE, cadreCote, degageBas } from './cadrage.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -1337,7 +1337,8 @@ let fov = 30,
 const flou = creerFlou(R);
 const CALME = matchMedia('(prefers-reduced-motion:reduce)').matches; // réglage du téléphone : pas de secousse
 const portrait = () => innerWidth / innerHeight < 1.1,
-  camMode = () => (w && w.human.line === 'G' ? C.camG || 'pro' : C.cam || (portrait() ? 'pro' : 'tele'));
+  camMode = () =>
+    w && w.human.line === 'G' ? C.camG || 'pro' : C.cam || (portrait() || (w && w.train) ? 'pro' : 'tele');
 function nextCam() {
   const o = ['tele', 'pro', 'large'];
   {
@@ -1349,6 +1350,9 @@ function nextCam() {
   banner('Caméra ' + { tele: 'télé', pro: 'joueur', large: 'tactique' }[camMode()], '', 0.8);
   snap = true;
 }
+const SUIVI_PRO = 7; // 1/s : vitesse à laquelle la caméra joueur rejoint sa place
+const BALLON_PROCHE_M = 3.5; // ballon dans les pieds ou presque : il doit rester au-dessus des boutons
+const BAS_LIBRE = -0.42; // haut des boutons en vertical, place à l'écran de -1 à 1
 let dos = 0;
 let zk = 0.5,
   vit = 0, // part de sprint, 0 à 1
@@ -1449,17 +1453,20 @@ function camera(b, h, dt, t) {
     tf = (po ? 48 : 36) - 4 * vit;
   } else if (h.line === 'G' && camMode() === 'pro') {
     const g = -w.dir * P.HL;
-    let z = h.z - w.dir * 3.6;
-    if ((z - g) * w.dir < -1.2) z = g - w.dir * 1.2;
-    tf = po ? 74 : 50;
+    /* la cage est masquée : la caméra peut reculer derrière la ligne ; plus loin et plus haut en vertical */
+    let z = h.z - w.dir * (po ? 5.4 : 4.2);
+    if ((z - g) * w.dir < (po ? -4.6 : -2.6)) z = g - w.dir * (po ? 4.6 : 2.6);
+    tf = po ? 62 : 50;
     /* il regarde vers le ballon, mais le gardien reste dans l'image, même en vertical */
-    const px = h.x * 0.85,
+    /* en plongeon, on suit le corps et non l'endroit d'où il est parti */
+    const lx = h.x + (h.dv && h.dv.ph < 2 ? h.dv.gx : 0),
+      px = lx * 0.85,
       recul = Math.max(1.5, Math.abs(h.z - z)),
       bord = Math.tan(tf * 0.00873) * (innerWidth / innerHeight) * 0.5,
-      lui = (h.x - px) / recul,
-      vise = (cl(b.x, -14, 14) * 0.45 + h.x * 0.3 - px) / 14;
-    tp.set(px, 1.98, z);
-    tt.set(px + cl(vise, lui - bord, lui + bord) * 14, 1.25, z + w.dir * 14);
+      lui = (lx - px) / recul,
+      vise = (cl(b.x, -14, 14) * 0.45 + lx * 0.3 - px) / 14;
+    tp.set(px, po ? 2.7 : 2.1, z);
+    tt.set(px + cl(vise, lui - bord, lui + bord) * 14, po ? -1 : 0.1, z + w.dir * 14);
   } // vue gardien, depuis l'intérieur du but
   else {
     const dx = b.x - h.x,
@@ -1479,8 +1486,12 @@ function camera(b, h, dt, t) {
     const q = Math.hypot(...pd);
     zk = damp(zk, cl(1 - (d - 1.5) / 13, 0, 1), snap ? 1e3 : 1.3, dt);
     dos = damp(dos, cl((-dz * A - 1) / 9, 0, 1), snap ? 1e3 : 1.6, dt); // ballon dans le dos : on recule et on monte
-    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos - (po ? 2.1 : 2.9) * vit,
-      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos - (po ? 0.8 : 1.3) * vit; // plus près quand vous avez le ballon, plus large quand il est loin
+    /* il court vers nous : pas de rapprochement, on recule pour garder le ballon devant lui dans l'image */
+    const v0 = Math.hypot(h.vx, h.vz) || 1,
+      vers = cl(-(h.vx * pd[0] + h.vz * pd[1]) / (q * v0), -1, 1),
+      zoom = vit * cl(1 - 1.6 * Math.max(0, vers), -0.6, 1);
+    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos - (po ? 2.1 : 2.9) * zoom,
+      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos - (po ? 0.8 : 1.3) * zoom; // plus près quand vous avez le ballon, plus large quand il est loin
     tp.set(h.x - (pd[0] / q) * D, Hc, h.z - (pd[1] / q) * D);
     const av = po ? 2.3 + 1.6 * (1 - zk) : innerHeight < 420 ? 4 : 5.2;
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
@@ -1488,7 +1499,15 @@ function camera(b, h, dt, t) {
   } // en vertical le joueur est cadré plus haut, au-dessus des boutons
   if (po && state === 'play' && w && h.line !== 'G' && w.mode !== 'goal' && !(w.restart && w.restart.taker === h))
     cadreCote(tp, tt, Math.tan(tf * 0.00873) * (innerWidth / innerHeight), h, b, P.HW, CADRE[camMode()], dt, snap);
-  const k = snap ? 1e3 : state === 'replay' ? 9 : camMode() === 'pro' && state === 'play' ? 7 : 3.2;
+  if (po && w && state === 'play' && camMode() === 'pro' && w.mode !== 'goal') {
+    /* la caméra suit avec un peu de retard : on cadre là où ils seront par rapport à elle */
+    const ax = h.vx / SUIVI_PRO,
+      az = h.vz / SUIVI_PRO,
+      jeu = [{ x: h.x + ax, y: 0, z: h.z + az }];
+    if (Math.hypot(b.x - h.x, b.z - h.z) < BALLON_PROCHE_M && b.y < 1.5) jeu.push({ x: b.x + ax, y: 0, z: b.z + az });
+    degageBas(tp, tt, Math.tan(tf * 0.00873), jeu, BAS_LIBRE);
+  }
+  const k = snap ? 1e3 : state === 'replay' ? 9 : camMode() === 'pro' && state === 'play' ? SUIVI_PRO : 3.2;
   cp.x = damp(cp.x, tp.x, k, dt);
   cp.y = damp(cp.y, tp.y, k, dt);
   cp.z = damp(cp.z, tp.z, k, dt);
@@ -1803,7 +1822,9 @@ function events() {
           RN[e.rtype],
           e.rtype === 'penalty' || e.rtype === 'cf'
             ? 'À vous : visez, puis TIR ou PASSE'
-            : 'À vous : visez, puis PASSE',
+            : e.rtype === 'touche'
+              ? 'À vous : visez, puis REMISE ou LOIN'
+              : 'À vous : visez, puis PASSE',
           2,
         );
       else if (e.rtype !== 'kickoff')
@@ -1945,6 +1966,7 @@ let appelVu = null; // dernier appel de balle dont le résultat a été affiché
 const rad = $('rad'),
   REP = creerReperes({ carte: rad, point: $('bal') }),
   AIDE = creerAide({ bulle: $('aide'), garder: save });
+const DEVANT_CAMERA_M = 4.5; // vue du gardien : plus près de la caméra que lui, un joueur n'est pas dessiné
 const PRESSE_M = 4; // défenseur assez près pour conseiller un geste
 function conseille(dt, mode) {
   const h = w.human,
@@ -1973,7 +1995,7 @@ const LB = {
   d: ['CONTENIR', 'GARDIEN', 'GLISSÉ', 'DEBOUT'],
   g: ['SE PLACER', 'SORTIR', 'PIEDS', 'PLONGER'],
   h: ['PASSE', 'PROF.', 'LONG', 'DÉGAGER'],
-  t: ['REMISE', 'LOIN', 'LOIN', 'REMISE'],
+  t: ['REMISE', 'LOIN', '', ''], // à la main, centre et tir n'ont pas de sens
 };
 let curL = null;
 const tx = (e, v) => {
@@ -1997,11 +2019,16 @@ function hud(dt) {
     $('ck'),
     w.train
       ? isGK()
-        ? w.hs.saves + ' arrêts'
+        ? w.hs.saves + (w.hs.saves > 1 ? ' arrêts' : ' arrêt')
         : w.hs.goals + '/' + w.hs.shots
       : String(Math.floor(mm)).padStart(2, '0') + ':' + String(Math.floor((mm % 1) * 60)).padStart(2, '0'),
   );
-  tx($('sc'), w.score.join(' - ') + (w.so ? ' (' + w.so.r.map((r) => r.filter((x) => x).length).join('-') + ')' : ''));
+  tx(
+    $('sc'),
+    w.train
+      ? 'SÉANCE'
+      : w.score.join(' - ') + (w.so ? ' (' + w.so.r.map((r) => r.filter((x) => x).length).join('-') + ')' : ''),
+  );
   {
     const f = w.feu,
       k = w.mom,
@@ -2074,6 +2101,7 @@ function hud(dt) {
       const e = $(id);
       e.firstElementChild.textContent = L[i];
       e.classList.toggle('sm', L[i].length > 6);
+      e.hidden = !L[i];
     });
   }
   {
@@ -3352,15 +3380,21 @@ export function tick(dt, adapt) {
     }
   }
   stadium.degager(cam);
-  stadium.ouvrirCage(w && state === 'play' && w.human.line === 'G' && camMode() === 'pro' ? -w.dir : 0);
+  stadium.ouvrirCage(
+    w && state !== 'menu' && state !== 'replay' && w.human.line === 'G' && camMode() === 'pro' ? -w.dir : 0,
+  );
   stadium.grass(cam, list);
   stadium.update(dt, ex);
   sons(dt);
+  const vueG = w && state === 'play' && w.human.line === 'G' && camMode() === 'pro',
+    dG = w ? Math.min(DEVANT_CAMERA_M, Math.hypot(w.human.x - cam.position.x, w.human.z - cam.position.z)) : 0;
   if (w)
     for (let i = 0; i < figs.length; i++) {
       const r = figs[i].root.position,
         d = Math.hypot(r.x - cam.position.x, r.z - cam.position.z);
       figs[i].detail(d * Math.tan(cam.fov * 0.00873) < 1.5);
+      /* vue du gardien : un joueur collé à la caméra cacherait tout */
+      figs[i].root.visible = !(vueG && w.players[i] !== w.human && d < dG);
     }
   if (w) hud(dt);
   if (editing) $('pad').hidden = false;
@@ -3368,8 +3402,9 @@ export function tick(dt, adapt) {
   {
     const vu = state === 'play' || state === 'pause',
       souffle = 0.8 + 0.2 * Math.sin(T * 3.5);
-    flou(vu ? vit * (camMode() === 'pro' ? 1 : 0.75) : 0, vu ? epuise * souffle : 0, ql <= 2 && C.rendu !== '0');
-    st($('fat'), 'opacity', vu ? (epuise * souffle * 0.75).toFixed(2) : '0');
+    const pres = camMode() === 'pro' ? 0.72 : 1; // de près, le même flou cache davantage le jeu
+    flou(vu ? vit * (camMode() === 'pro' ? 1 : 0.75) : 0, vu ? epuise * souffle * pres : 0, ql <= 2 && C.rendu !== '0');
+    st($('fat'), 'opacity', vu ? (epuise * souffle * 0.75 * pres).toFixed(2) : '0');
   }
 }
 /* Qualité automatique : cinq niveaux. On baisse si les images sont en retard, de préférence quand le ballon est arrêté ;
@@ -3496,10 +3531,11 @@ function loop(n) {
     }
   }
   if (!window.__hold) {
+    /* avant l'image : changer la définition efface l'écran, il doit être redessiné aussitôt */
+    if (state === 'play') quality(raw);
     const t = performance.now();
     tick(dt || 0.016, true);
     if (state === 'play') {
-      quality(raw);
       measAdd(raw, performance.now() - t);
       measLive(dt);
     } else $('meas').hidden = true;

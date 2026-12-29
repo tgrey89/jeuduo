@@ -290,6 +290,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - 100 matchs de bots : mêmes chiffres qu'en v63 (246 buts), seuls les appels du joueur changent.
 - Contrôle : `appel.js` (4e argument : boutons). Écart dû au hasard : 3 à 4 points sur 300 appels, ne pas conclure sur moins.
 
+## v65 : corrections du testeur, gardien mieux cadré
+
+- Écran noir d'une image quand la définition change toute seule : `quality` passe avant le dessin (`loop`), sinon la toile est vidée après. Avec un ralentissement forcé : 1 image noire en v64, 0 en v65, deux essais chacun.
+- Gardien, vue joueur : caméra plus loin et plus haute en vertical, elle suit le corps pendant le plongeon (`h.dv.gx`) ; la cage reste masquée jusqu'à la fin du match ; un joueur entre la caméra et le gardien n'est pas dessiné (`DEVANT_CAMERA_M`).
+- Vertical, course vers la caméra : plus de rapprochement au sprint (`zoom`), et la vue plonge juste assez pour garder pieds et ballon au-dessus des boutons (`degageBas`, `jeu/cadrage.js`). Ballon au pied : de -0,81 à -0,58 au sprint (bas de l'écran : -1) ; il touche encore le bord du bouton GESTE.
+- Coup franc, touche, corner à tirer : un ordre donné pendant qu'on marche vers le ballon est gardé (`ATTENTE_REMISE`) et affiché.
+- Touche : deux boutons seulement, REMISE et LOIN. Entraînement : « SÉANCE » au lieu du score, départ en vue joueur.
+- Flou de fatigue réduit de 28 % en vue joueur.
+- 100 matchs de bots : 246 buts, comme en v64. Fluidité sur PC inchangée ; toujours pas mesurée sur iPhone.
+- Reste : au corner, un coéquipier peut encore cacher une partie du gardien ; en paysage, le poteau passe derrière les boutons.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

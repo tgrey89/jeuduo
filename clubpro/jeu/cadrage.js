@@ -7,6 +7,7 @@ const TOUT_PRES_M = 5; // distance où elle compte en entier
 const MARGE_LIGNE_M = 0.4; // on montre un peu d'herbe derrière la ligne
 const PROFONDEUR_M = [2, 6]; // un point trop près de la caméra, ou derrière, ne la déplace pas
 const SOUPLESSE = 3.5; // 1/s : le décalage suit le ballon sans à-coup
+const PLONGE_MAX = -1.1; // rad : jamais tout à fait à la verticale
 const BORD = 0.86; // place la plus excentrée du ballon ou de la ligne, 1 : bord de l'écran
 
 /* joueur : place la plus excentrée du joueur ; recul : mètres au plus */
@@ -53,6 +54,22 @@ function voulus(camera, demi, joueur, ballon, demiTerrain, { joueur: limite, rec
   const r = borne((Math.abs(total) - permis(0)) / ((BORD + limite) * demi), 0, recul) * poids;
   const pas = Math.min(Math.max(0, voulu(r) * sens), permis(r)) * sens * poids;
   return { pas, r };
+}
+
+/* Aucun point (pieds, ballon) ne passe sous les boutons : la caméra plonge juste assez pour les remonter.
+   points : [{ x, y, z }] ; demi : demi-hauteur de l'image à 1 m ; bas : place la plus basse permise (-1 à 1) */
+export function degageBas(camera, vise, demi, points, bas) {
+  vue.copy(vise).sub(camera);
+  const long = Math.hypot(vue.x, vue.z) || 1;
+  const pente = Math.atan2(vue.y, long);
+  const limite = Math.atan(-bas * demi);
+  let plonge = 0;
+  for (const p of points) {
+    const loin = ((p.x - camera.x) * vue.x + (p.z - camera.z) * vue.z) / long;
+    if (loin < 0.8) continue;
+    plonge = Math.max(plonge, pente - Math.atan2(p.y - camera.y, loin) - limite);
+  }
+  if (plonge > 0) vise.y = camera.y + Math.tan(Math.max(PLONGE_MAX, pente - plonge)) * long;
 }
 
 /* camera, vise : modifiés sur place ; demi : demi-largeur de l'image à 1 m ; net : changement de plan, sans transition */
