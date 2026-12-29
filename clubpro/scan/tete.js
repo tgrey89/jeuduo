@@ -3,7 +3,7 @@
    ajuster(M, carte, vues) -> {c, e, cam[]} : identité, expression, caméra de chaque vue (distance comprise : l'effet selfie est corrigé)
    modeler(M, carte, F)    -> positions des sommets, avec le reste d'écart à la photo
    peindre(...)            -> peau dépliée ; tout est calculé sur l'appareil */
-import { implanter } from './implantation.js';
+import { fondre, implanter } from './implantation.js';
 import { unifier } from './teint.js';
 import { gainPhoto } from './exposition.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -1306,7 +1306,7 @@ export function formeDe(q) {
   return modeler(M, C, { c: q.c, e: q.e, cam: [q.k] }, [{ p, lacet: 0 }]).pos;
 }
 /* Peau prête pour le jeu : réglage des couleurs, racines, yeux */
-export function habillerTete(f, gain, teinte, k, iris) {
+export function habillerTete(f, gain, teinte, k, iris, fondu) {
   const S = f.img.width,
     c = document.createElement('canvas');
   c.width = c.height = S;
@@ -1328,12 +1328,14 @@ export function habillerTete(f, gain, teinte, k, iris) {
   const { cases: D, sommets } = implanter(PRETE.M, lu, g, f.sexe);
   const ton = f.ton.map((v, i) => v * gain[i]);
   unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f');
+  const plein = fondu ? fondre(PRETE.M, g, fondu) : null;
+  if (plein) for (let i = 0; i < g * g; i++) D[i] *= fondu.reste + (1 - fondu.reste) * Math.pow(plein.cases[i], 0.75);
   if (k) racines(d, S, D, g, teinte, k);
   x.putImageData(I, 0, 0);
   const n = Math.round(S * 0.25);
   x.putImageData(new ImageData(dessinerOeil(n, iris, f.ri || 0.6), n, n), 0, S - n);
   const t = new Uint8Array(g * g);
   for (let y = 0; y < g; y++) for (let i = 0; i < g; i++) t[(g - 1 - y) * g + i] = D[y * g + i] * 255;
-  return { c, D, g, t, sommets };
+  return { c, D, g, t, sommets, plein: plein && plein.sommets };
 }
 export { surPoints };

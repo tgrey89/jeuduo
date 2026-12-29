@@ -200,4 +200,21 @@ export function implanter(M, D, g, sexe) {
   for (const i of new Set(M.peau)) sommets[i] = en(M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]);
   return { cases, sommets };
 }
+/* Fondu d'une coupe (voir FONDUS, jeu/coupes.js) : 0 où la peau est nue, 1 où les cheveux sont pleins. */
+const NUQUE = 5; // cm : le fondu descend d'autant derrière la tête
+export function fondre(M, g, { bas, haut, raie }) {
+  const en = (x, y, z) => {
+      const a = Math.atan2(Math.abs(x), z - AXE_Z),
+        d = NUQUE * doux(1.7, 2.5, a),
+        f = 1 - doux(0.6, 0.85, a) * (1 - doux(bas - d, haut - d, y));
+      if (!raie || z < -1 || y < 9) return f;
+      return f * doux(raie.large * 0.5, raie.large, Math.abs(x - raie.x));
+    },
+    { P, vu } = patron(M, g),
+    cases = new Float32Array(g * g).fill(1),
+    sommets = new Float32Array(M.n);
+  for (let o = 0; o < g * g; o++) if (vu[o]) cases[o] = en(P[o * 3], P[o * 3 + 1], P[o * 3 + 2]);
+  for (let i = 0; i < M.n; i++) sommets[i] = en(M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]);
+  return { cases, sommets };
+}
 export { patron };

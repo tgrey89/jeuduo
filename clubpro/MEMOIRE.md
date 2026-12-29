@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 47`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 48`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -151,6 +151,13 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `cheveux.js` : afro en touffes frisées (`frise`), tresses jusqu'à la nuque, mèches du bord en pointe ; couleurs moins vives (`POIL`, `joueurs/tete.js`).
 - Contrôles : `tetes.mjs` (les 16 têtes tout autour), `scan.mjs` (scan complet de visages générés, deux mauvaises lumières).
 - Préparation des 16 têtes au démarrage : 0,55 s puis 1,1 s sur PC ; fluidité inchangée.
+
+## v48 : dégradés et coupes de footballeurs
+
+- `jeu/coupes.js` : `FONDUS` (hauteurs du fondu de chaque coupe, `raie` pour la raie rasée), `MODERNES` (Dégradé, Crop, Volume, Raie rasée, Bouclé, Vanilles, Crête douce), `COUPE_JOUEUR` (coupe portée par chaque visage du jeu).
+- Dégradé : `fondre` (`scan/implantation.js`) peint le passage de la peau aux cheveux sur le crâne ; dans cette zone, les mèches de `cheveux.js` sont plus fines, plus courtes et plus claires. Des mèches normales y faisaient des points noirs.
+- Nouvelles coupes longues : Queue haute et Bouclés, dans `LONGS`.
+- Contrôles : `tetes.mjs` (tour complet, de près et de loin), 34 boutons de coiffure sans débordement, fluidité sur PC égale à la v47 (16,1 à 16,2 ms), préparation des visages 1141 ms contre 1094 en v47. Règles du match non touchées, bilan non relancé.
 
 ## À améliorer
 Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.

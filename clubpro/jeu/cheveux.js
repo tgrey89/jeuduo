@@ -1,5 +1,6 @@
 /* Cheveux en mèches : petites lames portant plusieurs brins, plantées sur le crâne selon une densité et un sens de coiffage.
    Repère `tc` : tête normalisée (0 au menton, 1 au front, x vers sa gauche, z vers l'avant), une unité = 18,5 cm. */
+import { MODERNES } from './coupes.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, x) => {
     x = cl((x - a) / (b - a), 0, 1);
@@ -23,6 +24,8 @@ export const LONGS = {
   l: { long: 36, n: 1150, vol: 1.0 },
   q: { n: 980, vol: 0.35, queue: 29 },
   h: { n: 980, vol: 0.35, chignon: 3.6 },
+  z: { n: 980, vol: 0.35, queue: 31, fa: 0.72 },
+  x: { long: 25, n: 1150, vol: 2.6, onde: 0.8, pas: 1.35, seg: 24 },
   r: { long: 16.5, n: 1050, vol: 1.4 },
   w: { long: 33, n: 1100, vol: 1.9, onde: 0.75 },
   e: { n: 980, vol: 0.35, queue: 31, natte: 1 },
@@ -33,6 +36,12 @@ export const LONGS = {
 export const COUPES_NOMS = {
   m: {
     c: 'Dégradé',
+    f: 'Crop',
+    p: 'Volume',
+    k: 'Raie rasée',
+    o: 'Bouclé',
+    v: 'Vanilles',
+    j: 'Crête douce',
     a: 'Mèches',
     d: 'Arrière',
     s: 'Brosse',
@@ -48,12 +57,15 @@ export const COUPES_NOMS = {
   },
   f: {
     q: 'Queue',
+    z: 'Queue haute',
     h: 'Chignon',
     e: 'Natte',
     l: 'Longs',
     w: 'Ondulés',
+    x: 'Bouclés',
     r: 'Carré',
     n: 'Courts',
+    o: 'Courts bouclés',
     t: 'Plaquées',
     y: 'Dreads',
     g: 'Afro court',
@@ -62,6 +74,7 @@ export const COUPES_NOMS = {
   },
 };
 export const STYLES = {
+  ...MODERNES,
   /* touffes frisées : lames larges, orientées dans tous les sens */
   b: {
     frise: true,
@@ -86,17 +99,6 @@ export const STYLES = {
     jit: 0.7,
     gr: 0,
     dir: () => [1, 0, 0, 0],
-  },
-  c: {
-    n: 12500,
-    seg: 2,
-    lar: 0.27,
-    haut: 1.7,
-    bas: 0.34,
-    mil: 0.85,
-    jit: 0.24,
-    gr: 0,
-    dir: (p, h) => [0.35 + 0.55 * h, p[0] * 0.35 * h, -0.62 * (1 - h) + 0.12 * h, 0.3 * h - 0.18 * (1 - h)],
   },
   /* souple : part du balancement par cm de mèche */
   a: {
@@ -190,7 +192,8 @@ export const STYLES = {
 };
 /* o : {pos, nor, tc, idx, dens(i) 0-1} ; ech : cm -> unité du maillage. Rend {pos,nor,tan,uv,h,v,src,idx} */
 export function meches(o, S, ech, part = 1) {
-  const { pos, nor, tc, idx, dens } = o,
+  const { pos, nor, tc, idx, dens, fondu } = o,
+    maille = S.maille || 0.075,
     R = alea(11),
     T = [],
     A = [];
@@ -242,6 +245,8 @@ export function meches(o, S, ech, part = 1) {
     if (R() > ss(0.12, 0.75, d)) continue;
     const p = [0, 1, 2].map((k) => mix(tc, k, 4));
     if (S.masque && R() > S.masque(p)) continue;
+    const plein = fondu ? w[0] * fondu[ix[0]] + w[1] * fondu[ix[1]] + w[2] * fondu[ix[2]] : 1;
+    if (R() > ss(0.2, 0.8, plein)) continue;
     const c = [0, 1, 2].map((k) => mix(pos, k, 3)),
       m = [0, 1, 2].map((k) => mix(nor, k, 3));
     {
@@ -254,6 +259,14 @@ export function meches(o, S, ech, part = 1) {
       j = (k) => (h3(g[0] + k * 7, g[1], g[2]) - 0.5) * S.jit * 1.3 + (R() - 0.5) * S.jit,
       D = S.dir(p, h),
       e = [m[0] * D[0] + D[1] + j(1), m[1] * D[0] + D[2] + j(2), m[2] * D[0] + D[3] + j(3)];
+    if (S.touffe) {
+      /* les pointes d'une même case se rejoignent */
+      const q = p.map((v) => Math.floor(v / maille));
+      for (let k = 0; k < 3; k++) {
+        const but = (q[k] + 0.5 + 0.7 * (h3(q[0] + 11 * k, q[1], q[2]) - 0.5)) * maille;
+        e[k] += ((but - p[k]) / maille) * S.touffe;
+      }
+    }
     {
       const l = Math.hypot(...e) || 1;
       for (let k = 0; k < 3; k++) e[k] /= l;
@@ -264,8 +277,9 @@ export function meches(o, S, ech, part = 1) {
     }
     const L =
       (S.bas + (S.mil - S.bas) * hy * hy + (S.haut - S.mil) * h) *
-      (0.22 + 0.78 * ss(0.25, 0.98, d)) *
+      ((S.bord || 0.22) + (1 - (S.bord || 0.22)) * ss(0.25, 0.98, d)) *
       (0.72 + 0.42 * R()) *
+      (0.14 + 0.86 * plein) *
       ech;
     /* largeur : en travers de la mèche, face à l'extérieur */
     let s = [e[1] * m[2] - e[2] * m[1], e[2] * m[0] - e[0] * m[2], e[0] * m[1] - e[1] * m[0]];
@@ -279,37 +293,51 @@ export function meches(o, S, ech, part = 1) {
     const f = [s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]];
     for (let k = 0; k < 3; k++) s[k] = s[k] * Math.cos(tw) + f[k] * Math.sin(tw);
     const fin = 1 - ss(0.45, 0.95, d),
-      W = lar * ech * (0.75 + 0.5 * R()) * (0.6 + 0.4 * Math.min(1, L / (1.2 * ech))) * (1 - 0.45 * fin),
+      /* dans le fondu : brins fins et clairs, sinon ils font des points noirs sur la peau */
+      clair = 0.6 * (1 - plein),
+      W =
+        (0.4 + 0.6 * plein) *
+        lar *
+        ech *
+        (0.75 + 0.5 * R()) *
+        (0.6 + 0.4 * Math.min(1, L / (1.2 * ech))) *
+        (1 - 0.45 * fin),
       u0 = R() < fin ? 0.75 : Math.floor(R() * 3) / 4,
       va = 0.6 + 0.55 * R() + 0.35 * (h3(g[0], g[1], g[2] + 9) - 0.5),
-      o0 = P.length / 3,
-      di = [...e],
-      x = c.map((v, k) => v + m[k] * 0.01 * ech);
-    for (let k = 0; k <= seg; k++) {
-      const y = k / seg;
-      for (const z of [-1, 1]) {
-        for (let i = 0; i < 3; i++) {
-          P.push(x[i] + s[i] * z * W * 0.5);
-          N.push(m[i] * 0.8 + di[i] * 0.25 + s[i] * z * 0.3);
-          G.push(di[i]);
+      e0 = [...e],
+      travers = S.croix
+        ? [s, [0, 1, 2].map((k) => s[(k + 1) % 3] * e[(k + 2) % 3] - s[(k + 2) % 3] * e[(k + 1) % 3])]
+        : [s];
+    for (const s of travers) {
+      const o0 = P.length / 3,
+        di = [...e0],
+        x = c.map((v, k) => v + m[k] * 0.01 * ech);
+      for (let k = 0; k <= seg; k++) {
+        const y = k / seg;
+        for (const z of [-1, 1]) {
+          for (let i = 0; i < 3; i++) {
+            P.push(x[i] + s[i] * z * W * 0.5);
+            N.push(m[i] * 0.8 + di[i] * 0.25 + s[i] * z * 0.3);
+            G.push(di[i]);
+          }
+          UV.push(u0 + (z > 0 ? 0.245 : 0.005), y);
+          H.push(clair + (1 - clair) * y);
+          V.push(va);
+          B.push(S.souple ? (S.souple * y * y * L) / ech : 0);
+          Q.push(ix[w[0] > w[1] ? (w[0] > w[2] ? 0 : 2) : w[1] > w[2] ? 1 : 2]);
         }
-        UV.push(u0 + (z > 0 ? 0.245 : 0.005), y);
-        H.push(y);
-        V.push(va);
-        B.push(S.souple ? (S.souple * y * y * L) / ech : 0);
-        Q.push(ix[w[0] > w[1] ? (w[0] > w[2] ? 0 : 2) : w[1] > w[2] ? 1 : 2]);
-      }
-      if (k < seg) {
-        const st = L / seg;
-        for (let i = 0; i < 3; i++) x[i] += di[i] * st;
-        /* la mèche retombe et suit le crâne */ di[1] -= ((S.gr * 0.55) / seg) * (1 + y);
-        const q2 = di[0] * m[0] + di[1] * m[1] + di[2] * m[2],
-          mi = 0.02 - 0.35 * y * (L / (5 * ech));
-        if (q2 < mi) for (let i = 0; i < 3; i++) di[i] += m[i] * (mi - q2);
-        const l2 = Math.hypot(...di) || 1;
-        for (let i = 0; i < 3; i++) di[i] /= l2;
-        const a = o0 + k * 2;
-        I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        if (k < seg) {
+          const st = L / seg;
+          for (let i = 0; i < 3; i++) x[i] += di[i] * st;
+          /* la mèche retombe et suit le crâne */ di[1] -= ((S.gr * 0.55) / seg) * (1 + y);
+          const q2 = di[0] * m[0] + di[1] * m[1] + di[2] * m[2],
+            mi = 0.02 - 0.35 * y * (L / (5 * ech));
+          if (q2 < mi) for (let i = 0; i < 3; i++) di[i] += m[i] * (mi - q2);
+          const l2 = Math.hypot(...di) || 1;
+          for (let i = 0; i < 3; i++) di[i] /= l2;
+          const a = o0 + k * 2;
+          I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
       }
     }
   }
@@ -478,7 +506,7 @@ export function longues(o, G, ech, part = 1) {
     A.push(tot);
   }
   const n = Math.round(G.n * part),
-    seg = part < 0.2 ? 5 : part < 1 ? 7 : 10,
+    seg = part < 0.2 ? 5 : G.seg || (part < 1 ? 7 : 10),
     PAS = part < 1 ? 12 : 6,
     lar = (part < 1 ? 2.6 : 1.55) * ech,
     sph = (f, t, r) => [
@@ -619,8 +647,8 @@ export function longues(o, G, ech, part = 1) {
         n_ = [Math.sin(cote * s0), 0.1, Math.cos(s0)];
       }
       if (G.onde) {
-        const w = Math.sin(((fait * L) / ech) * 0.62 + ph0) * G.onde * ech * Math.min(1, fait * 3),
-          v = Math.cos(((fait * L) / ech) * 0.62 + ph0) * G.onde * 0.5 * ech * Math.min(1, fait * 3);
+        const w = Math.sin(((fait * L) / ech) * (G.pas || 0.62) + ph0) * G.onde * ech * Math.min(1, fait * 3),
+          v = Math.cos(((fait * L) / ech) * (G.pas || 0.62) + ph0) * G.onde * 0.5 * ech * Math.min(1, fait * 3);
         p_[0] += Math.cos(cote * s0) * w + n_[0] * Math.abs(v);
         p_[2] -= Math.sin(cote * s0) * w - n_[2] * Math.abs(v);
       }
@@ -900,22 +928,22 @@ const dessinLongs = (n = 512) => {
   );
 };
 /* Touffe frisée : petites boucles serrées dans une forme arrondie, plus claires vers la pointe. */
-function dessinFrise(n = 512) {
+function dessinFrise(boucle, n = 512) {
   const c = document.createElement('canvas');
   c.width = c.height = n;
   const g = c.getContext('2d'),
     R = alea(17),
     l = n / 4;
   for (let m = 0; m < 4; m++)
-    for (let k = 0; k < 190; k++) {
+    for (let k = 0; k < (boucle ? 95 : 190); k++) {
       const y = R(),
         demi = 0.4 * Math.sqrt(Math.max(0, 1 - ((y - 0.25) / 0.7) ** 2)),
-        r = l * (0.035 + 0.05 * R()),
+        r = l * (boucle ? 0.09 + 0.07 * R() : 0.035 + 0.05 * R()),
         s = Math.round(60 + 150 * R()),
         a = R() * 6.3;
       if (y > 0.93) continue;
       g.strokeStyle = `rgb(${s},${s},${s})`;
-      g.lineWidth = l * (0.014 + 0.012 * R());
+      g.lineWidth = l * (boucle ? 0.02 + 0.02 * R() : 0.014 + 0.012 * R());
       g.beginPath();
       g.arc(l * (m + 0.5 + (R() * 2 - 1) * demi), n * (1 - y), r, a, a + 3.4 + 2 * R());
       g.stroke();
@@ -924,9 +952,9 @@ function dessinFrise(n = 512) {
 }
 const TXM = {};
 export function matiereMeches(THREE, col, far, long, frise) {
-  const kt = frise ? 'f' : long ? 'l' : 'c';
+  const kt = frise ? 'f' + +frise : long ? 'l' : 'c';
   if (!TXM[kt]) {
-    TXM[kt] = new THREE.CanvasTexture(frise ? dessinFrise() : long ? dessinLongs() : dessinMeches());
+    TXM[kt] = new THREE.CanvasTexture(frise ? dessinFrise(frise === 2) : long ? dessinLongs() : dessinMeches());
     TXM[kt].anisotropy = 8;
   }
   const b = { color: col, map: TXM[kt], alphaTest: far ? 0.2 : 0.32, side: THREE.DoubleSide, alphaToCoverage: !far },

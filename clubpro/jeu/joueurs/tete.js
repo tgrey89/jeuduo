@@ -4,6 +4,7 @@ import { caler, deformer, normales, sortir } from '../../scan/visage.js';
 import { charge } from '../../scan/repere.js';
 import { surCrane } from '../../scan/implantation.js';
 import { LONGS, STYLES, matiereMeches } from '../cheveux.js';
+import { COUPE_JOUEUR, FONDUS } from '../coupes.js';
 import {
   PRETE,
   chargerTete,
@@ -58,6 +59,7 @@ function tete2(f) {
       tr,
       k ? { i: 0.5, t: 0.22, m: 0.6, u: 0.85 }[k] || 1 : 0.34,
       ir,
+      FONDUS[k],
     );
   const map = new THREE.CanvasTexture(H.c);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -108,7 +110,7 @@ function tete2(f) {
     tete: dress(mt, 'skin', false, null),
     poil:
       STYLES[k] || lg
-        ? [false, true].map((loin) => matiereMeches(THREE, col, loin, lg, !lg && STYLES[k].frise))
+        ? [false, true].map((loin) => matiereMeches(THREE, col, loin, lg || STYLES[k].dense, !lg && STYLES[k].frise))
         : [
             poilTete(THREE, dt, col, false, k === 'b' || k === 'g'),
             poilTete(THREE, dt, col, true, k === 'b' || k === 'g'),
@@ -133,6 +135,7 @@ export async function chargeVisages() {
     const V = await Promise.all(
       L.map(async (f, i) => ({
         ...f,
+        cheveux: COUPE_JOUEUR[i] ?? f.cheveux,
         forme: { c: f.c, e: f.e },
         cote: 512,
         tk: 'p',
@@ -395,7 +398,7 @@ function geoTete(v, bk) {
       tt = new Float32Array(n * 4),
       de = v.H.sommets;
     for (let i = 0; i < n; i++) for (let d = 0; d < 3; d++) tt[i * 4 + d] = (pos[i * 3 + d] - cx[d]) / S;
-    const o = { pos, nor: N, tc: tt, idx: M.moy, dens: (i) => de[i], c0: cx, yh: yH, yn: yN };
+    const o = { pos, nor: N, tc: tt, idx: M.moy, dens: (i) => de[i], fondu: v.H.plein, c0: cx, yh: yH, yn: yN };
     if (LONGS[v.k]) {
       const a = s.attributes.position.array,
         b = geo(bk, 'kit').attributes.position.array,
@@ -416,7 +419,8 @@ function geoTete(v, bk) {
     hc.setDrawRange(0, 0);
     hc.userData.low = hc;
   }
-  if (v.k) for (let i = 0; i < n; i++) ao[i] *= 1 - (v.lg ? 0.5 : 0.62) * v.H.sommets[i];
+  if (v.k)
+    for (let i = 0; i < n; i++) ao[i] *= 1 - (v.lg ? 0.5 : 0.62) * v.H.sommets[i] * (v.H.plein ? v.H.plein[i] : 1);
   /* corps sans sa tête : repérée par la texture ET par la place, sinon l'avant-bras gauche, qui déborde sur cette zone de texture, partait avec */
   const o = new THREE.BufferGeometry(),
     U = s.attributes.uv.array,

@@ -565,7 +565,7 @@ function measLive(dt) {
 }
 async function measCopy(b) {
   const t =
-    'Club Pro, version 47\n' +
+    'Club Pro, version 48\n' +
     measData()
       .map((x) => x.join(' : '))
       .join('\n') +

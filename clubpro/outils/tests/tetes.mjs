@@ -13,6 +13,7 @@ async function filme(nos, coupe, loin, moi) {
       i.src = s;
     });
   const liste = await (await fetch(u + 'visages.json')).json();
+  const { COUPE_JOUEUR } = await import('./jeu/coupes.js');
   const fiches = await Promise.all(
     nos.map(async (no) => {
       const f0 = liste[no];
@@ -24,7 +25,7 @@ async function filme(nos, coupe, loin, moi) {
         tk: 'p',
         img: await im(`${u}v${no}.jpg`),
         dens: await im(f0.dens),
-        cheveux: coupe === '=' ? f0.cheveux : coupe,
+        cheveux: coupe === '=' ? (COUPE_JOUEUR[no] ?? f0.cheveux) : coupe,
       };
     }),
   );
