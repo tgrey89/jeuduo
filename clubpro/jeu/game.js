@@ -143,20 +143,24 @@ const contre = [
   scene.add(l);
   return l;
 });
-const stadium = buildStadium(scene, [
-  {
-    t: ((C.club && C.club.name) || 'LES POTES') + '  BILLETTERIE',
-    a: '#0b0f18',
-    b: '#141b2a',
-    c: '#e8ebf0',
-    s: 'barre',
-  },
-  { t: 'GARAGE DU PORT', a: '#10284a', b: '#0b1d38', c: '#dfe6ee', s: 'rond', e: 3 },
-  { t: 'Boulangerie du Stade', a: '#e6e2d8', b: '#d9d4c7', c: '#3b2a1c', s: 'epi', p: 700 },
-  { t: 'RADIO TRIBUNE 97.4', a: '#1a1013', b: '#3a1118', c: '#f0e6e2', s: 'onde', e: 2 },
-  { t: 'TOITURES MERCIER', a: '#17261d', b: '#0f1b15', c: '#d9e2d6', s: 'toit', e: 2 },
-  { t: 'transports horizon', a: '#cfd6dc', b: '#e4e8eb', c: '#173a5e', s: 'barre', p: 800, h: 44 },
-]);
+const stadium = buildStadium(
+  scene,
+  [
+    {
+      t: ((C.club && C.club.name) || 'LES POTES') + '  BILLETTERIE',
+      a: '#0b0f18',
+      b: '#141b2a',
+      c: '#e8ebf0',
+      s: 'barre',
+    },
+    { t: 'GARAGE DU PORT', a: '#10284a', b: '#0b1d38', c: '#dfe6ee', s: 'rond', e: 3 },
+    { t: 'Boulangerie du Stade', a: '#e6e2d8', b: '#d9d4c7', c: '#3b2a1c', s: 'epi', p: 700 },
+    { t: 'RADIO TRIBUNE 97.4', a: '#1a1013', b: '#3a1118', c: '#f0e6e2', s: 'onde', e: 2 },
+    { t: 'TOITURES MERCIER', a: '#17261d', b: '#0f1b15', c: '#d9e2d6', s: 'toit', e: 2 },
+    { t: 'transports horizon', a: '#cfd6dc', b: '#e4e8eb', c: '#173a5e', s: 'barre', p: 800, h: 44 },
+  ],
+  R,
+);
 const ball = new THREE.Mesh(
   new THREE.SphereGeometry(P.R, 40, 28),
   new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.34 }),

@@ -28,7 +28,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, mains (`doigts.js`), visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
 | `stadium.js`, `post.js` | stade, effets d'image |
-| `pelouse.js`, `atelier.js` | pelouse, lignes et brins ; toile et hasard communs aux décors |
+| `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `son.js`, `sons.json` | sons |
 | `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
@@ -347,9 +347,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - 400 duels de 6 s, protection lancée à l'arrivée du bot, niveau normal : faute 8 vers 3 %, ballon perdu sans faute 7 vers 17 %, gardé 86 vers 80 %. Difficile : perdu 7 vers 23 %, faute 13 vers 9 %. Contrôle nouveau : `protege.js`.
 - Vaut aussi pour les bots qui protègent. 100 matchs de bots : 246 vers 248 buts, fautes 180 vers 173.
 
+## v71 : pelouse sans répétition
+
+- Retour de Thibaut : « on dirait du copier-coller tout du long ». Cause : quatre motifs répétés tous les 1,6 à 21 m, visibles surtout en caméra tactique.
+- `pelouse_carte.js` calcule au chargement une seule image pour tout le terrain (1024 × 1472, environ 5,6 cm par point) : rien ne s'y répète. Elle est recalculée si le téléphone vide la mémoire graphique (essayé en forçant la perte).
+- De près, les brins viennent de deux morceaux du motif pris au hasard puis fondus (`brins`). Bandes de tonte de 5 m (`BANDE_M`), plus franches ; vert moins jaune ; usure au rond central, devant les buts et aux points de penalty.
+- Coût du dessin mesuré sur PC, 844 × 390, qualité haute, deux passages alternés : 17,7 à 27,0 ms en v70, 17,8 à 21,9 ms en v71. Mesures dispersées : pas d'écart démontré. Jamais mesuré sur iPhone.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
+- Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.

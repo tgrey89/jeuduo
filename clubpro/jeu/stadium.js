@@ -72,9 +72,9 @@ export function ballTexture() {
   t.anisotropy = 8;
   return t;
 }
-export function buildStadium(scene, ads) {
+export function buildStadium(scene, ads, moteur) {
   const S = { u: { t: { value: 0 }, ex: { value: 0 } }, nets: [], cages: [] };
-  creerPelouse(scene, S);
+  creerPelouse(scene, S, moteur);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: 0x23272d }));
   out.rotation.x = -Math.PI / 2;
   out.position.y = -0.03;
