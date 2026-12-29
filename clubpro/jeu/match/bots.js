@@ -15,6 +15,7 @@ import { PRESSE_APPEL, enAppel, passeAppel, repondAppel } from './appel.js';
 /* Quand le ballon s'éloigne du pied, la course revient vers lui (k = part de correction). */
 const _s = [0, 0];
 const SOIN = 0.5; // une passe demandée est soignée : part de l'erreur habituelle
+const PLEIN = { force: 1, cadre: 1 }; // tir de match ; la séance du gardien le modère
 const TIR_FRANC = 15; // mètres du but : plus près, il tire même si on l'appelle
 const OUVRE = 0.3; // appelé, combien il tient à se décaler pour voir celui qui demande
 
@@ -316,7 +317,8 @@ function botKick(w, p, it) {
       D = Math.hypot(b.x, b.z - att * P.HL),
       lv = T === 1 ? [1.6, 1, 0.7][w.lv] : 1,
       loin = (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.55),
-      err = BOTERR * w.tw[T].vise * lv * (1 - 0.16 * w.q[T]);
+      seance = w.trainTir || PLEIN,
+      err = BOTERR * w.tw[T].vise * lv * (1 - 0.16 * w.q[T]) * seance.cadre;
     if (it.pique) {
       shotAt(w, p, loin * 0.6, 1.3 + w.rnd() * 0.5, 14, err, 0, true);
       return;
@@ -331,8 +333,8 @@ function botKick(w, p, it) {
       p,
       (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.55),
       it.ras ? 0.14 : 0.15 + w.rnd() * 1.5,
-      clamp(19 + D * 0.35, 20, 26) + w.rnd() * 2,
-      BOTERR * lv * (1 - 0.16 * w.q[T]),
+      (clamp(19 + D * 0.35, 20, 26) + w.rnd() * 2) * seance.force,
+      BOTERR * lv * (1 - 0.16 * w.q[T]) * seance.cadre,
       0,
       false,
     );

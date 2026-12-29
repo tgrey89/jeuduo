@@ -9,6 +9,7 @@ import { controlHuman } from './humain.js';
 import { pace } from './bots.js';
 
 /* ---------- Remises en jeu ---------- */
+const CAMP_M = 0.4; // distance à la ligne médiane au coup d'envoi
 function stepRestart(w, inp, dt) {
   const r = w.restart,
     b = w.ball;
@@ -77,6 +78,11 @@ function stepRestart(w, inp, dt) {
     }
   }
   if (!route && !(hh && hh.fallT > 0.1)) controlHuman(w, inp, dt);
+  /* coup d'envoi : on reste dans son camp, sinon la première passe part au milieu des adversaires */
+  if (hh && r.type === 'kickoff' && vOf(hh.team, hh.z) > P.HL - CAMP_M) {
+    hh.z = zOf(hh.team, P.HL - CAMP_M);
+    hh.vz = 0;
+  }
   for (const p of w.players) {
     if (p.isHuman || p.dv) {
     } else if (p.fallT > 0.1) {

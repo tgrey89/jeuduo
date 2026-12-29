@@ -311,6 +311,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mains sur les hanches ou les cuisses à l'arrêt : la pose était effacée par l'attitude d'attente, elle se voit de nouveau, aussi en match.
 - Règles du match non touchées (`sim.js` expose seulement `BOTMV`) : 20 matchs identiques à la v65.
 
+## v67 : plus de ballons, gardien qui sert
+
+- Coup d'envoi : le joueur pouvait entrer dans le camp adverse avant l'engagement, et la première passe partait vers lui au milieu des défenseurs. Il reste maintenant dans son camp (`CAMP_M`, `remises.js`). Joueur simulé, 120 matchs de 90 s : passes vers l'attaquant qui arrivent, 34 vers 63 % ; ballons touchés, 2,8 vers 4,2 par match sans appel, 3,9 vers 5,2 avec appels.
+- Essayé puis retiré, sans effet mesurable : partenaires qui cherchent davantage le joueur démarqué, passes plus soignées vers lui, course d'aide plus rapide. Avec appels, il touche déjà environ 43 % des ballons de l'équipe : la limite est la durée du match. Durée par défaut portée à 2 × 2 min (réglages déjà enregistrés inchangés).
+- Gardien en match : environ 0,9 tir cadré pour 90 s ; pousser les adversaires à tirer plus ne change presque rien. Défi « Faire 2 arrêts » ramené à un arrêt pour les matchs de 2 × 45 s.
+- Plongeon du joueur : détente 5,2 vers 6,4 m/s, et parti trop tôt du bon côté, il attend le ballon jusqu'à 0,7 s (0,3 avant). Vaut aussi en match et sur penalty.
+- Séance du gardien : tirs d'abord lents et de loin (vol d'environ 1 s), plus durs à chaque arrêt, plus doux à chaque but (`niveauSeance`). Réaction de 0,4 s : 15 vers 62 % des tirs cadrés arrêtés. Compteur « arrêts / tirs cadrés » ; pause après un but de 2,2 s au lieu de 5,2 à l'entraînement.
+- 100 matchs de bots : 246 buts, inchangé. Contrôles nouveaux : `ballons.js` (ballons du joueur, tirs subis) et `seance.js` (arrêts selon le temps de réaction).
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

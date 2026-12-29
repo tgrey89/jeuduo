@@ -208,6 +208,8 @@ function kickoff(w, team) {
   w.pbz = 0;
 }
 
+const JOIE = 5.2; // secondes de fête après un but
+const JOIE_SEANCE = 2.2; // à l'entraînement, on enchaîne
 function checkBall(w) {
   const b = w.ball;
   if (w.inGoal) {
@@ -272,7 +274,7 @@ function checkBall(w) {
         w.owner = null;
         w.cmd = null;
         w.shotBy = sc;
-        setMode(w, 'goal', 5.2);
+        setMode(w, 'goal', w.train ? JOIE_SEANCE : JOIE);
         ev(w, 'but', { team: T, human: sc === w.human, assist: as === w.human, num: sc ? sc.num : 0 });
       } else {
         const D = ATT[0] === s ? 1 : 0,

@@ -1,5 +1,5 @@
 /* Entraînement. */
-import { P, ev, xOf, zOf } from './base.js';
+import { P, clamp, ev, xOf, zOf } from './base.js';
 import { place } from './match.js';
 import { clearPlay, setMode } from './arrets.js';
 
@@ -39,7 +39,26 @@ function trainReset(w) {
   ev(w, 'serie');
 }
 
+/* Séance du gardien : les tirs commencent de loin et doucement, puis se durcissent à chaque arrêt et s'adoucissent à
+   chaque but. trainNiv : 0 à 1. */
+const PAR_ARRET = 0.08;
+const PAR_BUT = 0.12;
+const DISTANCE_M = [19, 13]; // du but, au premier niveau puis au dernier
+const FORCE = [0.62, 1]; // part de la vitesse d'un tir de match
+const CADRE = 0.6; // part de l'erreur habituelle : on est là pour arrêter des tirs
+const entre = ([a, b], k) => a + (b - a) * k;
+
+function niveauSeance(w) {
+  const { saves, conceded } = w.hs;
+  const vus = w.trainVus || { saves: 0, conceded: 0 };
+  const pas = PAR_ARRET * (saves - vus.saves) - PAR_BUT * (conceded - vus.conceded);
+  w.trainNiv = clamp((w.trainNiv || 0) + pas, 0, 1);
+  w.trainVus = { saves, conceded };
+  w.trainTir = { force: entre(FORCE, w.trainNiv), cadre: CADRE };
+}
+
 function trainKeeper(w) {
+  niveauSeance(w);
   const h = w.human,
     b = w.ball,
     r = w.rnd,
@@ -51,7 +70,7 @@ function trainKeeper(w) {
   for (const p of w.players)
     if (p !== h && p !== a) place(p, (p.slot % 2 ? 1 : -1) * (P.HW + 2.2), (p.slot - 4) * 6 + (p.team ? 1 : 0));
   place(h, 0, zOf(0, 1.5));
-  place(a, (r() - 0.5) * 18, P.HL - (10 + r() * 10));
+  place(a, (r() - 0.5) * 16, P.HL - entre(DISTANCE_M, w.trainNiv) - (r() - 0.5) * 4);
   b.x = a.x;
   b.z = a.z + 0.45;
   b.y = P.R;

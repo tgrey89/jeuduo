@@ -219,9 +219,11 @@
     { id: 'arrets', t: 'Faire 2 arrêts', n: 2, f: (s) => s.saves, p: 'gardien' },
     { id: 'zero', t: 'Capter un ballon', n: 1, f: (s) => s.catches, p: 'gardien' },
   ];
-  const defi = (p, r, av) => {
+  /* court : match de 90 secondes, le gardien n'y voit qu'un tir cadré en moyenne */
+  const defi = (p, r, av, court) => {
     const l = DEFIS.filter((d) => d.p.split(' ').includes(p) && d.id !== av);
-    return l[Math.floor(r() * l.length)];
+    const d = l[Math.floor(r() * l.length)];
+    return court && d.id === 'arrets' ? { ...d, t: 'Faire un arrêt', n: 1 } : d;
   };
   /* ----- Championnat : cinq divisions, des saisons de six matchs. 11 points : montée ; 4 ou moins : descente. ----- */
   const LIGUE = {

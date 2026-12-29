@@ -33,7 +33,7 @@ const DEF = {
   name: 'JOUEUR',
   num: 10,
   pos: '7',
-  len: '45',
+  len: '120',
   char: 'a',
   lv: '1',
   cam: '',
@@ -52,7 +52,7 @@ try {
   C.profs = C.profs || {};
   if (C.v !== 5 && C.v !== 6) {
     C.v = 5;
-    C.len = '45';
+    C.len = '120';
     C.btn = null;
     C.bs = 1;
     C.left = false;
@@ -2063,7 +2063,7 @@ function hud(dt) {
     $('ck'),
     w.train
       ? isGK()
-        ? w.hs.saves + (w.hs.saves > 1 ? ' arrêts' : ' arrêt')
+        ? w.hs.saves + '/' + (w.hs.saves + w.hs.conceded)
         : w.hs.goals + '/' + w.hs.shots
       : String(Math.floor(mm)).padStart(2, '0') + ':' + String(Math.floor((mm % 1) * 60)).padStart(2, '0'),
   );
@@ -2556,7 +2556,7 @@ function start(ev, train, cup, lig) {
   audio();
   foe = cupOn ? K.CUP.CLUBS[K.CUP.foe(C.cup)] : pick();
   C.lig = C.lig || K.LIGUE.fresh();
-  df = train ? null : K.defi(C.prof, Math.random, C.dfAv);
+  df = train ? null : K.defi(C.prof, Math.random, C.dfAv, +C.len < 60);
   if (df) C.dfAv = df.id;
   dfOk = false;
   entG = {};

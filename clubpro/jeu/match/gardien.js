@@ -635,6 +635,8 @@ function humanKeeper(w, h, inp, dt) {
   keeperTouch(w, h, 0.44);
 }
 
+const ATTENTE_VOL = 0.7; // s : parti trop tôt du bon côté, il retient son plongeon jusqu'au ballon
+const DETENTE = 6.4; // m/s : vitesse de base du plongeon du joueur
 function startDive(w, h, c) {
   const b = w.ball,
     T = h.team,
@@ -645,7 +647,7 @@ function startDive(w, h, c) {
     ev(w, 'retrait', { q: h });
     return;
   }
-  const V = 5.2 + 0.13 * A.dive + 0.06 * A.ref,
+  const V = DETENTE + 0.13 * A.dive + 0.06 * A.ref,
     p = !w.owner && -b.vz * att > 5 && (b.z - h.z) * att > 0 ? lire(w, h) : null,
     st = c.raw && Math.abs(c.ax) > 0.45,
     pen = w.penK === w.kickId || (w.restart && w.restart.type === 'penalty');
@@ -664,7 +666,7 @@ function startDive(w, h, c) {
       V,
       pen ? 0.12 : 0,
       null,
-      Math.min(p.t, 0.1 + Math.max(0, ax - 0.3) / V + 0.3),
+      Math.min(p.t, 0.1 + Math.max(0, ax - 0.3) / V + ATTENTE_VOL),
     );
   } // bon côté : il vise le ballon, et l'attend un peu s'il est parti tôt
   else plonge(w, h, h.x + s * 1.8, 0.55, V, 0);
