@@ -62,7 +62,7 @@ void main(){
   float pas=passage(p);
   float fatigue=smoothstep(.40,.86,pas*(.35+.9*moyen)+(petit-.5)*.45+(fin-.5)*.25);
   float dru=smoothstep(.52,.72,grand)*(1.-pas);
-  float clair=.5+(grand-.5)*.34+(moyen-.5)*.20+(petit-.5)*.17+(fin-.5)*.50+(sillons-.5)*.16-dru*.07;
+  float clair=.5+(grand-.5)*.34+(moyen-.5)*.20+(petit-.5)*.17+(fin-.5)*.24+(sillons-.5)*.16-dru*.07;
   float u=usure(p);
   float terre=smoothstep(.40,.78,u*(.45+.9*petit)+(fin-.5)*.55*step(.05,u)+.10*u);
   terre=max(terre,.75*mottes(p,pas));

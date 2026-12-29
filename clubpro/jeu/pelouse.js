@@ -4,6 +4,8 @@ import { canvas, rnd } from './atelier.js';
 import { LARGEUR_M, LONGUEUR_M, cartePelouse } from './pelouse_carte.js';
 
 const BANDE_M = 5; // largeur d'une bande de tonte
+const POINT_M = 0.0043; // taille au sol d'un point d'écran à partir de laquelle le détail grossit
+const NIVEAUX = 3; // nombre de fois où le détail peut doubler de taille
 
 function bladeTex() {
   // brins vus de dessus, motif raccordable ; rouge : clarté, vert : hauteur, bleu : teinte sèche
@@ -59,20 +61,36 @@ vec4 carte(vec2 p){return texture2D(ct,p/vec2(${LARGEUR_M.toFixed(1)},${LONGUEUR
 vec3 grassColor(vec2 p,float light,float dry,vec4 k,vec3 vdir){
   float m=mowDir(p,k.a);
   float reflet=m*(vdir.x*.8+vdir.z*.5); // l'herbe couchée vers nous paraît sombre, dans l'autre sens claire
-  vec3 c=mix(vec3(.016,.050,.013),vec3(.070,.158,.036),light);
-  c*=1.+.15*m+.12*reflet;
-  c=mix(c,c*vec3(1.45,1.10,.86)+vec3(.007,.005,.001),k.g*.62);
+  vec3 c=mix(vec3(.041,.096,.017),vec3(.110,.212,.037),light);
+  c*=1.+.10*m+.10*reflet;
+  c=mix(c,c*vec3(1.22,1.02,.90)+vec3(.006,.004,.001),k.g*.6);
   return mix(c,vec3(.15,.14,.055)*(.4+light),dry*.38);
 }
 `;
 
 /* Brins vus de dessus, sans répétition visible : deux morceaux du motif pris au hasard selon l'endroit, puis fondus. */
 const BRINS_GLSL = `
-vec3 brins(vec2 u,float h){
+vec3 brins(vec2 u,vec2 dx,vec2 dy,float h){
   float l=h*9.,i=floor(l),f=l-i;
-  vec2 a=sin(vec2(3.,7.)*i)*.5,b=sin(vec2(3.,7.)*(i+1.))*.5,dx=dFdx(u),dy=dFdy(u);
-  vec3 x=textureGrad(bt,u+a,dx,dy).rgb,y=textureGrad(bt,u+b,dx,dy).rgb;
-  return mix(x,y,smoothstep(.2,.8,f-.1*dot(x-y,vec3(1.))));
+  vec2 a=sin(vec2(3.,7.)*i)*.5,b=sin(vec2(3.,7.)*(i+1.))*.5;
+  if(f<.3)return textureGrad(bt,u+a,dx,dy).rgb; // un seul morceau suffit : deux fois moins de lectures
+  if(f>.7)return textureGrad(bt,u+b,dx,dy).rgb;
+  return mix(textureGrad(bt,u+a,dx,dy).rgb,textureGrad(bt,u+b,dx,dy).rgb,smoothstep(.3,.7,f));
+}
+/* une taille de détail : chaque niveau double la précédente et tourne, pour ne pas s'aligner avec elle */
+vec3 niveau(float n,vec2 p,vec2 dx,vec2 dy,float h){
+  float a=n*2.1,c=cos(a),s=sin(a);
+  mat2 r=mat2(c,-s,s,c)*(1.35*exp2(-n));
+  return brins(r*p+n*.37,r*dx,r*dy,h);
+}
+/* le détail suit la taille d'un point d'écran : touffes nettes de loin, brins de près, jamais de flou */
+vec3 herbe(vec2 p,float h){
+  vec2 dx=dFdx(p),dy=dFdy(p);
+  float point=sqrt(length(dx)*length(dy));
+  float n=clamp(log2(point/${POINT_M.toFixed(4)}),0.,${NIVEAUX.toFixed(1)}),i=floor(n),f=n-i;
+  if(f<.3)return niveau(i,p,dx,dy,h);
+  if(f>.7)return niveau(i+1.,p,dx,dy,h);
+  return mix(niveau(i,p,dx,dy,h),niveau(i+1.,p,dx,dy,h),smoothstep(.3,.7,f));
 }
 `;
 
@@ -82,8 +100,8 @@ vec3 vd=normalize(cameraPosition-vW);
 float fw=max(length(fwidth(gp))*.75,.004);
 float near=1.-smoothstep(5.,30.,length(cameraPosition-vW));
 vec4 k=carte(gp);
-vec3 b=mix(brins(gp*1.35,k.a),brins(mat2(.8,-.6,.6,.8)*gp*.47+.37,k.a),.38);
-float li=clamp((b.r-.42)*(.95+near)+.47+(k.r-.5)*1.25,0.,1.);
+vec3 b=herbe(gp,k.a);
+float li=clamp((b.r-.42)*(1.75+.1*near)+.47+(k.r-.5)*1.25,0.,1.);
 vec3 gc=grassColor(gp,li,smoothstep(.55,.8,b.b)*near,k,vd);
 /* terre : visible là où l'herbe est courte */
 float terre=smoothstep(.12,.75,k.b+(.5-b.g)*.5*step(.06,k.b));

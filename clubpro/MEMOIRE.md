@@ -351,8 +351,11 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 
 - Retour de Thibaut : « on dirait du copier-coller tout du long ». Cause : quatre motifs répétés tous les 1,6 à 21 m, visibles surtout en caméra tactique.
 - `pelouse_carte.js` calcule au chargement une seule image pour tout le terrain (1024 × 1472, environ 5,6 cm par point) : rien ne s'y répète. Elle est recalculée si le téléphone vide la mémoire graphique (essayé en forçant la perte).
-- De près, les brins viennent de deux morceaux du motif pris au hasard puis fondus (`brins`). Bandes de tonte de 5 m (`BANDE_M`), plus franches ; vert moins jaune ; usure au rond central, devant les buts et aux points de penalty.
-- Coût du dessin mesuré sur PC, 844 × 390, qualité haute, deux passages alternés : 17,7 à 27,0 ms en v70, 17,8 à 21,9 ms en v71. Mesures dispersées : pas d'écart démontré. Jamais mesuré sur iPhone.
+- Netteté : le détail grossit avec la taille au sol d'un point d'écran (`herbe`, `POINT_M`, `NIVEAUX`) : brins de près, touffes de loin, jamais de brouillard vert. Chaque détail vient de morceaux du motif pris au hasard (`brins`).
+- Couleur et grain réglés sur six photos de vrais matchs (comparaison seulement, rien n'en vient dans le jeu). Photos : rouge 109 à 128, vert 135 à 166, grain fin 3 à 11 %. Avant réglage : vert 98 à 133. Après : rouge 90 à 117, vert 131 à 158, grain 4 à 8 %.
+- Bandes de tonte de 5 m (`BANDE_M`) ; usure au rond central, devant les buts et aux points de penalty.
+- Coût du dessin sur PC, 844 × 390, qualité haute, deux passages alternés : 17,7 à 20,8 ms en v70, 17,3 à 18,5 ms en v71. Jamais mesuré sur iPhone.
+- `zone.mjs` dépend du hasard du match : la zone peut manquer sur une prise de vue ; relancer avant de conclure.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
