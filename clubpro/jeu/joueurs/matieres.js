@@ -58,7 +58,7 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
       f = f.replace('#include <common>', '#include <common>\nuniform sampler2D pl;float kC=1.;').replace(
         '#include <normal_fragment_maps>',
         `
-      {vec3 kp=texture2D(pl,vDU).xyz;kC=clamp(1.+(kp.z-.64)*${far ? '.8' : '.95'},.30,1.3);
+      {vec3 kp=texture2D(pl,vDU).xyz;kC=clamp(1.+(kp.z-.64)*${far ? '.4' : '.45'},.62,1.12);
       #ifdef USE_NORMALMAP_TANGENTSPACE
       vec3 mapN=vec3((kp.xy*2.-1.)*normalScale,0.);mapN.z=sqrt(max(.06,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);
       #endif

@@ -4,6 +4,7 @@ import { points } from '../../scan/visage.js';
 import { BI, D, arr } from './donnees.js';
 import { OURLET } from './calculs.js';
 import { modeler } from './silhouette.js';
+import { ourler, trame } from './maillot.js';
 import { chausser, cuisses } from './jambes.js';
 import { mains, miroir } from './mains.js';
 import { reperer } from './coiffure.js';
@@ -31,9 +32,20 @@ function geo(k, part) {
     P = [c[part], c[part + 'N']];
   }
   const P0 = dec(P[0], 8000);
+  const N0 = dec(P[1], 127);
   if (part !== 'hair') modeler(k, part, P0, arr(s.ji), arr(s.jw), arr(s.uv));
+  if (part === 'kit') {
+    const ji = arr(s.ji);
+    const jw = arr(s.jw);
+    const brasOs = new Set(['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'].map(BI));
+    const bras = (i) => [0, 1, 2, 3].reduce((t, z) => t + (brasOs.has(ji[i * 4 + z]) ? jw[i * 4 + z] / 255 : 0), 0);
+    const hanche = c.joints[0][1];
+    if (k === 'a_s') D.trame = trame(P0, arr(s.uv), arr(s.idx), bras, hanche);
+    else geo('a_s', 'kit');
+    ourler(P0, N0, arr(s.uv), arr(s.idx), D.trame, hanche);
+  }
   g.setAttribute('position', new THREE.BufferAttribute(P0, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(dec(P[1], 127), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N0, 3));
   g.setAttribute(
     'ao',
     c[part + 'A']
@@ -59,7 +71,7 @@ function geo(k, part) {
     for (let i = 0; i < A.length; i++) {
       const b = ji[i * 4];
       if (b !== hd && b !== nk)
-        A[i] = part === 'skin' && /Leg/.test(D.h.bones[b]) ? 178 + A[i] * 0.3 : 118 + A[i] * 0.54;
+        A[i] = part === 'kit' ? 160 + A[i] * 0.37 : /Leg/.test(D.h.bones[b]) ? 178 + A[i] * 0.3 : 118 + A[i] * 0.54;
       else if (b === hd) A[i] = 66 + A[i] * 0.74;
     }
     lisser(A, g.index.array, ji, hd, part === 'kit' ? 9 : 5);

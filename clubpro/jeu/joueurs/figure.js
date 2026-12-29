@@ -110,7 +110,7 @@ export class Figure {
       new THREE.MeshStandardMaterial({
         map: kitTexture(o.kit),
         normalMap: TX.kit_n,
-        normalScale: new THREE.Vector2(0.98, 0.98),
+        normalScale: new THREE.Vector2(0.75, 0.75),
         roughness: 0.72,
         side: THREE.DoubleSide,
       }),

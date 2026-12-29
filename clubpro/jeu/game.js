@@ -388,7 +388,7 @@ function newFigs() {
         },
         mv: p.mv,
         profil: p.prof,
-        scale: hu ? 1 : 0.985 + ((i * 37) % 9) * 0.0045,
+        scale: hu ? 1 : 0.97 + ((i * 5) % 9) * 0.0075,
       });
     p.label = hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot];
     scene.add(f.root);
@@ -565,7 +565,7 @@ function measLive(dt) {
 }
 async function measCopy(b) {
   const t =
-    'Club Pro, version 42\n' +
+    'Club Pro, version 43\n' +
     measData()
       .map((x) => x.join(' : '))
       .join('\n') +

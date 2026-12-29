@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 42`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 43`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -114,6 +114,25 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Ordre donné avant de recevoir : `enAttente` et `AVANCE` (`match/frappes.js`). Gardé 6 s au plus ; un autre bouton le remplace, GESTE ou ÉPAULE l'annule, un adversaire qui touche le ballon aussi.
 - Contrôles : `tir.mjs`, `ordre.mjs`, `courses.mjs`, `profils.mjs`, `fichiers.mjs`. 104 matchs de bots : mêmes résultats qu'en v40.
 - Limite : les pieds glissent encore un peu, surtout en pas chassés.
+
+## v43 : corps et maillots
+- Recherche de corps de footballeurs libres (décembre 2026) : rien de mieux trouvé. Les modèles habillés sont payants ou sans licence claire. On garde MakeHuman (CC0).
+- `joueurs/maillot.js` : bas du maillot refait au chargement. `trame` lit la place de chaque sommet sur le gabarit `a_s`, dont le tissu est sain ; `ourler` l'applique aux autres. Corrige la fente sur les côtés et le pli derrière chez les femmes.
+- Tissu : ombres des plis réduites de moitié (`matieres.js`, `normalScale` dans `figure.js`), l'ancien rendu faisait mouillé.
+- Tailles : 0,97 à 1,03 selon le joueur (avant : 0,985 à 1,02). Le joueur contrôlé reste à 1.
+- Contrôle : `corps.mjs`, un joueur par ligne sous cinq angles.
+
+## À améliorer
+Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
+
+- Joueurs : au repos, les doigts forment un anneau ; mains à détendre.
+- Joueurs : debout immobile, tous ont presque la même pose, jambes écartées ; varier les attentes.
+- Joueurs : la raie laisse voir le crâne sur certains cheveux longs ; la frange de certaines coupes fait des dents.
+- Joueuses : le texte du sponsor est serré sur le buste.
+- Courses : les pieds glissent encore, surtout en pas chassés ; différences entre profils peu visibles de loin.
+- Fluidité : jamais mesurée sur un vrai iPhone.
+- Réseau : three.js et les polices viennent d'Internet ; les mettre dans le dépôt permettrait de jouer hors ligne.
+- Code : ranger `game.js`, la fonction `update` de `joueurs/figure.js` et `index.html`.
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.
