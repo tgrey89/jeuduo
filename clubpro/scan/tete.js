@@ -1205,7 +1205,7 @@ export function cils(M) {
 
 /* ----- Chargement et fiche ----- */
 let PRET = null;
-export function chargerTete(charge, ici) {
+export function chargerTete(charge, ici, suivi = () => {}) {
   return (PRET =
     PRET ||
     (async () => {
@@ -1216,7 +1216,7 @@ export function chargerTete(charge, ici) {
           return i;
         },
         [b, C, fond, zones] = await Promise.all([
-          charge('tete.json', () => {}),
+          charge('tete.json', suivi),
           fetch(ici + 'carte2.json').then((r) => r.json()),
           im('fond.jpg'),
           im('zones.png'),

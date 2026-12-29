@@ -4,6 +4,8 @@ import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages } fro
 import { creerScan } from '../scan/ecran.js';
 import { makePost, nightEnv } from './post.js';
 import { son } from './son.js';
+import { echec, preparation, termine } from './chargement.js';
+import { NOM, VERSION } from './version.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -565,7 +567,7 @@ function measLive(dt) {
 }
 async function measCopy(b) {
   const t =
-    'Club Pro, version 48\n' +
+    `${NOM}, version ${VERSION}\n` +
     measData()
       .map((x) => x.join(' : '))
       .join('\n') +
@@ -3466,22 +3468,26 @@ window.__g = {
   release,
   press,
 };
-loadPlayers('', (p) => ($('load').firstElementChild.style.width = p * 100 + '%'))
+/* Les sons se chargent en même temps ; s'ils traînent, on joue sans les attendre davantage. */
+const ATTENTE_SONS_MS = 15000;
+const sonsPrets = son.preload();
+loadPlayers('')
   .then(async () => {
     await Promise.all([VIS.charge(), chargeVisages()]);
+    await preparation();
     ready = true;
     fillMenu();
     buildMenuFig();
     dressCrowd();
     chauffe();
-    son.preload();
+    await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);
+    await termine();
     $('go').disabled = $('bTrain').disabled = false;
     $('go').textContent = 'Jouer';
-    $('load').hidden = true;
   })
   .catch((e) => {
     console.error(e);
-    $('err').textContent = 'Le chargement des joueurs a échoué. Rechargez la page.';
+    echec();
   });
 requestAnimationFrame((n) => {
   last = n;

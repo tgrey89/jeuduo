@@ -1,11 +1,13 @@
-# Club Pro — mémoire du jeu
+# Barre Rentrante (dossier `clubpro`) — mémoire du jeu
+
+Nom adopté en v49 ; le dossier, l’adresse et la sauvegarde (`clubpro`) gardent l’ancien nom.
 
 Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 48`, en tête des mesures que l’on copie depuis les réglages.
-  À incrémenter à chaque livraison (`game.js`).
+- **Version** : `Barre Rentrante, version 49`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+  À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
 
@@ -159,8 +161,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Nouvelles coupes longues : Queue haute et Bouclés, dans `LONGS`.
 - Contrôles : `tetes.mjs` (tour complet, de près et de loin), 34 boutons de coiffure sans débordement, fluidité sur PC égale à la v47 (16,1 à 16,2 ms), préparation des visages 1141 ms contre 1094 en v47. Règles du match non touchées, bilan non relancé.
 
+## v49 : nom, logo et écran de chargement
+
+- Nom « Barre Rentrante », choisi sans chiffre car le jeu passera en 11 contre 11. Aucune application de ce nom trouvée sur l'App Store et Google Play le 29/12/2026 ; marques déposées (INPI) non vérifiées.
+- Logo : le nom dans le but, la barre plie sous le ballon. Sources dans `outils/logo/`, tracés repris dans `index.html` (`lgCadre`, `lgNom`, `lgBal`).
+- `jeu/chargement.js` : la barre du but se remplit selon les octets lus (`POIDS`, taille de chaque gros fichier). Si une donnée change de taille, corriger `POIDS` : `accueil.mjs` signale un écart de plus de 5 %.
+- Les sons se chargent en même temps que le reste ; le jeu s'ouvre au plus 15 s après s'ils traînent. Panne : message et bouton « Recharger ».
+- Contrôle : `accueil.mjs` (chargement lent, ballon, accueil, panne, portrait et paysage).
+
 ## À améliorer
-Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.

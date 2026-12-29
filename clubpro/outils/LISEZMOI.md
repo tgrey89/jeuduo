@@ -1,4 +1,4 @@
-# Outils de fabrication de Club Pro
+# Outils de fabrication de Barre Rentrante
 
 Le jeu n'a pas besoin de ce dossier pour tourner. Il sert à refaire les corps, les têtes, les mouvements et les contrôles.
 
@@ -13,9 +13,10 @@ Depuis la v41, `sim.js` et `players.js` sont dans `jeu/`, et `players.json`, `an
 | `corps/` | `football.py` (Windows) ajoute les gestes à `anims.json` : `python -I football.py <dossier animations> <anims.json d'origine> <sortie>`, avec `players.json` à côté du fichier d'origine | Dépôt GitHub `google-research/football`, dossier `third_party/gfootball_engine/data/media/animations` |
 | `corps/` | `courses.py` (Windows) fait `pas.json` : `python -I courses.py <dossier animations> <players.json> <pas.json de la v41> <sortie>` | Même dépôt `google-research/football` ; `pas.json` de la v41 : dans l'historique git |
 | `tete/` | `modele.py` puis `simp.mjs` font `scan/tete.json` ; `fond.py` fait `fond.jpg` et `zones.png` ; `corr.py` fait `carte2.json` ; `cuire.py` fait `visages/` | ICT-FaceKit (MIT) ; images générées SFHQ (MIT) |
+| `logo/` | `logo.svg` et `icone.svg` : originaux du logo et des trois icônes PNG | Barlow Condensed (OFL) |
 | `son/` | `mix.py` fait `sons.json` | voir `CREDITS.md` |
 | `tests/` | `srv.py` sert le jeu en local ; `touch.py` contrôle les commandes ; `matchmm.py` et `pas.py` contrôlent les déplacements ; `profils.py` les visages ; `fin2.js`, `duel2.js`, `dehors.js`... simulent des matchs avec `sim.js` seul | Playwright et Chrome, Node.js |
-| `tests/` | Windows, rien à installer : `node vue.mjs <contrôle> <dossier de sortie>` ouvre le jeu dans Chrome ; contrôles `clips.mjs`, `gestes.mjs`, `fluide.mjs`, `ralenti.mjs`, `courses.mjs`, `profils.mjs`, `corps.mjs`, `mains.mjs`, `attentes.mjs`, `coiffures.mjs`, `balance.mjs`, `tetes.mjs`, `scan.mjs`, `tir.mjs`, `ordre.mjs`, `fichiers.mjs` ; `node bilan.js <sim.js> <graine début> <graine fin>` compte les faits de match ; `empreinte.js` et `empreinte_vue.mjs` prouvent qu'un rangement n'a rien changé | Chrome, Node.js |
+| `tests/` | Windows, rien à installer : `node vue.mjs <contrôle> <dossier de sortie>` ouvre le jeu dans Chrome ; contrôles `clips.mjs`, `gestes.mjs`, `fluide.mjs`, `ralenti.mjs`, `courses.mjs`, `profils.mjs`, `corps.mjs`, `mains.mjs`, `attentes.mjs`, `coiffures.mjs`, `balance.mjs`, `tetes.mjs`, `scan.mjs`, `tir.mjs`, `ordre.mjs`, `fichiers.mjs`, `accueil.mjs` ; `node bilan.js <sim.js> <graine début> <graine fin>` compte les faits de match ; `empreinte.js` et `empreinte_vue.mjs` prouvent qu'un rangement n'a rien changé | Chrome, Node.js |
 
 Python : `numpy scipy pillow trimesh embreex playwright`. Node : `meshoptimizer`, `three@0.170`.
 

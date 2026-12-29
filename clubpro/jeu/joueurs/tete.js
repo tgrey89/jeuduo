@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { caler, deformer, normales, sortir } from '../../scan/visage.js';
 import { charge } from '../../scan/repere.js';
+import { lu } from '../chargement.js';
 import { surCrane } from '../../scan/implantation.js';
 import { LONGS, STYLES, matiereMeches } from '../cheveux.js';
 import { COUPE_JOUEUR, FONDUS } from '../coupes.js';
@@ -34,7 +35,8 @@ const COUPE2 = {
   '': { haut: 0.12, cote: 0.1, av: 0, ar: 0 },
 };
 
-export const chargeTete = () => chargerTete(charge, new URL('../../scan/', import.meta.url).href);
+export const chargeTete = () =>
+  chargerTete(charge, new URL('../../scan/', import.meta.url).href, (n) => lu('tete.json', n));
 
 /* Une chevelure réelle est peu saturée, et sa partie claire ne dépasse pas une certaine clarté. */
 const POIL = { gris: 0.14, max: 0.24 };

@@ -1,6 +1,6 @@
-# Club Pro — crédits et licences
+# Barre Rentrante — crédits et licences
 
-Jeu de football 8 contre 8 pour téléphone, jouable dans le navigateur.
+Jeu de football pour téléphone, jouable dans le navigateur.
 
 ## Éléments tiers
 
@@ -14,6 +14,7 @@ Jeu de football 8 contre 8 pour téléphone, jouable dans le navigateur.
 | Sons de match et de public | Eat the Whistle, Tux Football | GPL 2 ou ultérieure |
 | Sons divers | Dust Racing 2D, FooBillard++ | GPL |
 | Sons divers | Kenney, OpenGameArt | CC0 |
+| Lettres du logo | Barlow Condensed (Jeremy Tribby), modifiées | SIL Open Font License 1.1 |
 | Têtes en 3D | ICT-FaceKit, USC Institute for Creative Technologies | MIT |
 | Visages des autres joueurs | Images générées du jeu SFHQ, David Beniaguev (aucune personne réelle) | MIT |
 

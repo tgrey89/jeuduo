@@ -1,7 +1,7 @@
 {
-  "name": "Club Pro — match 8 contre 8",
-  "short_name": "Club Pro",
-  "description": "Match de football 3D à 8 contre 8, on contrôle un seul joueur.",
+  "name": "Barre Rentrante",
+  "short_name": "Barre Rentrante",
+  "description": "Match de football 3D : on contrôle un seul joueur.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

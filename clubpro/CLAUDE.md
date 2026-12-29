@@ -1,4 +1,4 @@
-# Club Pro : règles de structure
+# Barre Rentrante (dossier clubpro) : règles de structure
 
 À lire avec `../CLAUDE.md` (flux de travail) et `MEMOIRE.md` (fonctionnement du jeu).
 
@@ -54,4 +54,4 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 2. Un déplacement de code doit donner des empreintes identiques avant et après (`outils/tests/empreinte.js`, `empreinte_vue.mjs`).
 3. Règle du match modifiée : 100 matchs avant, 100 après (`outils/tests/bilan.js`).
 4. Affichage modifié : images regardées, en paysage et en portrait, hommes et femmes.
-5. Version augmentée dans `game.js`, `MEMOIRE.md` complété, commit, accord de Thibaut, puis envoi.
+5. Version augmentée dans `jeu/version.js`, `MEMOIRE.md` complété, commit, accord de Thibaut, puis envoi.

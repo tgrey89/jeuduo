@@ -1,5 +1,7 @@
 /* Son : vrais enregistrements de tribunes, mélangés en direct. La rumeur suit le danger, les chants reviennent dans les temps calmes,
    chaque choc de ballon est placé dans l'espace et renvoyé par les tribunes. Entrées : son.play(nom), son.at(nom,x,z), son.update(). */
+import { lireSuivi } from './chargement.js';
+
 let ac = null,
   B = {},
   out = null,
@@ -24,8 +26,7 @@ export const son = {
   preload() {
     raw =
       raw ||
-      fetch('donnees/sons.json')
-        .then((r) => r.json())
+      lireSuivi('donnees/sons.json')
         .then(async (j) => {
           const X = window.OfflineAudioContext || window.webkitOfflineAudioContext,
             o = new X(1, 32000, 32000);
@@ -45,6 +46,7 @@ export const son = {
           console.warn('son', e && e.message);
           return null;
         });
+    return raw;
   },
   start() {
     try {
