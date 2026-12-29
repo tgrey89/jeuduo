@@ -10,6 +10,7 @@ import { mains, miroir } from './mains.js';
 import { reperer } from './coiffure.js';
 import { CARTE, tete } from './visage.js';
 import { epaissir } from './corpulence.js';
+import { muscler } from './athlete.js';
 
 /* Positions stockées en 1/8000 m, normales en 1/127 : trois gabarits pour quatre visages sans alourdir le téléchargement. */
 const dec = (a, s) => {
@@ -114,6 +115,7 @@ function geo(k, part) {
     leger(g);
   }
   if (part === 'kit') chausser(k, g);
+  if (part !== 'hair') muscler(k, g);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
   return (D.geo[key] = g);
 }

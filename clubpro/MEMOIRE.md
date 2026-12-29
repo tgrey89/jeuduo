@@ -251,6 +251,14 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Cou : `scan/couture.js` efface le trait entre visage et crâne sous l'oreille ; `joueurs/cou.js` creuse la nuque et dessine le muscle du cou ; le passage au col est plus long (`NUQUE`, `joueurs/tete.js`). Vaut pour tous les joueurs.
 - Limites : léger trait sur un crâne rasé, point clair sous le nez de certains visages (déjà là en v59).
 
+## v61 : silhouettes de sportifs
+
+- `joueurs/athlete.js` (`MUSCLES`, homme et femme) : tours de bras, d'avant-bras, de cuisse et de mollet réglés sur ceux de vrais footballeurs, buste et épaules légèrement dessinés. Un champ de déplacement passe sur la peau et la tenue, donc rien ne perce ; appliqué dans `geo` (`corps.js`) avant la corpulence.
+- `joueurs/deformation.js` : calcul commun avec `corpulence.js` (places et normales).
+- Joueuses : épaules élargies (`carrure`, `silhouette.js`), elles n'avaient que 27 cm entre les articulations pour 1,71 m ; taille moins pincée.
+- Mesuré avec `mensurations.mjs`, homme moyen : biceps 24 vers 31 cm, cuisse au-dessus du genou 58 vers 50, mollet avec chaussette 52 vers 41. Régler sur ces tours, pas à l'œil : un premier essai trop musclé a été refusé par Thibaut.
+- Contrôle : `ecarte.mjs` (bras et jambes écartés), `corps.mjs`.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

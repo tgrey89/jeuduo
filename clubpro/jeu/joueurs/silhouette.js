@@ -10,7 +10,7 @@ function carrure(k) {
   const jx = c.joints[BI('LeftArm')][0],
     K = (c.car = {
       jx,
-      d: jx * (k[0] === 'f' ? 0.2 : 0.135),
+      d: jx * (k[0] === 'f' ? 0.08 : 0.135),
       y0: c.joints[BI('Spine')][1],
       y1: c.joints[BI('Spine2')][1],
     });
@@ -226,7 +226,7 @@ function taille(k, P, ji, jw) {
     const y = P[i * 3 + 1],
       m = (1 - a) * lisse(y, H[1] - 0.1, H[1] + 0.02);
     if (m > 0) {
-      const f = 0.17 * Math.exp(-(((y - yW) / 0.085) ** 2)) + 0.07 * Math.exp(-(((y - C) / 0.1) ** 2));
+      const f = 0.05 * Math.exp(-(((y - yW) / 0.13) ** 2)) + 0.03 * Math.exp(-(((y - C) / 0.1) ** 2));
       P[i * 3] *= 1 - f * m;
       P[i * 3 + 2] = W[2] + (P[i * 3 + 2] - W[2]) * (1 - f * 0.75 * m);
     }
