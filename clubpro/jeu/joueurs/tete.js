@@ -73,6 +73,7 @@ function tete2(f) {
     h: fem ? 'f' : 'a',
     k,
     lg,
+    souple: lg || !!(STYLES[k] && STYLES[k].souple),
     g: {},
     H,
     map2: map,
@@ -417,7 +418,7 @@ function geoTete(v, bk) {
       if (M.uv[i * 2 + 1] > 0.28) {
         const G = v.H.g,
           q = v.H.D[Math.min(G - 1, ((1 - M.uv[i * 2 + 1]) * G) | 0) * G + Math.min(G - 1, (M.uv[i * 2] * G) | 0)];
-        ao[i] *= 1 - (v.lg ? 0.74 : 0.62) * q;
+        ao[i] *= 1 - (v.lg ? 0.5 : 0.62) * q;
       }
   /* corps sans sa tête : repérée par la texture ET par la place, sinon l'avant-bras gauche, qui déborde sur cette zone de texture, partait avec */
   const o = new THREE.BufferGeometry(),

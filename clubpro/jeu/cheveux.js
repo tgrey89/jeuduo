@@ -73,7 +73,9 @@ export const STYLES = {
     gr: 0,
     dir: (p, h) => [0.35 + 0.55 * h, p[0] * 0.35 * h, -0.62 * (1 - h) + 0.12 * h, 0.3 * h - 0.18 * (1 - h)],
   },
+  /* souple : part du balancement par cm de mèche */
   a: {
+    souple: 0.035,
     n: 5200,
     seg: 4,
     lar: 0.52,
@@ -85,6 +87,7 @@ export const STYLES = {
     dir: (p, h) => [0.22 + 0.5 * h, (0.5 + 0.25 * ss(-0.1, 0.2, p[0])) * h, -0.75 * (1 - h), 0.62 * h - 0.1 * (1 - h)],
   },
   d: {
+    souple: 0.02,
     n: 5200,
     seg: 4,
     lar: 0.52,
@@ -107,6 +110,7 @@ export const STYLES = {
     dir: (p, h) => [0.3 + 0.95 * h, p[0] * 0.3 * h, -0.62 * (1 - h), 0.16 * h - 0.15 * (1 - h)],
   },
   u: {
+    souple: 0.03,
     n: 5600,
     seg: 3,
     lar: 0.44,
@@ -118,6 +122,7 @@ export const STYLES = {
     dir: (p, h) => [0.2 + 0.42 * h, -0.85 * h, -0.7 * (1 - h), 0.18 * h],
   },
   n: {
+    souple: 0.035,
     n: 5600,
     seg: 3,
     lar: 0.44,
@@ -180,6 +185,7 @@ export function meches(o, S, ech, part = 1) {
     UV = [],
     H = [],
     V = [],
+    B = [],
     Q = [],
     I = [],
     lar = S.lar * (part < 0.2 ? 2.5 : part < 0.5 ? 1.9 : part < 1 ? 1.25 : 1);
@@ -260,6 +266,7 @@ export function meches(o, S, ech, part = 1) {
         UV.push(u0 + (z > 0 ? 0.245 : 0.005), y);
         H.push(y);
         V.push(va);
+        B.push(S.souple ? (S.souple * y * y * L) / ech : 0);
         Q.push(ix[w[0] > w[1] ? (w[0] > w[2] ? 0 : 2) : w[1] > w[2] ? 1 : 2]);
       }
       if (k < seg) {
@@ -283,6 +290,7 @@ export function meches(o, S, ech, part = 1) {
     uv: new Float32Array(UV),
     h: new Float32Array(H),
     v: new Float32Array(V),
+    bal: S.souple ? new Float32Array(B) : null,
     src: Q,
     idx: I,
   };
@@ -439,7 +447,8 @@ export function longues(o, G, ech, part = 1) {
     A.push(tot);
   }
   const n = Math.round(G.n * part),
-    seg = part < 1 ? 5 : 10,
+    seg = part < 0.2 ? 5 : part < 1 ? 7 : 10,
+    PAS = part < 1 ? 12 : 6,
     lar = (part < 1 ? 2.6 : 1.55) * ech,
     sph = (f, t, r) => [
       C[0] + r * Math.sin(f) * Math.sin(t),
@@ -449,10 +458,29 @@ export function longues(o, G, ech, part = 1) {
     nsph = (f, t) => [Math.sin(f) * Math.sin(t), Math.cos(f), Math.sin(f) * Math.cos(t)];
   const fa = G.fa || 1.22,
     noeud = (d = 0) => sph(fa, PI, rs(fa, PI) + d * ech);
+  /* point au hasard dans un triangle du crâne */
+  const dans = (t) => {
+    let u = R(),
+      v = R();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
+    return [0, 1, 2].map(
+      (k) => pos[idx[t] * 3 + k] * (1 - u - v) + pos[idx[t + 1] * 3 + k] * u + pos[idx[t + 2] * 3 + k] * v,
+    );
+  };
   const raie =
     G.queue || G.chignon
       ? []
       : T.filter((t) => Math.abs(tc[idx[t] * 4]) < 0.075 && tc[idx[t] * 4 + 1] > 0.95 && tc[idx[t] * 4 + 2] > -0.15);
+  /* la raie va du front jusqu'un peu derrière le sommet ; angles depuis le sommet */
+  const RAIE_AR = -0.4;
+  let raieAv = 0;
+  for (const t of raie) {
+    const i = idx[t] * 3;
+    if (pos[i + 2] > C[2]) raieAv = Math.max(raieAv, Math.atan2(pos[i + 2] - C[2], pos[i + 1] - C[1]));
+  }
   for (let q = 0; q < n && tot; q++) {
     const r = ((q + R()) / n) * tot;
     let lo = 0,
@@ -462,16 +490,16 @@ export function longues(o, G, ech, part = 1) {
       if (A[m] < r) lo = m + 1;
       else hi = m;
     }
-    const t = raie.length && R() < 0.24 ? raie[Math.floor(R() * raie.length)] : T[lo],
+    const surRaie = raie.length > 0 && R() < 0.26,
+      t = surRaie ? raie[Math.floor(R() * raie.length)] : T[lo],
       ix = [idx[t], idx[t + 1], idx[t + 2]],
       q_ = [0, 1, 2].map((e) => tc[ix[0] * 4 + e]);
-    if ((G.masque && R() > G.masque(q_)) || (!G.queue && !G.chignon && q_[1] < 0.52 && q_[2] > -0.02)) continue;
-    const p = [0, 1, 2].map(
-        (k) => (pos[ix[0] * 3 + k] + pos[ix[1] * 3 + k] + pos[ix[2] * 3 + k]) / 3 + (R() - 0.5) * 0.6 * ech,
-      ),
-      a = p[0] - C[0],
-      b = p[1] - C[1],
-      c = p[2] - C[2],
+    const fr = RAIE_AR + R() * (raieAv - RAIE_AR);
+    if ((G.masque && R() > G.masque(q_)) || (q_[1] < (G.queue || G.chignon ? 0.3 : 0.52) && q_[2] > -0.02)) continue;
+    const p = dans(t),
+      a = surRaie ? (R() < 0.5 ? -1 : 1) * (0.05 + 0.4 * R()) * ech : p[0] - C[0],
+      b = surRaie ? Math.cos(fr) * 9 * ech : p[1] - C[1],
+      c = surRaie ? Math.sin(fr) * 9 * ech : p[2] - C[2],
       r0 = Math.hypot(a, b, c),
       f0 = Math.acos(cl(b / r0, -1, 1)),
       t0 = Math.atan2(a, c),
@@ -497,7 +525,7 @@ export function longues(o, G, ech, part = 1) {
       continue;
     }
     /* lâchés : raie au milieu, derrière les oreilles, puis dans le dos ou devant l'épaule */
-    const cote = a + (R() - 0.5) * (R() < 0.35 ? 3.2 : 0.8) * ech >= 0 ? 1 : -1,
+    const cote = a + (surRaie ? 0 : (R() - 0.5) * (R() < 0.35 ? 3.2 : 0.8) * ech) >= 0 ? 1 : -1,
       bob = G.long < 25,
       dev = false,
       tmin = bob ? 1.24 : 1.36;
@@ -508,21 +536,21 @@ export function longues(o, G, ech, part = 1) {
       y = 0,
       L = G.long * (0.86 + 0.2 * R()) * ech,
       fait = 0;
-    const pas = L / seg,
-      cible = bob ? Math.max(tmin, s0) : dev ? 0.8 : 2.45 + R() * 0.85,
+    const cible = bob ? Math.max(tmin, s0) : dev ? 0.8 : 2.45 + R() * 0.85,
       ph0 = Math.sin(s0 * 5 + cote) * 1.5 + R() * 0.9;
     let bas = false;
     ch.push({ p: sph(f, cote * s0, rs(f, s0 * cote) + 0.05 * ech), n: nsph(f, cote * s0) });
     for (let k = 1; k <= seg; k++) {
-      for (let m = 0; m < 4; m++) {
-        const d = pas / 4;
+      const av = Math.pow(k / seg, 1.5);
+      for (let m = 0; m < PAS; m++) {
+        const d = (L * (av - fait)) / PAS;
         if (!bas) {
           const rr = rs(f, cote * s0),
             e = Math.max(tmin, Math.min(cible, s0 + 0.4)) - s0,
-            vt = cl(e * 2.6, -1, 3.2) / Math.max(0.35, Math.sin(f)),
+            vt = cl(e * 2.6, -1, 3.2) / Math.max(0.05, Math.sin(f)),
             nn = Math.hypot(1, Math.sin(f) * vt);
           f += d / rr / nn;
-          s0 += (vt * d) / rr / nn;
+          s0 += cl((vt * d) / rr / nn, -0.3, Math.max(0, e));
           if (f > 1.62) {
             bas = true;
             y = C[1] + rr * Math.cos(f);
@@ -533,8 +561,12 @@ export function longues(o, G, ech, part = 1) {
           s0 += (cl(e * 1.6, -1, 1) * d) / (5 * ech);
         }
       }
-      fait = k / seg;
-      const ga = (0.25 + 0.75 * Math.min(1, fait * 4)) * cou + (0.25 + 0.5 * Math.min(1, fait * 3)) * ech;
+      const corde = L * (av - fait);
+      fait = av;
+      const ga =
+        (corde * corde) / (60 * ech) +
+        (0.25 + 0.75 * Math.min(1, fait * 4)) * cou +
+        (0.25 + 0.5 * Math.min(1, fait * 3)) * ech;
       let p_, n_;
       if (!bas) {
         const rr = rs(f, cote * s0) + ga;
@@ -569,7 +601,7 @@ export function longues(o, G, ech, part = 1) {
             t = [-q.n[2], 0, q.n[0]];
           return { p: q.p, n: [0, 1, 2].map((e) => q.n[e] * Math.cos(a) + t[e] * Math.sin(a)) };
         });
-        ruban(c2, G.dread * (part < 1 ? 1.5 : 1) * ech, va, null, ix[0], 0);
+        ruban(c2, G.dread * (part < 1 ? 1.5 : 1) * ech, va, (e) => 0.45 * ss(0.35, 1, e), ix[0], 0);
       }
       continue;
     }
@@ -577,12 +609,13 @@ export function longues(o, G, ech, part = 1) {
       ch,
       lar * (0.8 + 0.35 * R()),
       va,
-      bob ? null : (e, p) => (p[1] < c0[1] ? Math.min(1, (c0[1] - p[1]) / (22 * ech)) * 0.5 : 0),
+      bob ? (e) => 0.3 * ss(0.4, 1, e) : (e, p) => 0.85 * ss(0, 1, (c0[1] + 4 * ech - p[1]) / (24 * ech)),
       ix[0],
     );
   }
-  if (part >= 1) {
-    const m = 520;
+  if (part > 0.2) {
+    const m = part < 1 ? 600 : 700,
+      noue = G.queue || G.chignon;
     for (let q = 0; q < m && tot; q++) {
       let t = T[Math.floor(R() * T.length)],
         best = t,
@@ -595,24 +628,40 @@ export function longues(o, G, ech, part = 1) {
           best = u;
         }
       }
+      if (tc[idx[best] * 4 + 1] < 0.45) continue;
+      if (G.masque && G.masque([0, 1, 2].map((e) => tc[idx[best] * 4 + e])) < 0.5) continue;
       const i = idx[best],
-        p = [0, 1, 2].map((k) => pos[i * 3 + k] + (R() - 0.5) * 1.1 * ech),
+        p = dans(best),
         a = p[0] - C[0],
         b = p[1] - C[1],
         c = p[2] - C[2],
         f = Math.acos(cl(b / Math.hypot(a, b, c), -1, 1)),
         t0 = Math.atan2(a, c),
-        L = (1.6 + 2.2 * R()) * ech,
+        L = (noue ? 1.6 + 2.2 * R() : 1 + 1.4 * R()) * ech,
         ch = [],
         si_ = a >= 0 ? 1 : -1;
-      for (let k = 0; k <= 3; k++) {
-        const y = k / 3,
-          d = (L * y) / rs(f, t0),
-          f2 = f + (f < 1.2 ? -0.35 : 0.1) * d,
-          t2 = t0 + (si_ * d * 0.95) / Math.max(0.4, Math.sin(f));
-        ch.push({ p: sph(f2, t2, rs(f2, t2) + (0.05 + 0.35 * Math.sin(PI * y * 0.6)) * ech), n: nsph(f2, t2) });
-      }
-      ruban(ch, 0.34 * ech, 0.7 + 0.4 * R(), null, i);
+      if (noue) {
+        /* couchés vers l'attache, comme le reste */
+        const u = nsph(f, t0),
+          w = nsph(fa, PI),
+          an = Math.acos(cl(u[0] * w[0] + u[1] * w[1] + u[2] * w[2], -1, 1)) || 1e-3;
+        for (let k = 0; k <= 3; k++) {
+          const g = Math.min(an, (L * k) / 3 / rs(f, t0)),
+            x = Math.sin(an - g) / Math.sin(an),
+            z = Math.sin(g) / Math.sin(an),
+            v = [0, 1, 2].map((e) => u[e] * x + w[e] * z),
+            rr = rs(Math.acos(cl(v[1], -1, 1)), Math.atan2(v[0], v[2])) + (0.05 + 0.14 * k) * ech;
+          ch.push({ p: [0, 1, 2].map((e) => C[e] + v[e] * rr), n: v });
+        }
+      } else
+        for (let k = 0; k <= 3; k++) {
+          const y = k / 3,
+            d = (L * y) / rs(f, t0),
+            f2 = f + (f < 1 ? -0.2 : 0.7) * d,
+            t2 = t0 + (si_ * d * (f < 1 ? 0.95 : 0.6)) / Math.max(0.4, Math.sin(f));
+          ch.push({ p: sph(f2, t2, rs(f2, t2) + (0.05 + 0.35 * Math.sin(PI * y * 0.6)) * ech), n: nsph(f2, t2) });
+        }
+      ruban(ch, (part < 1 ? 0.3 : 0.24) * ech, 0.7 + 0.4 * R(), null, i);
     }
   }
   if (G.queue && G.natte) {

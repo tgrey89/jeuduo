@@ -51,7 +51,7 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
     if (kind === 'skin')
       f = f.replace(
         '#include <roughnessmap_fragment>',
-        `float gr=fract(sin(dot(floor(vDU*900.),vec2(12.99,78.23)))*43758.5);float roughnessFactor=roughness+(gr-.5)*.16*clamp(1.-fwidth(vDU.x)*600.,0.,1.);if(oeil)roughnessFactor=.12;`,
+        `float gr=fract(sin(dot(floor(vDU*900.),vec2(12.99,78.23)))*43758.5);float roughnessFactor=roughness+(gr-.5)*.16*clamp(1.-fwidth(vDU.x)*600.,0.,1.);roughnessFactor=mix(1.,roughnessFactor,smoothstep(.35,.6,vAO));if(oeil)roughnessFactor=.12;`,
       );
     if (kind === 'kit') {
       sh.uniforms.pl = { value: TX.kit_n };

@@ -129,10 +129,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `maillot.js`, `RENTRE` : le haut du short, caché par le maillot, est rentré ; il ressortait en noir quand une joueuse se penchait.
 - Contrôles : `mains.mjs`, `attentes.mjs`.
 
+## v45 : cheveux
+- `cheveux.js`, `longues` : racines réparties le long de la raie ; au sommet, les mèches partent sur le côté ; segments courts près de la racine, qui épousent le crâne (avant, ils passaient dessous et le crâne se voyait).
+- Racines prises n'importe où dans un triangle, plus seulement au centre : le bord du front ne fait plus de dents. Petits cheveux du bord aussi pour les autres joueurs vus de près, couchés dans le sens du coiffage.
+- `matieres.js` : la peau à l'ombre (crâne sous les cheveux) ne brille plus.
+- Les cheveux bougent avec le joueur : ressort `this.ba` (`figure.js`), poussé par la vitesse, les virages et la foulée (gauche-droite). Part de chaque mèche : `bal` (`cheveux.js`), `souple` pour les coupes courtes ; dégradé, brosse, afro et rasé restent fixes.
+- Contrôles : `coiffures.mjs` (codes de coupe, visage), `balance.mjs` (cheveux en course).
+
 ## À améliorer
 Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
 
-- Joueurs : la raie laisse voir le crâne sur certains cheveux longs ; la frange de certaines coupes fait des dents.
+- Joueurs : tresses plaquées en pointillés et dreads clairsemées, vues de près.
 - Scan du visage : bon sur les photos du propriétaire du jeu, résultats bizarres sur celles d'autres personnes. À reprendre juste après les courses, avec des visages variés (générés, licence libre ; jamais de vraie photo dans le dépôt).
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : les pieds glissent encore, surtout en pas chassés ; différences entre profils peu visibles de loin.

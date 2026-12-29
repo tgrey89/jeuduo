@@ -170,7 +170,7 @@ export class Figure {
       this.cligne = 1 + Math.random() * 2;
       this.rire = 0;
     }
-    if (V && V.lg) {
+    if (V && V.souple) {
       this.ba = [0, 0, 0];
       this.bv = [0, 0, 0];
       const M = this.meshes[2],
@@ -1066,15 +1066,17 @@ export class Figure {
         hy = H.position.y,
         vy = this.hy0 === undefined ? 0 : (hy - this.hy0) / Math.max(dt, 1e-3);
       this.hy0 = hy;
+      /* les cheveux passent d'une épaule à l'autre à chaque foulée */
+      const foulee = clamp(B.LeftUpLeg.quaternion.x - B.RightUpLeg.quaternion.x, -0.7, 0.7);
       const t = [
-        -lx * 0.014 - lat * 0.006,
-        Math.min(0.07, Math.abs(lz) * 0.009),
-        -Math.max(0, lz) * 0.016 + Math.max(0, -lz) * 0.01,
+        -lx * 0.014 - lat * 0.006 + foulee * 0.13 * Math.min(1, v / 4.5),
+        Math.min(0.08, Math.abs(lz) * 0.011),
+        -Math.max(0, lz) * 0.019 + Math.max(0, -lz) * 0.008,
       ];
       for (let e = 0; e < 3; e++) {
         const f = (t[e] - this.ba[e]) * 95 - this.bv[e] * 7 - (e === 1 ? clamp(vy, -2, 2) * 2.4 : 0);
         this.bv[e] += f * n;
-        this.ba[e] = clamp(this.ba[e] + this.bv[e] * n, -0.14, 0.14);
+        this.ba[e] = clamp(this.ba[e] + this.bv[e] * n, -0.17, e === 2 ? 0 : 0.17);
       }
     }
     if (
