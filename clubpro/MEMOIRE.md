@@ -122,12 +122,18 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Tailles : 0,97 à 1,03 selon le joueur (avant : 0,985 à 1,02). Le joueur contrôlé reste à 1.
 - Contrôle : `corps.mjs`, un joueur par ligne sous cinq angles.
 
+## v44 : mains et poses à l'arrêt
+- `mains.js` : les doigts étaient pliés deux fois (modèle, puis chargement) ; repliage réduit.
+- `joueurs/attentes.js` : six façons de se tenir debout, tirées au hasard et changées toutes les 3,5 à 9 s. Seulement visuel.
+- `figure.js` : `FLECHI` (joueurs de champ moins accroupis que le gardien près du ballon), `semelle` (la semelle la plus basse touche l'herbe), `REPLACE` (petit pas quand un pied est loin de sa place).
+- `maillot.js`, `RENTRE` : le haut du short, caché par le maillot, est rentré ; il ressortait en noir quand une joueuse se penchait.
+- Contrôles : `mains.mjs`, `attentes.mjs`.
+
 ## À améliorer
 Dans l'ordre du plan : sons libres, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; jeu en ligne plus tard, sur demande.
 
-- Joueurs : au repos, les doigts forment un anneau ; mains à détendre.
-- Joueurs : debout immobile, tous ont presque la même pose, jambes écartées ; varier les attentes.
 - Joueurs : la raie laisse voir le crâne sur certains cheveux longs ; la frange de certaines coupes fait des dents.
+- Scan du visage : bon sur les photos du propriétaire du jeu, résultats bizarres sur celles d'autres personnes. À reprendre juste après les courses, avec des visages variés (générés, licence libre ; jamais de vraie photo dans le dépôt).
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : les pieds glissent encore, surtout en pas chassés ; différences entre profils peu visibles de loin.
 - Fluidité : jamais mesurée sur un vrai iPhone.

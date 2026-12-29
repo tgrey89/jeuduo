@@ -7,6 +7,7 @@ const HAUT = 0.2; // m au-dessus du bassin : début de la reprise
 const BAS = 0.112; // m sous le bassin : ourlet devant et derrière
 const COTES = 0.014; // m : ourlet un peu plus haut sur les côtés
 const JEU = 0.007; // m entre le short et le maillot
+const RENTRE = 0.03; // m : retrait du haut du short, caché par le maillot
 const LISSAGE = 0.85; // part des plis d'origine effacée à l'ourlet
 
 const estMaillot = (U, i) => U[i * 2] < 0.715 && U[i * 2 + 1] > 0.59;
@@ -194,4 +195,15 @@ export function ourler(P, N, U, idx, { L, S, H }, hanche) {
     part[i] = m;
   });
   normales(P, N, idx, part);
+
+  /* haut du short, caché par le maillot : rentré, sinon il ressort quand le joueur se penche */
+  for (let i = 0; i < n; i++) {
+    if (!estShort(U, i)) continue;
+    const m = lisse(P[i * 3 + 1] - cible(secteur(i)), 0.03, 0.09);
+    if (!m) continue;
+    const r = rayon(i) || 1e-4;
+    const f = Math.max(0.5, 1 - (RENTRE * m) / r);
+    P[i * 3] *= f;
+    P[i * 3 + 2] = zc + (P[i * 3 + 2] - zc) * f;
+  }
 }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Marche } from '../mm.js';
 import { Allure } from './allures.js';
+import { Attente } from './attentes.js';
 import { AN, BI, D, PAS, TX } from './donnees.js';
 import {
   PRO,
@@ -77,6 +78,11 @@ const CORPS = {
 
 /* gestes qui finissent au sol : pieds libres jusqu'à ce que le joueur soit debout, tête non tenue vers le ballon */
 const SOL = { tacle: 0.1, tacle2: 0.1, retourne: 0.12, plongeante: 0.12, chute2: 0.08 };
+
+/* joueur de champ aux aguets : part de la pose fléchie de la capture, trop accroupie si on la prend entière */
+const FLECHI = 0.45;
+/* debout : écart (m) au-delà duquel un pied se replace */
+const REPLACE = 0.08;
 
 export class Figure {
   constructor(o) {
@@ -204,6 +210,7 @@ export class Figure {
       const m = o.mv || { cad: 1, arm: 1, lean: 0 };
       this.legK = (c.joints[0][1] / D.h.chars.a_s.joints[0][1]) * (o.scale || 1);
       this.allure = new Allure(o.profil);
+      this.attente = new Attente();
       this.indiv = {
         cad: m.cad * (0.975 + Math.random() * 0.05),
         arm: m.arm * (0.94 + Math.random() * 0.12),
@@ -540,7 +547,7 @@ export class Figure {
       (dt * Math.max(0.8, this.sp)) / (AN.shuf.speed * AN.shuf.dur * clamp(0.55 + this.sp * 0.18, 0.6, 1.15));
     this.idleT += dt;
     const mv = 1 - sh,
-      al = this.al;
+      al = this.al * (s.gk ? 1 : FLECHI);
     hip +=
       this.sample(L[0], this.idleT, W[0] * (1 - al) * mv, false, A) +
       this.sample(AN.ready, this.idleT * 0.8, W[0] * al * mv, this.phase % 2 > 1, A);
@@ -905,19 +912,40 @@ export class Figure {
               (1 - clamp((spd - 4.4) / 1.4, 0, 1))
             : 0,
         G = (this.gd = damp(this.gd || 0, cible, 6, dt));
+      this.debout = 0;
       /* debout : coudes un peu pliés, paumes vers les cuisses, un appui après l'autre */
       if (!s.pose && !a) {
         const e = clamp(1 - v / 2.2, 0, 1) * (1 - G) * (1 - this.gk) * (1 - wm);
         if (e > 0.01) {
           const o = Math.sin(this.idleT * 0.9 + (this.nz ? this.nz[0] : 0)) * 0.02;
-          for (const m of [1, -1]) this.arm1(m, 0.25 + o * m, -0.96, -0.1, 0.1, -0.88, 0.46 + o, 0.66 * e);
+          this.debout = e;
+          const p = this.attente.suit(this.al, v < 0.2, dt);
           for (const m of [1, -1]) {
-            const S = m > 0 ? 'Left' : 'Right';
+            const S = m > 0 ? 'Left' : 'Right',
+              [x, z, c] = m > 0 ? p.bg : p.bd,
+              libre = p.appui * m < 0 ? p.libre : 0,
+              genou = p.plie + libre,
+              U = this.bn[S + 'UpLeg'].quaternion;
+            this.arm1(m, x + o * m, -0.96, z, 0.1, -0.9, c + z + o, 0.8 * e);
             this.paume(m, -1, -0.1, -0.05, 0.85 * e);
-            this.bn[S + 'UpLeg'].quaternion.premultiply(_q.setFromAxisAngle(Z, -m * 0.022 * e));
+            U.premultiply(_q.setFromAxisAngle(Z, m * (p.ecart - 0.022) * e));
+            U.premultiply(_q.setFromAxisAngle(X, -(p.pas * m + genou * 0.5) * e));
+            this.rx(S + 'Leg', genou * e);
+            this.rx(S + 'Foot', (p.pas * m - genou * 0.5) * e);
             this.bn[S + 'Foot'].quaternion.premultiply(_q.setFromAxisAngle(Y, -m * 0.13 * e));
+            const f = this.ft[m > 0 ? 0 : 1],
+              leve = this.attente.pieds[m > 0 ? 0 : 1];
+            if (leve) {
+              f.on = false;
+              f.sw = leve;
+            }
           }
-          this.rx('Spine', -0.03 * e);
+          H.position.x += p.appui * e;
+          H.position.y -= (0.1 * p.plie + 0.35 * p.pas * p.pas) * e;
+          H.quaternion.premultiply(_q.setFromAxisAngle(Z, p.appui * 1.3 * e));
+          this.rx('Spine', (p.buste - 0.03) * e);
+          this.bn.Spine1.quaternion.premultiply(_q.setFromAxisAngle(Z, -p.appui * 1.3 * e));
+          this.rx('Neck', -p.buste * 0.7 * e);
           this.rx('Spine2', -0.03 * e);
         }
       }
@@ -1277,6 +1305,18 @@ export class Figure {
     r.copy(qp).invert().multiply(qa);
     U.quaternion.slerp(r, k);
   }
+  /* hauteur de la semelle au-dessus de l'herbe, pour le bassin en cours (_hp, _hq) */
+  semelle(f) {
+    const B = this.bn,
+      S = this.scale;
+    _uq.copy(_hq).multiply(B[f.up].quaternion);
+    _lq.copy(_uq).multiply(B[f.lo].quaternion);
+    _fq.copy(_lq).multiply(B[f.an].quaternion);
+    let y = _hp.y + _h.copy(B[f.up].position).applyQuaternion(_hq).y * S;
+    y += _h.copy(B[f.lo].position).applyQuaternion(_uq).y * S;
+    y += _h.copy(B[f.an].position).applyQuaternion(_lq).y * S;
+    return y + Math.min(_h.copy(f.tv).applyQuaternion(_fq).y, _h.copy(f.hv).applyQuaternion(_fq).y) * S;
+  }
   /* Appuis. Le point fixe est la semelle, pas la cheville : on pose le talon, on roule, on pousse sur la pointe.
      Tant que l'appui dure, ce point ne bouge pas ; si la jambe devient trop courte, le talon se lève autour de la pointe. */
   plant(dt, free, jump) {
@@ -1289,6 +1329,14 @@ export class Figure {
     const H = this.bones[0];
     _hp.copy(H.position).applyQuaternion(Q0).multiplyScalar(S).add(_p0);
     _hq.copy(Q0).multiply(H.quaternion);
+    /* debout : le bassin descend ou remonte jusqu'à ce que la semelle la plus basse touche l'herbe */
+    const deb = free || jump ? 0 : this.debout || 0;
+    {
+      const bas = deb > 0.01 ? Math.min(this.semelle(this.ft[0]), this.semelle(this.ft[1])) : 0;
+      this.assise = damp(this.assise || 0, clamp(-bas, -0.12, 0.12) * deb, 14, dt);
+      _hp.y += this.assise;
+      H.position.y += this.assise / S;
+    }
     /* pied qui joue le ballon : le plus proche parmi les pieds en l'air ; pendant un geste, c'est le pied du côté du geste */
     let play = null;
     const bl = this.ball;
@@ -1326,6 +1374,12 @@ export class Figure {
         f.on = false;
         f.sw = Math.max(f.sw, 0.05);
       } // seul un geste technique lève un pied d'appui ; une simple touche se fait avec le pied déjà en l'air
+      /* debout, un pied resté trop loin de sa place : un petit pas, l'autre pied tenant le sol */
+      const autre = this.ft[f.m > 0 ? 1 : 0];
+      if (deb > 0.5 && f.on && Math.hypot(f.ox, f.oz) > REPLACE * S && autre.on && autre.sw <= 0) {
+        f.on = false;
+        f.sw = 0.2;
+      }
       const U = B[f.up],
         L = B[f.lo],
         N = B[f.an];
@@ -1347,7 +1401,8 @@ export class Figure {
       f.az = _a0.z;
       const low = Math.min(_pt.y, _ph.y),
         pose = f.on || file < 1.5 + 0.25 * this.sp,
-        down = !free && pose && f.sw <= 0 && low < ((f.on ? 0.05 + 0.02 * wq : 0.032 + 0.012 * wq) + tol) * S;
+        down =
+          !free && pose && f.sw <= 0 && low < ((f.on ? 0.05 + 0.02 * wq : 0.032 + 0.012 * wq) + tol + 0.1 * deb) * S;
       let kd = f.kd;
       if (kd ? _ph.y < _pt.y - 0.015 : _pt.y < _ph.y - 0.015) kd = 1 - kd; // kd : 1 pointe, 0 talon
       if (free || jump) {
