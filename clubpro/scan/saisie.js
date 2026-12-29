@@ -1,32 +1,9 @@
 /* Saisie du visage : caméra en direct, vidéo ou photos. Garde la meilleure image de face et de chaque côté.
    Sortie : liste de vues prêtes pour visage.js. Rien n'est envoyé ni enregistré ici. */
 import { ouvrir } from './repere.js';
-import { nettete } from './visage.js';
+import { trieur } from './tri.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
-export function trieur() {
-  const c = { face: null, g: null, d: null };
-  return {
-    c,
-    ajoute(v, img) {
-      const { net, lum } = nettete(img, v.p),
-        a = Math.abs(v.lacet);
-      v.lum = lum;
-      v.net = net;
-      const k = a < 11 ? 'face' : a > 16 && a < 46 ? (v.lacet > 0 ? 'd' : 'g') : null;
-      if (!k || v.taille < img.height * 0.12) return null;
-      const n =
-        (Math.sqrt(net) * (lum < 45 ? 0.4 : 1)) /
-        (k === 'face' ? 1 + a * 0.12 + Math.abs(v.tangage + 4) * 0.05 : 1 + Math.abs(a - 27) * 0.1);
-      if (!c[k] || n > c[k].note) {
-        v.note = n;
-        v.img = img;
-        c[k] = v;
-      }
-      return k;
-    },
-    vues: () => [c.face, c.g, c.d].filter(Boolean),
-  };
-}
+export { trieur };
 const toile = document.createElement('canvas'),
   tg = toile.getContext('2d', { willReadFrequently: true });
 function image(src, w, h, max) {
@@ -37,6 +14,39 @@ function image(src, w, h, max) {
   return toile;
 }
 const pixels = () => tg.getImageData(0, 0, toile.width, toile.height);
+/* Vue recadrée autour de la tête, reprise dans l'image d'origine : plus de détail de peau pour moins de mémoire. */
+const COTE_MAX = 1300; // pixels
+const MARGE = 1.05; // de part et d'autre du centre, en hauteurs de visage : cheveux et cou compris
+const coupe = document.createElement('canvas'),
+  cg = coupe.getContext('2d', { willReadFrequently: true });
+const plein = (src, w, h) => (v) => {
+  const k = v.img.width / w,
+    cx = (v.p[10 * 3] + v.p[152 * 3]) / 2 / k,
+    cy = (v.p[10 * 3 + 1] + v.p[152 * 3 + 1]) / 2 / k,
+    m = (v.taille * MARGE) / k,
+    x0 = Math.max(0, Math.floor(cx - m)),
+    y0 = Math.max(0, Math.floor(cy - m)),
+    l = Math.min(w, Math.ceil(cx + m)) - x0,
+    e = Math.min(h, Math.ceil(cy + m)) - y0,
+    z = Math.min(1, COTE_MAX / Math.max(l, e));
+  coupe.width = Math.round(l * z);
+  coupe.height = Math.round(e * z);
+  cg.drawImage(src, x0, y0, l, e, 0, 0, coupe.width, coupe.height);
+  const p = v.p.slice();
+  for (let i = 0; i < p.length; i += 3) {
+    p[i] = (p[i] / k - x0) * z;
+    p[i + 1] = (p[i + 1] / k - y0) * z;
+    p[i + 2] *= z / k;
+  }
+  return {
+    ...v,
+    p,
+    w: coupe.width,
+    h: coupe.height,
+    taille: (v.taille * z) / k,
+    img: cg.getImageData(0, 0, coupe.width, coupe.height),
+  };
+};
 export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
   const M = await ouvrir(suivi);
   let vu = 0;
@@ -50,7 +60,7 @@ export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
       const v = M.voir(toile);
       if (v) {
         vu++;
-        tri.ajoute(v, pixels());
+        tri.ajoute(v, pixels(), plein(i, i.naturalWidth, i.naturalHeight));
       }
     } finally {
       URL.revokeObjectURL(u);
@@ -87,7 +97,7 @@ export async function depuisVideo(f, suivi, avance) {
       D = isFinite(v.duration) ? v.duration : v.currentTime;
     }
     D = Math.min(D, 20);
-    const n = Math.max(8, Math.min(36, Math.round(D * 5)));
+    const n = Math.max(8, Math.min(45, Math.round(D * 6)));
     let vu = 0;
     for (let i = 0; i < n; i++) {
       const s = new Promise((r) => {
@@ -100,7 +110,7 @@ export async function depuisVideo(f, suivi, avance) {
       const r = M.voir(toile);
       if (r) {
         vu++;
-        tri.ajoute(r, pixels());
+        tri.ajoute(r, pixels(), plein(v, v.videoWidth, v.videoHeight));
       }
       avance((i + 1) / n, tri);
       await attend(0);
@@ -113,6 +123,8 @@ export async function depuisVideo(f, suivi, avance) {
   }
 }
 /* Direct : `dit(texte, avancement 0-1, étape)` à chaque image ; rend la main dès que face + deux côtés sont bons. */
+const LOIN = 38; // degrés : le côté du visage est bien vu
+const TENUE = 16; // images ; quelqu'un qui tourne peu la tête finit quand même
 export async function enDirect(video, trait, dit, stop) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Error('camera');
   let flux;
@@ -146,7 +158,8 @@ export async function enDirect(video, trait, dit, stop) {
         const a = Math.abs(v.lacet),
           t = v.taille / toile.height,
           img = pixels(),
-          k = tri.ajoute(v, img);
+          k = tri.ajoute(v, img, plein(video, video.videoWidth, video.videoHeight)),
+          cotes = k && k[0];
         if (t < 0.26) m = 'Approchez un peu';
         else if (t > 0.72) m = 'Reculez un peu';
         else if (v.lum < 48) m = 'Trop sombre : mettez-vous face à une lumière';
@@ -159,23 +172,24 @@ export async function enDirect(video, trait, dit, stop) {
             }
           } else ok = Math.max(0, ok - 1);
         } else if (pas === 1) {
-          m = "Tournez doucement la tête d'un côté";
-          if ((k === 'g' || k === 'd') && a > 20) {
-            if (++ok >= 5) {
-              cote = k;
+          m = a > 20 ? 'Encore un peu, lentement' : "Tournez doucement la tête d'un côté";
+          if (cotes && k !== 'face' && a > 20) {
+            if ((ok += a > LOIN ? 4 : 1) >= TENUE) {
+              cote = cotes;
               pas = 2;
               ok = 0;
             }
           }
         } else {
-          m = "Parfait. Maintenant de l'autre côté";
-          if ((k === 'g' || k === 'd') && k !== cote && a > 20 && ++ok >= 5) {
+          const bon = cotes && k !== 'face' && cotes !== cote && a > 20;
+          m = bon ? 'Encore un peu, lentement' : "Parfait. Maintenant de l'autre côté";
+          if (bon && (ok += a > LOIN ? 4 : 1) >= TENUE) {
             dit('Terminé', 1, 3);
             return tri;
           }
         }
       }
-      dit(m, ok / (pas ? 5 : 8), pas);
+      dit(m, ok / (pas ? TENUE : 8), pas);
       await new Promise((r) => requestAnimationFrame(r));
     }
     return tri.c.face && stop.garde ? tri : null;

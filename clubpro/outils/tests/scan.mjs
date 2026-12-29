@@ -1,13 +1,14 @@
 /* Scan complet sur des visages générés : on photographie la tête du jeu sous une lumière donnée, on la scanne, on compare.
-   node vue.mjs scan.mjs <sortie> [visages séparés par des virgules]
+   node vue.mjs scan.mjs <sortie> [visages séparés par des virgules] [video : tête filmée de -50 à 50°]
    Une ligne par visage et par lumière : photo, puis tête obtenue de face, de trois quarts et de profil. */
-async function filme(nos) {
+async function filme(nos, video) {
   const G = window.__g;
   const R = G.R;
   const rendu = R.render;
   const { preparer, Figure } = await import('./jeu/players.js');
   const { construire } = await import('./scan/tete.js');
   const { ouvrir } = await import('./scan/repere.js');
+  const { trieur } = await import('./scan/saisie.js');
   const u = './donnees/visages/';
   const im = async (s) => {
     const i = new Image();
@@ -84,30 +85,40 @@ async function filme(nos) {
       img: await im(`${u}v${no}.jpg`),
       dens: await im(f0.dens),
     };
-    const [face] = tourne(modele, [0]);
+    const angles = video ? [0, -0.87, -0.7, -0.5, -0.35, -0.2, 0.2, 0.35, 0.5, 0.7, 0.87] : [0];
+    const poses = tourne(modele, angles);
     for (const [x0, y0, x1, y1, a, b] of LUMIERES) {
-      const photo = document.createElement('canvas');
-      photo.width = photo.height = N * 2;
-      const h = photo.getContext('2d');
-      h.drawImage(face, 0, 0, N * 2, N * 2);
-      const d = h.createLinearGradient(x0 * 2, y0 * 2, x1 * 2, y1 * 2);
-      d.addColorStop(0, a);
-      d.addColorStop(1, b);
-      h.globalCompositeOperation = 'multiply';
-      h.fillStyle = d;
-      h.fillRect(0, 0, N * 2, N * 2);
+      const tri = trieur();
       const y = N * ligne++;
-      g.drawImage(photo, 0, y, N, N);
-      const v = repere.voir(photo);
+      const prises = [];
+      for (const pose of poses) {
+        const photo = document.createElement('canvas');
+        photo.width = photo.height = N * 2;
+        const h = photo.getContext('2d');
+        h.drawImage(pose, 0, 0, N * 2, N * 2);
+        const d = h.createLinearGradient(x0 * 2, y0 * 2, x1 * 2, y1 * 2);
+        d.addColorStop(0, a);
+        d.addColorStop(1, b);
+        h.globalCompositeOperation = 'multiply';
+        h.fillStyle = d;
+        h.fillRect(0, 0, N * 2, N * 2);
+        if (pose === poses[0]) g.drawImage(photo, 0, y, N, N);
+        const v = repere.voir(photo);
+        if (!v) continue;
+        v.img = h.getImageData(0, 0, N * 2, N * 2);
+        prises.push(v);
+        tri.ajoute(v, v.img);
+      }
+      const vues = video ? tri.vues() : prises;
+      const v = vues[0];
       if (!v) {
         bilan.push(no + ' : visage non trouvé');
         continue;
       }
-      v.img = h.getImageData(0, 0, N * 2, N * 2);
       const t0 = performance.now();
-      const r = construire([v], f0.teinte, 1024, f0.sexe);
+      const r = construire(vues, f0.teinte, 1024, f0.sexe);
       bilan.push(
-        `${no} : lacet ${v.lacet.toFixed(0)}°, ${Math.round(performance.now() - t0)} ms, teint ${r.ton.map(Math.round)} (modèle ${f0.ton}), gain ${r.gain}`,
+        `${no} : ${vues.length} vue(s), lacet ${v.lacet.toFixed(0)}°, ${Math.round(performance.now() - t0)} ms, teint ${r.ton.map(Math.round)} (modèle ${f0.ton}), gain ${r.gain}`,
       );
       tourne({ ...commun, ...r }, [0, 0.8, -1.5]).forEach((c, k) => g.drawImage(c, N * (k + 1), y));
     }
@@ -117,7 +128,9 @@ async function filme(nos) {
 }
 export default async ({ page, ecrire, args }) => {
   const p = await page(600, 600);
-  const [img, bilan] = await p.ev(`(${filme})(${JSON.stringify((args[0] || '1,9').split(',').map(Number))})`);
+  const [img, bilan] = await p.ev(
+    `(${filme})(${JSON.stringify((args[0] || '1,9').split(',').map(Number))}, ${args[1] === 'video'})`,
+  );
   ecrire('scan.jpg', img);
   console.log(bilan);
   console.log('erreurs', JSON.stringify(p.err));

@@ -2,6 +2,7 @@
    Seules les grandes variations changent : grain, rides, sourcils et poils restent ceux de la photo. */
 import { borne, doux } from './calculs.js';
 import { conflits, patron } from './implantation.js';
+import { raccorder } from './couture.js';
 
 const GARDE = 0.15; // part des variations d'origine conservée
 const FLOU = 0.028; // rayon du flou, en fraction du patron
@@ -49,8 +50,8 @@ function flouter(a, g, m, r) {
 }
 
 /* Écart moyen à la teinte (logarithme), flouté en sautant les traits du visage. */
-function ecarts(d, S, g, ton, P, vu) {
-  const A = new Float32Array(g * g * 4);
+function ecarts(d, S, g, ton, P, vu, Z) {
+  const A = new Float32Array(g * g * 5);
   for (let o = 0; o < g * g; o++) {
     if (!vu[o]) continue;
     const w = 0.001 + peauNue(P[o * 3], P[o * 3 + 1], P[o * 3 + 2]),
@@ -65,11 +66,12 @@ function ecarts(d, S, g, ton, P, vu) {
         [2, 2],
       ])
         s += lin(d[((y + j) * S + x + i) * 4 + k]) / 4;
-      A[o * 4 + k] = w * Math.log((s + 1e-3) / (ton[k] + 1e-3));
+      A[o * 5 + k] = w * Math.log((s + 1e-3) / (ton[k] + 1e-3));
     }
-    A[o * 4 + 3] = w;
+    A[o * 5 + 3] = w;
+    A[o * 5 + 4] = (w * Z[o * 4 + 1]) / 255; // barbe attendue, floutée de la même façon : pas de halo clair à son bord
   }
-  return flouter(A, g, 4, Math.max(1, Math.round(g * FLOU)));
+  return flouter(A, g, 5, Math.max(1, Math.round(g * FLOU)));
 }
 
 /* Teinte moyenne de l'arrière du crâne, jamais photographié : le visage doit s'y raccorder. */
@@ -79,7 +81,7 @@ function repere(A, P, vu, g) {
     const y = P[o * 3 + 1],
       z = P[o * 3 + 2];
     if (!vu[o] || o % g < 0.75 * g || z > -2 || y < 3) continue;
-    for (let k = 0; k < 4; k++) s[k] += A[o * 4 + k];
+    for (let k = 0; k < 4; k++) s[k] += A[o * 5 + k];
   }
   return [0, 1, 2].map((k) => (s[3] ? s[k] / s[3] : 0));
 }
@@ -95,8 +97,8 @@ function forceBarbe(A, Z, g, P) {
   const v = [];
   for (let o = 0; o < g * g; o++) {
     const y = P[o * 3 + 1];
-    if (!(Z[o * 4 + 1] >= 200) || y > -3.6 || P[o * 3 + 2] < 5 || A[o * 4 + 3] < 0.05) continue;
-    v.push(-(A[o * 4] * 0.3 + A[o * 4 + 1] * 0.59 + A[o * 4 + 2] * 0.11) / A[o * 4 + 3]);
+    if (!(Z[o * 4 + 1] >= 200) || y > -3.6 || P[o * 3 + 2] < 5 || A[o * 5 + 3] < 0.05) continue;
+    v.push(-(A[o * 5] * 0.3 + A[o * 5 + 1] * 0.59 + A[o * 5 + 2] * 0.11) / A[o * 5 + 3]);
   }
   v.sort((a, b) => a - b);
   return v.length ? borne(v[v.length >> 1] - BARBE.seuil, 0, BARBE.max) : 0;
@@ -107,8 +109,8 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
   const g = Math.floor(S / PAS),
     { P, vu } = patron(M, g),
     ton = ton255.map(lin),
-    A = ecarts(d, S, g, ton, P, vu),
     Z = zones(g),
+    A = ecarts(d, S, g, ton, P, vu, Z),
     force = femme ? 0 : forceBarbe(A, Z, g, P),
     pc = poil.map(lin),
     clair = lum(pc) / Math.max(1e-3, lum(ton)),
@@ -116,10 +118,10 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
     base = repere(A, P, vu, g),
     K = new Float32Array(g * g * 3).fill(1);
   for (let o = 0; o < g * g; o++) {
-    const w = A[o * 4 + 3];
+    const w = A[o * 5 + 3];
     if (!vu[o] || w < 1e-4) continue;
     const [x, y, z] = [P[o * 3], P[o * 3 + 1], P[o * 3 + 2]],
-      b = (Z[o * 4 + 1] / 255) * part,
+      b = (A[o * 5 + 4] / w) * part,
       visage = doux(0, 4, z) * (1 - doux(8.5, 11, y)),
       p = paupiere(x, y, z);
     const sombre = [0, 0, 0];
@@ -129,7 +131,7 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
         sombre[k] = p * CERNES * borne(-Math.log((lin(d[i * 4 + k]) + 0.002) / (ton[k] + 0.002)) - 0.15, 0, 1.6);
     }
     for (let k = 0; k < 3; k++) {
-      const e = A[o * 4 + k] / w,
+      const e = A[o * 5 + k] / w,
         but = b ? Math.log((ton[k] * (1 - b) + pc[k] * b + 1e-3) / (ton[k] + 1e-3)) : 0;
       const c = (but + base[k] - e) * (1 - GARDE * (1 - Math.min(1, b * 3))) * visage;
       K[o * 3 + k] = Math.exp((borne(c, -LIMITE, LIMITE) * (1 - p * 0.5) + sombre[k]) / 2.2);
@@ -138,7 +140,9 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
   rosirLevres(d, S, K, g, P, ton);
   flouter(K, g, 3, 1);
   appliquer(d, S, K, g);
-  return reboucher(M, d, S, ton, base);
+  const crane = reboucher(M, d, S, ton, base);
+  appliquer(d, S, raccorder(M, d, S, crane, flouter), g);
+  return crane;
 }
 
 /* Lèvres : jamais plus bleues ou plus vertes que la peau, défaut courant sous une lumière colorée. */

@@ -1,11 +1,13 @@
 /* Écran « Scanner mon visage » : de la saisie à la fiche enregistrée. Les visages restent dans ce navigateur (12 au plus). Chacun a un nom, un numéro et un rôle : moi, coéquipier, adversaire ou au repos. */
 import { depuisPhotos, depuisVideo, enDirect, trieur } from './saisie.js';
+import { NB_ANGLES } from './tri.js';
 import { peau, cheveux, teinte } from './visage.js';
 import { construire } from './tete.js';
 import { BARBES } from './barbe.js';
 import { lire, ecrire, MAX } from './stock.js';
 import { COUPES_NOMS } from '../jeu/cheveux.js';
 import { carteVisage, chargeTete, preparer, jeter } from '../jeu/players.js';
+const CLAIR_SCAN = 0.4; // départ du réglage de peau : le stade éclaire moins le visage qu'un selfie
 const SEXES = { m: 'Homme', f: 'Femme' },
   ROLES = { moi: 'Moi', eq: 'Avec moi', adv: 'Contre moi', non: 'Au repos' },
   TEINTES = {
@@ -185,10 +187,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   }
   async function construit(tri) {
     const V = tri.vues();
-    if (!tri.c.face) {
-      if (!V.length) throw Error('visage');
-      if (Math.min(...V.map((v) => Math.abs(v.lacet))) > 20) throw Error('face');
-    }
+    if (!V.length) throw Error('visage');
+    if (Math.abs(V[0].lacet) > 20) throw Error('face');
     msg('Construction du visage…', 1);
     await new Promise((r) => setTimeout(r, 30));
     const f = V[0],
@@ -205,7 +205,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
             cheveux: sexe === 'f' ? 'q' : lu ? (frange(f, pe, lu) ? 'a' : 'c') : '',
             tk: 'auto',
             yeux: o.ir ? 'p' : 'a',
-            clair: 0,
+            clair: CLAIR_SCAN,
           };
     const libre = () => {
         for (let n = 11; n < 100; n++) if (!L.some((f) => f.num === n) && n !== +C.num) return n;
@@ -224,11 +224,11 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     refait();
     montre();
     msg(
-      V.length > 2
-        ? 'Scan complet : face et deux côtés.'
-        : V.length === 2
-          ? 'Une face et un côté.'
-          : 'Une seule vue : la vidéo donne un relief plus juste.',
+      V.length === 1
+        ? 'Une seule vue : la vidéo donne un relief plus juste.'
+        : V.some((v) => v.lacet > 20) && V.some((v) => v.lacet < -20)
+          ? `Scan complet : ${V.length} angles.`
+          : `${V.length} angles, mais il manque un côté : tournez la tête à gauche et à droite.`,
     );
   }
   const suivi = (p) => msg(p < 1 ? 'Préparation du scanner, ' + Math.round(p * 100) + ' %' : 'Recherche du visage…', p);
@@ -260,10 +260,11 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
         ? depuisVideo(v, suivi, (p, t) =>
             msg(
               'Lecture de la vidéo : ' +
-                ['face', 'g', 'd'].filter((k) => t.c[k]).length +
-                ' vue' +
+                t.vues().length +
+                ' angle' +
                 (t.vues().length > 1 ? 's' : '') +
-                ' sur 3',
+                ' sur ' +
+                NB_ANGLES,
               p,
             ),
           )

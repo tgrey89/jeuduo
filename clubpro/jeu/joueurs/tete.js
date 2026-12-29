@@ -21,6 +21,7 @@ import { BI, D } from './donnees.js';
 import { geo, leger } from './corps.js';
 import { lisi } from './calculs.js';
 import { coiffer, poil, reperer } from './coiffure.js';
+import { sculpterCou } from './cou.js';
 import { CARTE, balance, imgData, lum3, peauScan, tete, teteRef } from './visage.js';
 import { dress, farMat, racine } from './matieres.js';
 import { geoMeches } from './meches.js';
@@ -184,6 +185,7 @@ export async function chargeVisages() {
 
 export const autre = (i) => (AUTRES.length ? AUTRES[i % AUTRES.length] : null);
 
+const NUQUE = { haut: 0.09, debut: 5, fin: 0.8 }; // m en plus vers le haut ; cm plus haut sur la tête
 function geoTete(v, bk) {
   if (v.g[bk]) return v.g[bk];
   const { M, C: C2, oe, cl } = PRETE,
@@ -191,7 +193,7 @@ function geoTete(v, bk) {
     r = teteRef(bk),
     J = D.h.chars[bk].joints,
     T = caler(surPoints(M.pos, C2), r.L),
-    P0 = (v.P0 = v.P0 || arrondir(formeDe(v.f.forme), M.pos, rondeurDe(v.f))),
+    P0 = (v.P0 = v.P0 || arrondir(sculpterCou(formeDe(v.f.forme), M.pos, v.f.sexe === 'f'), M.pos, rondeurDe(v.f))),
     n = M.n,
     pos = new Float32Array(n * 3),
     R = T.R;
@@ -275,9 +277,17 @@ function geoTete(v, bk) {
       const y = pos[i * 3 + 1],
         z = pos[i * 3 + 2] - ax(y),
         x = pos[i * 3],
+        /* à la nuque, le passage est plus long : trop court, il fait une bosse au-dessus du col */
+        nuque = lisi(P0[i * 3 + 2], -3, 0.5, 1, 0),
         k =
-          lisi(y, yN + 0.012, yN + 0.06, 1, 0) *
-          lisi(P0[i * 3 + 1] + 0.25 * Math.max(0, P0[i * 3 + 2]), -7.4, -9.2, 0, 1);
+          lisi(y, yN + 0.012, yN + 0.06 + NUQUE.haut * nuque, 1, 0) *
+          lisi(
+            P0[i * 3 + 1] + 0.25 * Math.max(0, P0[i * 3 + 2]),
+            -7.4 + NUQUE.debut * nuque,
+            -9.2 + NUQUE.fin * nuque,
+            0,
+            1,
+          );
       if (k <= 0) continue;
       const l = Math.hypot(x, z) || 1,
         c = Math.min(l, lit2((Math.atan2(x, z) / 6.28318) * A, (y - y0) / dy) - 0.0035),

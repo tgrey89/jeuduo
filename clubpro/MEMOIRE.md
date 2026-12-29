@@ -240,6 +240,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 
 - `BD` (`game.js`) : 5 à 8 px entre deux boutons voisins au lieu de 24, fond et bords plus transparents, ombre sous le texte pour rester lisible sur la pelouse. Une place réglée à la main par le joueur (`C.btn`) n'est pas touchée.
 
+## v60 : visage scanné plus fidèle, cou
+
+- Tri (`scan/tri.js`) : une image nette par angle, 7 angles au plus (face, 15, 29 et 45° de chaque côté), recadrée autour de la tête dans l'image d'origine (`plein`, `saisie.js`).
+- Forme (`reconstruire`, `scan/tete.js` ; `scan/multivues.js`) : 5 vues à moins de 36°. Le repère du visage se trompe selon l'angle (0,5 mm de face, 6 mm à 45°) : ce biais, mesuré sur des têtes de forme connue, est dans `carte2.json` (`angles`, `biaisA`, `confA`), fabriqué par `outils/tete/biais_scan.py` à partir de `fidelite.mjs biais`. Têtes impaires pour mesurer le biais, paires pour juger.
+- Mesuré sur 8 têtes générées (`fidelite.mjs`) : écart moyen 2,1 à 2,3 mm avant, 1,2 à 1,4 mm après. Sur une seule photo : un peu mieux, 1,6 vers 1,4 mm. Pas mesurable sur un vrai visage.
+- Essayé et abandonné : suivre le grain de la peau d'une image à l'autre pour en tirer le relief. Même en partant de la bonne forme, il la déplaçait de 2 mm, en 10 s de calcul.
+- Peau (`scan/peau_vues.js`) : lumière égalisée entre les vues, détail pris dans la meilleure image, teintes larges mélangées. `teint.js` ne fait plus de halo clair au bord de la barbe. Un nouveau scan part d'une peau un peu plus claire (`CLAIR_SCAN`).
+- Fiche : `forme.l` (écarts des 468 points) remplace `forme.k` et `forme.p`, toujours lus. Un ancien visage doit être rescanné pour en profiter.
+- Cou : `scan/couture.js` efface le trait entre visage et crâne sous l'oreille ; `joueurs/cou.js` creuse la nuque et dessine le muscle du cou ; le passage au col est plus long (`NUQUE`, `joueurs/tete.js`). Vaut pour tous les joueurs.
+- Limites : léger trait sur un crâne rasé, point clair sous le nez de certains visages (déjà là en v59).
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
