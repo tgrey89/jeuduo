@@ -10,6 +10,7 @@ import { humanKeeper } from './gardien.js';
 function controlHuman(w, inp, dt) {
   const h = w.human;
   if (!h) return;
+  w.appuiT = inp.appui && w.owner === h ? w.appuiT + dt : 0; // depuis combien de temps il arme une passe ou un tir
   {
     const v = Math.hypot(h.vx, h.vz) * dt;
     w.hs.distM += v;

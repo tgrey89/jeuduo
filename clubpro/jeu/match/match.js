@@ -16,6 +16,7 @@ import { aiKeeper, stepPlonge } from './gardien.js';
 import { stepRestart } from './remises.js';
 import { startShootout, stepShootout } from './tirs_au_but.js';
 import { trainReset } from './entrainement.js';
+import { humeurs } from './variete.js';
 
 function mkPlayer(team, slot, w) {
   const f = FORM[slot];
@@ -154,6 +155,7 @@ function create(seed, opts) {
     passFrom: null,
     cmd: null,
     callT: 0,
+    appuiT: 0,
     mode: 'restart',
     modeT: 0,
     restart: null,
@@ -241,6 +243,12 @@ function create(seed, opts) {
   w.chaine = [0, 0];
   w.q0 = [...w.q];
   w.ent = opts.ent || {};
+  w.errT = [0, 0];
+  w.hum = ['pose', 'pose'];
+  w.humT = [0, 0];
+  w.courtes = [0, 0];
+  w.nonVu = null;
+  w.appel = null;
   setDir(w);
   for (let T = 0; T < 2; T++)
     for (let s = 0; s < 8; s++) {
@@ -436,11 +444,12 @@ function step(w, inp, dt) {
     w.elan[0] = clamp(-d, -1, 1) * f;
     w.elan[1] = clamp(d, -1, 1) * f;
   }
+  humeurs(w);
   lecture(w, dt);
   roles(w);
   tiersHomme(w);
   if ((w.mkT = (w.mkT || 0) - dt) <= 0) {
-    w.mkT = 0.2;
+    w.mkT = w.tw[1 - w.possTeam].relu;
     for (let T = 0; T < 2; T++) if (w.ia[T] && w.possTeam !== T) marquage(w, T);
   }
   w.planT = (w.planT || 0) - dt;

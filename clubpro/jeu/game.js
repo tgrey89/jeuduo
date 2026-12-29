@@ -1298,6 +1298,8 @@ function readInput() {
   const d = defending();
   if (suite && performance.now() - sg.t > 190) finSuite();
   inp.shield = skAt >= 0 && !sg.bouge && performance.now() - skAt > 220 && !!w && w.owner === w.human;
+  /* jauge en cours, ballon au pied : l'adversaire doit insister un peu plus pour le prendre */
+  inp.appui = !!w && w.owner === w.human && BOUTONS.some(([, k]) => held[k] >= 0 && mode0[k] === 'att');
   inp.contain = held.pass >= 0 && mode0.pass === 'def' && d;
   inp.rush = held.through >= 0 && mode0.through === 'def' && d;
 }
@@ -1940,6 +1942,7 @@ function events() {
   w.events.length = 0;
 }
 let radN = 0;
+let appelVu = null; // dernier appel de balle dont le résultat a été affiché
 const rad = $('rad'),
   REP = creerReperes({ carte: rad, point: $('bal') }),
   AIDE = creerAide({ bulle: $('aide'), garder: save });
@@ -2085,11 +2088,16 @@ function hud(dt) {
       e.classList.toggle('sm', t.length > 6);
     }
   }
+  if (w.appel !== appelVu) {
+    appelVu = w.appel;
+    if (appelVu && appelVu.sourd) mot('PAS ENTENDU');
+  }
   conseille(dt, L === LB.m ? 'appui' : L === LB.d ? 'defense' : L === LB.g ? 'gardien' : '');
   let pk = null;
   if (d)
     for (const k in held)
       if (held[k] >= 0 && mode0[k] !== 'def') {
+        if (mode0[k] === 'att') mot('BALLON PRIS');
         held[k] = -1; // ballon perdu pendant l'appui : la frappe est annulée
         sa.on = false;
       }

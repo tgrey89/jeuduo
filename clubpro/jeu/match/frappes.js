@@ -8,6 +8,7 @@ import { isOffside } from './arrets.js';
 import { skill } from './dribbles.js';
 import { botKick } from './bots.js';
 import { startDive } from './gardien.js';
+import { DUREE, entendAppel } from './appel.js';
 
 /* ---------- Trajectoires calculées ---------- */
 let _tp = 0;
@@ -172,8 +173,9 @@ function processCmd(w, dt) {
     return;
   }
   if (o && o !== h && o.team === h.team) {
-    w.callT = 1.8;
+    w.callT = DUREE;
     w.callKind = c.type;
+    entendAppel(w, o);
     w.prevu = { c: { ...c, age: 0 }, t: w.t };
     w.cmd = null;
     S.done++;

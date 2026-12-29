@@ -226,8 +226,18 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Il se place maintenant de son côté et reste dans le rond (`restart.partenaire`) ; les autres s'écartent d'au moins 5 m (`ecarteEnvoi`, `match/arrets.js`).
 - Contrôle : `envoi.js`, 175 positions (tous les systèmes, tous les postes). 100 matchs : 109 buts et 658 tirs, contre 108 et 631 en v56.
 
+## v58 : bots, appels, jauge
+
+- `match/variete.js` : tempérament par profil, humeur de l'équipe (change toutes les 15 à 30 s), ballons levés, gestes, erreurs humaines (contrôle, passe, regard, marquage). Réglages dans `TW` et `STYLE` (`equipes.js`). Tout le hasard vient de `w.rnd`.
+- `match/appel.js` : réponse à APPEL et APPEL PROF. Le porteur se décale, attend que le couloir s'ouvre, vise la course demandée au joystick ; une passe en arrière lui coûte. `w.appel.sourd` : il n'a pas entendu, le jeu affiche « PAS ENTENDU ».
+- Ballon tenu : au contact, l'adversaire doit rester à portée 0,40 / 0,28 / 0,16 s selon le niveau (`SURSIS`, `possession.js`), plus 0,4 s pendant la jauge (`inp.appui`, une seconde au plus). Perte pendant l'appui : « BALLON PRIS ».
+- Mesures, 100 matchs de bots en Normal : 247 buts contre 109, 933 tirs contre 658. Appels servis : 51 % contre 21 %, vers l'arrière 19 % contre 42 %. Tirs armés qui partent en Normal : 78 % contre 69 %.
+- Piège : `game.js` range aussi des valeurs dans `w` (`serie`, `feux`, `retroDit`) ; vérifier avant de créer un champ du même nom.
+- Contrôles : `appel.js` (node), `jauge.mjs` (jauge et match entier).
+- Reste faible : appel en courant vers l'avant (servi 37 %) ; le tacle debout réussit trop (87 %) et le glissé trop peu ; l'anneau de cible ignore la jauge ; la tête ignore le joystick.
+
 ## À améliorer
-Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.

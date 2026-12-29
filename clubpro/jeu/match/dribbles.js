@@ -80,7 +80,8 @@ function skill(w, p, dx, dz, force) {
   p.stamina = Math.max(0, p.stamina - 0.025 - 0.02 * p.flash); // flash : gestes enchaînés, de plus en plus lisibles et fatigants
 
   let won = 0;
-  if (K.r && w.rnd() < Math.max(0.03, K.r - 0.075 * (p.isHuman ? w.attr.drib : 3) - (p.stamina < 0.2 ? -0.15 : 0))) {
+  const adresse = p.isHuman ? w.attr.drib : p.team === 1 ? [1.6, 2.4, 3.2][w.lv] : 2.4;
+  if (K.r && w.rnd() < Math.max(0.03, K.r - 0.075 * adresse - (p.stamina < 0.2 ? -0.15 : 0))) {
     // raté : le ballon s'échappe
     p.sk = null;
     p.skT = 0.7;
@@ -120,7 +121,7 @@ function skill(w, p, dx, dz, force) {
     q.seenK = kind;
     q.seenT = w.t;
     if (w.rnd() < clamp(P, 0.05, 0.92)) {
-      q.beat = K.b * (q.line === 'G' ? 0.7 : 1) + w.rnd() * 0.16;
+      q.beat = (K.b * (q.line === 'G' ? 0.7 : 1) + w.rnd() * 0.16) * (p.isHuman ? 1 : w.tw[p.team].elim);
       const s = p.sk.side,
         k = /crochet|elastico|double/.test(kind) ? 1.5 : 1;
       q.vx += -p.fz * -s * k * -1;

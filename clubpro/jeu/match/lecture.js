@@ -4,6 +4,8 @@ import { offsideLine } from './arrets.js';
 import { nearestOppDist } from './deplacement.js';
 import { passSpeed } from './passes.js';
 import { TW } from './equipes.js';
+import { chanceLevee, dureeVol, enContre, essaisLeves, humeur, surprendDefenseur, temper } from './variete.js';
+import { coutRecul } from './appel.js';
 
 const JIT = [0.045, 0.014, 0.006]; // erreur de jugement selon le niveau de l'adversaire
 
@@ -28,7 +30,7 @@ function passP(w, T, x0, z0, x1, z1, m, speed) {
     lob = d > 24;
   let mg = 9;
   for (const q of w.teams[1 - T]) {
-    if (q.recoverT > 0.3) continue;
+    if (q.recoverT > 0.3 || q === w.nonVu) continue;
     const qx = q.x + q.vx * 0.18,
       qz = q.z + q.vz * 0.18,
       r = q.line === 'G' ? 0.5 : 0.75;
@@ -220,7 +222,15 @@ function choosePass(w, p) {
   let best = null,
     bs = -9,
     bl = 0,
-    bp = 0;
+    bp = 0,
+    haut = null;
+  const hum = humeur(w, T);
+  // la même petite passe finit par lasser
+  const lasse = w.tw[T].rep * hum.rep * Math.min(5, Math.max(0, w.courtes[T] - 1));
+  const envieLob = w.tw[T].lob * hum.lob * temper(p).lob + (enContre(w, T) ? 0.012 : 0);
+  // APPEL et APPEL PROF. : voir appel.js
+  const demande = w.callT > 0 && (w.callKind === 'cross' || w.callKind === 'shoot');
+  w.nonVu = p.nonVu;
   for (const m of w.teams[T]) {
     if (
       m === p ||
@@ -239,6 +249,8 @@ function choosePass(w, p) {
       run = (m.run && m.run.kind !== 'court') || (m.isHuman && go > 4.5);
     if (m.line === 'G' && press > 4) continue;
     const back = (p.fx * (m.x - p.x) + p.fz * (m.z - p.z)) / d0;
+    const recul = coutRecul(w, p, m);
+    let auSol = 0; // meilleure chance au sol vers ce partenaire
     for (const L of LEADS) {
       if (L && !run) break;
       const tt = d0 / (passSpeed(d0) * 0.8);
@@ -250,7 +262,8 @@ function choosePass(w, p) {
           (back < -0.3 ? 0.88 : 1) *
           (m.line === 'G' ? 0.97 : 1),
         sp = spaceAt(w, T, x, z);
-      if (pr < (m.isHuman && w.callT > 0 ? 0.36 : L ? w.tw[T].risk : 0.5) && press > 1.6) continue;
+      auSol = Math.max(auSol, pr);
+      if (pr < (m.isHuman && demande ? 0.36 : L ? w.tw[T].risk : 0.5) && press > 1.6) continue;
       let val = worth(T, x, z) * (0.55 + 0.45 * Math.min(1, sp / 4));
       if (ia) {
         const G = w.tw[T].vue;
@@ -261,19 +274,41 @@ function choosePass(w, p) {
       if (m === p.fedBy && !(m.gg > 0)) s -= w.tw[T].ret; // ne pas se renvoyer le ballon sans avancer
       if (d0 > 16 && press > 1.8 && pr > 0.6)
         s += w.tw[T].long * Math.min(1, (sp - 3) / 4) * Math.min(1, (d0 - 16) / 8 + 0.4); // renversement vers un partenaire seul
-      if (m.isHuman) s += 0.026 * (w.ent[p.slot] || 0) * pr + 0.014 * pr + (w.callT > 0 ? w.tw[T].call * pr : 0);
+      if (m.isHuman) s += 0.026 * (w.ent[p.slot] || 0) * pr + 0.014 * pr + (demande ? w.tw[T].call * pr : 0);
       if (m.line === 'G') s -= 0.012;
+      if (!L && d0 < 15 && (m.z - p.z) * att < 7) s -= lasse;
+      s -= recul;
       s += (w.rnd() + w.rnd() - 1) * jit;
       if (s > bs) {
         bs = s;
         best = m;
         bl = L;
         bp = pr;
+        haut = null;
         p.pxg = pr * xgAt(T, x, z) * Math.min(1, 0.35 + sp / 4);
       }
     }
+    for (const e of essaisLeves(w, p, m, OL, auSol)) {
+      const D = Math.hypot(e.x - b.x, e.z - b.z);
+      const pr = chanceLevee(w, T, b.x, b.z, e.x, e.z, m, dureeVol(D)) * (back < -0.1 ? 0.75 : 1);
+      if (pr < 0.34) continue;
+      const sp = spaceAt(w, T, e.x, e.z);
+      const val = worth(T, e.x, e.z) * (0.6 + 0.4 * Math.min(1, sp / 4));
+      let s = pr * (val + 0.011 * Math.min(1, sp / 5) + envieLob) - (1 - pr) * (0.016 + 0.3 * worth(1 - T, e.x, e.z));
+      if (m.isHuman) s += 0.014 * pr + (demande ? w.tw[T].call * pr : 0);
+      s += (w.rnd() + w.rnd() - 1) * jit;
+      if (s > bs) {
+        bs = s;
+        best = m;
+        bl = 0;
+        bp = pr;
+        haut = { lob: e.k, x: e.x, z: e.z, dx: e.x - m.x - m.vx * 0.1, dz: e.z - m.z - m.vz * 0.1, el: e.el };
+        p.pxg = pr * xgAt(T, e.x, e.z) * Math.min(1, 0.35 + sp / 4);
+      }
+    }
   }
-  return best ? { m: best, s: bs, lead: bl, pr: bp } : null;
+  w.nonVu = null;
+  return best ? { m: best, s: bs, lead: bl, pr: bp, haut } : null;
 }
 
 function blocked(w, p) {
@@ -291,6 +326,32 @@ function startRun(w, p, kind, x, z, T) {
   p.run = { kind, x, z, t: T };
   p.runT = (kind === 'court' ? 2.5 : 1) + w.rnd() * 1.6;
   p.still = 0;
+  if (kind === 'dos' || kind === 'débordement' || kind === 'surface') surprendDefenseur(w, p);
+}
+
+/* Porteur sur un côté près du but : premier poteau, second poteau, point de penalty. Le poste vide le plus proche
+   est pris. */
+const POSTES = [
+  [2.2, 5.5],
+  [-3.4, 6.5],
+  [0.5, 11],
+];
+
+function appelSurface(w, T, m, cote) {
+  const pris = w.teams[T].filter((q) => q.run && q.run.kind === 'surface').map((q) => q.run.poste);
+  let mieux = -1;
+  let bd = 24;
+  POSTES.forEach((f, i) => {
+    const d = Math.hypot(m.x - f[0] * cote, m.z - zOf(T, P.HL * 2 - f[1]));
+    if (!pris.includes(i) && d < bd) {
+      bd = d;
+      mieux = i;
+    }
+  });
+  if (mieux < 0) return false;
+  startRun(w, m, 'surface', POSTES[mieux][0] * cote, zOf(T, P.HL * 2 - POSTES[mieux][1]), 2.2);
+  m.run.poste = mieux;
+  return true;
 }
 
 function planRuns(w, T) {
@@ -301,6 +362,9 @@ function planRuns(w, T) {
     vo = vOf(T, o.z),
     OL = w.offside ? offsideLine(w, T) : P.HL * 2 - 8,
     ahead = o.fz * att > 0.1;
+  const contre = enContre(w, T),
+    maxi = contre ? 3 : 2,
+    centre = vo > 45 && Math.abs(o.x) > 8;
   let deep = 0,
     sup = 0;
   for (const m of w.teams[T])
@@ -317,12 +381,13 @@ function planRuns(w, T) {
       deep++;
       continue;
     }
+    if (centre && m.line !== 'D' && v > 34 && appelSurface(w, T, m, Math.sign(o.x))) continue;
     if (
-      deep < 2 &&
+      deep < maxi &&
       free > 1.5 &&
       (ahead || free > 4) &&
       d < 29 &&
-      (m.line === 'A' || w.rnd() < 0.3) &&
+      (m.line === 'A' || w.rnd() < (contre ? 0.7 : 0.3)) &&
       m.line !== 'D' &&
       v > vo - 5 &&
       OL < 61 &&

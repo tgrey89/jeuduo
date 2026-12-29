@@ -75,7 +75,7 @@ function aiKeeper(w, k, dt) {
     return;
   }
   const toward = -b.vz * att,
-    L = (T === 1 ? [1.25, 1, 0.88][w.lv] : 1) * (1 - 0.06 * w.q[T]);
+    L = (T === 1 ? [1.25, 1, 0.88][w.lv] : 1) * (1 - 0.06 * w.q[T]) * w.tw[T].main;
   if (
     free &&
     toward > (w.shotLive && w.shotTeam !== T ? 2 : 5) &&

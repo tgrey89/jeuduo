@@ -7,6 +7,7 @@ import { KICK } from './frappes.js';
 import { DTB } from './conduite.js';
 import { stagger } from './duels.js';
 import { TW } from './equipes.js';
+import { controleRate, regarde } from './variete.js';
 
 /* Passe en retrait : un ballon donné du pied (ou à la touche) par un partenaire se joue au pied, jamais à la main, tant que personne d'autre ne l'a touché. */
 const retrait = (w, k) => w.retro === k.team;
@@ -64,6 +65,8 @@ function setOwner(w, q, steal) {
   q.holdT = 0;
   q.holdMax = HOLD[0] + w.rnd() * HOLD[1];
   q.thinkT = 0.12;
+  if (prev !== q && !q.isHuman && q.line !== 'G') regarde(w, q);
+  w.courtes[1 - q.team] = 0;
   q.intent = null;
   w.passTarget = null;
   w.passFrom = null;
@@ -98,8 +101,8 @@ function header(w, q) {
       q,
       (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.7),
       0.3 + w.rnd() * 1.3,
-      12.5 + w.rnd() * 3,
-      5 * (q.isHuman ? 0.8 : lv),
+      13.5 + w.rnd() * 3,
+      3.8 * (q.isHuman ? 0.8 : lv),
       0,
       false,
     );
@@ -147,6 +150,21 @@ function anticipateJump(w) {
       (!p.isHuman || w.cmd)
     )
       p.jumpT = 0.5;
+}
+
+/* Au contact, un adversaire ne prend pas le ballon du joueur humain d'un simple effleurement : il doit rester à portée
+   un court instant. Ce sursis s'allonge pendant que la jauge se remplit (inp.appui) et pendant l'élan de la frappe. */
+const SURSIS = [0.4, 0.28, 0.16]; // secondes de contact, par niveau
+const SURSIS_APPUI = 0.4; // en plus pendant l'appui sur un bouton de frappe ou l'élan
+const APPUI_MAX = 1; // au-delà, garder le bouton enfoncé ne protège plus
+const OUBLI = 0.12; // contact rompu depuis ce temps : l'adversaire repart de zéro
+const SURSIS_GARDIEN = 0.4; // part du sursis face au gardien, et à un tacle engagé
+function tientBon(w, o, q) {
+  if (w.t - (q.priseV || -9) > OUBLI) q.priseD = w.t;
+  q.priseV = w.t;
+  const arme = o.wind || (w.appuiT > 0 && w.appuiT < APPUI_MAX);
+  const engage = q.line === 'G' || q.commitT > 0;
+  return w.t - q.priseD < (SURSIS[w.lv] + (arme ? SURSIS_APPUI : 0)) * (engage ? SURSIS_GARDIEN : 1);
 }
 
 function ownership(w) {
@@ -198,6 +216,7 @@ function ownership(w) {
       if (q.commitT > 0 && (q.x - o.x) * o.fx + (q.z - o.z) * o.fz < -0.1 && d > 0.36) continue; // dans le dos : l'adversaire fait écran, c'est la faute qui guette
       if (o.holdT < (q.isHuman ? (q.commitT > 0 ? 0.15 : 0.4) : o.isHuman ? 0.7 : TW.gr)) continue; // le temps d'un contrôle
       if (b.y < 0.6 && d < Math.hypot(b.x - o.x, b.z - o.z) + (o.isHuman ? -0.05 : 0.04)) {
+        if (o.isHuman && !o.shield && tientBon(w, o, q)) continue;
         const gl = q.commitT > 0.05;
         b.vx = q.vx * 0.6;
         b.vz = q.vz * 0.6;
@@ -239,6 +258,7 @@ function ownership(w) {
           }
           continue;
         } // pas d'ajustement vers la trajectoire
+        if (!q.isHuman && rel > 6 && controleRate(w, q, rel)) return;
         const k = q.isHuman ? 0.05 : rel > 18 ? 0.38 : rel > 12 ? 0.2 : 0.07;
         b.vx = q.vx + rvx * k;
         b.vz = q.vz + rvz * k;

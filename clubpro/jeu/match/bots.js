@@ -8,10 +8,13 @@ import { lunge, shieldMove, tryCharge } from './duels.js';
 import { startWind } from './frappes.js';
 import { skill } from './dribbles.js';
 import { JIT, blocked, choosePass, part, passP, spaceAt, suite, worth, xgAt } from './lecture.js';
+import { DROIT_DEVANT, choixGeste, fragile, humeur, passeLevee, passeRatee, temper } from './variete.js';
+import { PRESSE, enAppel, passeAppel, repondAppel } from './appel.js';
 
 /* ---------- Bots de champ ---------- */
 /* Quand le ballon s'éloigne du pied, la course revient vers lui (k = part de correction). */
 const _s = [0, 0];
+const OUVRE = 0.18; // appelé, combien il tient à se décaler pour voir celui qui demande
 
 function steerBall(w, p, dx, dz, k) {
   const bx = w.ball.x - p.x,
@@ -51,6 +54,8 @@ function carrier(w, p, dt) {
   if (p.thinkT <= 0) {
     p.thinkT = 0.13 + w.rnd() * 0.1;
     p.intent = null;
+    if (p.perce > 0) p.perce -= 0.18;
+    const hum = humeur(w, T);
     const call = w.callT > 0 && w.human && w.human.team === T ? w.callKind : null,
       wide = vOf(T, p.z) > 49 && Math.abs(p.x) > 9;
     /* conduire : la meilleure de neuf directions, selon l'espace devant et ce que la position rapporte */
@@ -58,7 +63,9 @@ function carrier(w, p, dt) {
       bx = 0,
       bz = att,
       keep = 0;
-    const v0 = Math.hypot(p.vx, p.vz);
+    const v0 = Math.hypot(p.vx, p.vz),
+      appele = enAppel(w, T),
+      h = w.human;
     for (let i = 0; i < 10; i++) {
       const a = i * 36 * D2R,
         ux = Math.sin(a),
@@ -86,7 +93,9 @@ function carrier(w, p, dt) {
               ? (1 - w.tw[T].vue) * worth(T, x, z) + w.tw[T].vue * Math.max(worth(T, x, z), 0.92 * suite(w, T, x, z, p))
               : worth(T, x, z)) -
           (1 - pk) * (0.02 + 0.4 * worth(1 - T, x, z)) -
-          turn;
+          turn +
+          // appelé : il se décale pour ouvrir le couloir
+          (appele && pk > 0.6 ? OUVRE * passP(w, T, x, z, h.x + h.vx * 0.6, h.z + h.vz * 0.6, null) : 0);
       if (s > bd) {
         bd = s;
         bx = ux;
@@ -97,7 +106,9 @@ function carrier(w, p, dt) {
     p.dx0 = bx;
     p.dz0 = bz;
     p.free = keep;
-    if (p.holdT > (p.gg > 0 || vOf(T, p.z) > 56 ? 0.1 : press < 2 ? w.tw[T].h2 : w.tw[T].hold)) {
+    // un défenseur seul à prendre : il est tenté de le provoquer
+    if (q && q.line !== 'G' && press < 5 && p.skT <= 0 && !p.sk) bd += 0.1 * envieGeste(w, p);
+    if (p.holdT > (p.gg > 0 || vOf(T, p.z) > 56 ? 0.1 : press < 2 ? w.tw[T].h2 : w.tw[T].hold * hum.hold)) {
       const pass = choosePass(w, p),
         xg = xgAt(T, p.x, p.z) * blocked(w, p) * (press < 1.5 ? 0.8 : 1),
         face = (gx * p.fx + gz * p.fz) / dg,
@@ -111,27 +122,34 @@ function carrier(w, p, dt) {
         w.callT = 0;
       } else if (call === 'cross' && vOf(T, p.z) > 42 && Math.abs(p.x) > 6) p.intent = { t: 'cross' };
       else if (
-        sShot > w.tw[T].shoot + (dg > 14 && press > 2.4 && keep > 0.55 ? w.tw[T].far : 0) &&
+        sShot * (0.6 + 0.4 * temper(p).tir) >
+          w.tw[T].shoot + (dg > 14 && press > 2.4 && keep > 0.55 ? w.tw[T].far : 0) &&
         (!pass || pass.pr < 0.6 || p.pxg < sShot * 1.35) &&
         (press < 3 || xgAt(T, p.x + bx * 2.5, p.z + bz * 2.5) * keep < sShot * 1.15)
       )
-        p.intent = { t: 'shoot' };
+        p.intent = tirVarie(w, p, dg);
       else if (
         wide &&
         (p.holdT > 0.4 || press < 2) &&
         (!pass || p.pxg < 0.12) &&
         sShot < 0.12 &&
         boxMates(w, T) > 0 &&
-        w.rnd() < 0.4
+        w.rnd() < 0.4 + 0.35 * w.tw[T].aile
       )
         p.intent = { t: 'cross' };
       else if (
         pass &&
-        sPass > bd + (p.holdT < 0.35 && press > 2.5 ? 0.02 : 0.002) &&
+        !(appele && press > PRESSE) && // il garde le ballon pour celui qui appelle
+        sPass > bd + (p.perce > 0 ? 0.02 : 0) + (p.holdT < 0.35 && press > 2.5 ? 0.02 : 0.002) &&
         (pass.pr > 0.55 || pass.lead || press < 1.6)
       )
-        p.intent = { t: 'pass', m: pass.m, lead: pass.lead, through: pass.lead };
-      else if (press < 1.8 && vOf(T, p.z) < 20 && keep < 0.6 && (!pass || pass.pr < 0.6)) p.intent = { t: 'clear' };
+        p.intent = { t: 'pass', m: pass.m, lead: pass.lead, through: pass.lead, pr: pass.pr, ...pass.haut };
+      else if (press < 1.8 && vOf(T, p.z) < 20 && keep < 0.6 && (!pass || pass.pr < (pass.haut ? 0.42 : 0.6)))
+        p.intent = { t: 'clear' };
+    }
+    if (appele && !(p.intent && p.intent.t === 'shoot')) {
+      const reponse = p.holdT > 0.2 ? repondAppel(w, p, press, p.intent) : null;
+      if (reponse) p.intent = reponse;
     }
   }
   /* dribble : seulement en avançant, face à un défenseur proche, et quand la passe n'est pas meilleure */
@@ -141,12 +159,12 @@ function carrier(w, p, dt) {
     p.skT <= 0 &&
     !p.sk &&
     p.holdT > 0.35 &&
-    press < 2.3 &&
+    press < 2.9 &&
     press > 0.75 &&
-    vOf(T, p.z) > 24 &&
+    vOf(T, p.z) > 20 &&
     q &&
-    (q.x - p.x) * p.fx + (q.z - p.z) * p.fz > 0.45 * press &&
-    w.rnd() < w.tw[T].dr * (T === 1 ? [0.5, 1, 1.6][w.lv] : 1) * (p.line === 'D' ? 0.2 : 1) * p.mv.turn
+    (q.x - p.x) * p.fx + (q.z - p.z) * p.fz > 0.35 * press &&
+    w.rnd() < envieGeste(w, p)
   ) {
     const c = p.dx0 * p.fx + p.dz0 * p.fz,
       s = p.fx * (q.z - p.z) - p.fz * (q.x - p.x) > 0 ? -1 : 1;
@@ -159,7 +177,16 @@ function carrier(w, p, dt) {
       ux = p.fx;
       uz = p.fz;
     }
-    if (Math.abs(p.x + ux * 3) < P.HW - 1 && skill(w, p, ux, uz) && p.sk) {
+    const force = choixGeste(w, p);
+    if (DROIT_DEVANT.test(force)) {
+      ux = p.fx;
+      uz = p.fz;
+    }
+    const dehors = Math.abs(p.x + ux * 3) > P.HW - 1;
+    if (!dehors && skill(w, p, ux, uz, force || undefined)) {
+      if (p.burst > 0) p.perce = 1.2;
+    }
+    if (!dehors && p.sk) {
       p.cdx = p.sk.ux;
       p.cdz = p.sk.uz;
     }
@@ -180,7 +207,7 @@ function carrier(w, p, dt) {
     startWind(w, p, it.t === 'shoot' ? 'shot' : it.t, ax, az, it);
     return;
   }
-  if (p.sk && /crochet|retour/.test(p.sk.kind)) {
+  if (p.sk && /crochet|retour|double|elastico|roulette/.test(p.sk.kind)) {
     p.ddx = p.sk.ux;
     p.ddz = p.sk.uz;
     move(p, p.sk.ux, p.sk.uz, 5.4, dt);
@@ -237,18 +264,39 @@ function carrier(w, p, dt) {
   /* tempo : on accélère dans l'espace, on temporise quand rien n'est ouvert */
   const open = p.free > 0.85 && dz * att > 0.3,
     chased = q && press < 3.5 && (q.x - p.x) * dx + (q.z - p.z) * dz < -0.3 * press && dz * att > -0.2;
-  p.sprinting = (press > 6 && open) || chased; // poursuivi par derrière : on accélère
+  p.sprinting = (press > w.tw[T].elance && open) || chased || p.perce > 0; // poursuivi par derrière : on accélère
   p.ddx = dx;
   p.ddz = dz;
   move(
     p,
     dx,
     dz,
-    (p.sprinting ? 6.7 : open || press < 3 ? 5.2 : 3.9) + (T === 1 ? [-0.5, 0, 0.4][w.lv] : 0) + 0.45 * w.q[T],
+    (p.perce > 0 ? 7.1 : p.sprinting ? 6.7 : open || press < 3 ? 5.2 : 3.9) +
+      (T === 1 ? [-0.5, 0, 0.4][w.lv] : 0) +
+      0.45 * w.q[T],
     dt,
   );
   p.ddx = p.cdx;
   p.ddz = p.cdz;
+}
+
+/* Envie de provoquer : le profil, la zone, l'humeur du moment et la forme. Près de son but, on ne joue pas avec le
+   feu. */
+function envieGeste(w, p) {
+  const T = p.team,
+    v = vOf(T, p.z),
+    zone = v < 30 ? 0.35 : v < 46 ? 1 : 1.6;
+  return w.tw[T].dr * (T === 1 ? [0.7, 1, 1.3][w.lv] : 1) * temper(p).geste * zone * humeur(w, T).geste * p.stamina;
+}
+
+/* Façon de tirer : piqué si le gardien est sorti, enroulé de loin, ras de terre ou en force. */
+function tirVarie(w, p, dg) {
+  const k = w.keepers[1 - p.team],
+    sorti = P.HL - Math.abs(k.z),
+    u = w.rnd();
+  if (sorti > 3 && dg > 8 && dg < 24 && dg - sorti > 3.5 && u < 0.5) return { t: 'shoot', pique: true };
+  if (dg > 14 && u < 0.4) return { t: 'shoot', enroule: true };
+  return { t: 'shoot', ras: u > 0.7 };
 }
 
 function boxMates(w, T) {
@@ -264,12 +312,23 @@ function botKick(w, p, it) {
   if (it.t === 'shoot') {
     const k = w.keepers[1 - T],
       D = Math.hypot(b.x, b.z - att * P.HL),
-      lv = T === 1 ? [1.6, 1, 0.7][w.lv] : 1;
+      lv = T === 1 ? [1.6, 1, 0.7][w.lv] : 1,
+      loin = (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.55),
+      err = BOTERR * w.tw[T].vise * lv * (1 - 0.16 * w.q[T]);
+    if (it.pique) {
+      shotAt(w, p, loin * 0.6, 1.3 + w.rnd() * 0.5, 14, err, 0, true);
+      return;
+    }
+    if (it.enroule) {
+      const effet = (loin > b.x ? 1 : -1) * (att < 0 ? 1 : -1) * 60;
+      shotAt(w, p, loin, 0.4 + w.rnd() * 1.4, clamp(17 + D * 0.3, 18, 23) + w.rnd() * 2, err * 0.85, effet, false);
+      return;
+    }
     shotAt(
       w,
       p,
       (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.55),
-      0.15 + w.rnd() * 1.5,
+      it.ras ? 0.14 : 0.15 + w.rnd() * 1.5,
       clamp(19 + D * 0.35, 20, 26) + w.rnd() * 2,
       BOTERR * lv * (1 - 0.16 * w.q[T]),
       0,
@@ -279,7 +338,18 @@ function botKick(w, p, it) {
     crossBall(w, p, w.rnd(), 2.2);
     if (w.callT > 0) w.callT = 0;
   } else if (it.t === 'pass') {
-    passTo(w, p, it.m, it.lead || 0, (T === 1 ? [4, 1.7, 0.9][w.lv] : 1.7) * (1 - 0.2 * w.q[T]));
+    const presse = clamp((3 - nearestOppDist(w, p)) / 2.2, 0, 1),
+      base = (T === 1 ? [3.4, 1.7, 0.9][w.lv] : 1.7) * (1 - 0.2 * w.q[T]),
+      sigma = base * (1 + 0.7 * presse * fragile(w, p)),
+      courte = !it.lob && Math.hypot(it.m.x - p.x, it.m.z - p.z) < 15;
+    if (it.lob) {
+      const but = { ...it, x: it.m.x + it.m.vx * 0.1 + it.dx, z: it.m.z + it.m.vz * 0.1 + it.dz };
+      passeLevee(w, p, but, sigma);
+    } else if (it.appel) passeAppel(w, p, it, sigma);
+    else passTo(w, p, it.m, it.lead || 0, sigma);
+    if (it.appel) w.prevu = null; // c'est la réponse à l'appel : le joueur garde le ballon, il ne le remet pas aussitôt
+    passeRatee(w, p);
+    w.courtes[T] = courte ? w.courtes[T] + 1 : 0;
     if (it.m.isHuman) w.callT = 0;
     if (p.line !== 'D' && nearestOppDist(w, p) < 5 && w.rnd() < 0.55) p.gg = 1.8;
   } else {
@@ -292,6 +362,9 @@ function botKick(w, p, it) {
 }
 
 const pace = (d, top) => (d < 1.6 ? 1.7 : d < 4.5 ? 3.2 : d < 9 ? 4.6 : top); // marcher, trottiner, courir selon la distance à couvrir
+
+/* Allure du marquage adverse selon le niveau (écart en m/s). */
+const VIGILANCE = [-0.4, 0, 0.6];
 
 /* Sans ballon : autour de sa place dans le bloc, chacun cherche l'endroit où il peut vraiment recevoir. */
 const OFFS = [[0, 0]];
@@ -399,6 +472,16 @@ function defend(w, p, dt) {
     o = w.owner,
     ogz = -att * P.HL;
   const db = Math.hypot(p.x - b.x, p.z - b.z);
+  if (p.dort > 0) {
+    // il regarde le ballon et oublie son joueur
+    p.dort -= dt;
+    if (p !== w.presser[T]) {
+      p.ddx = p.ddz = 0;
+      move(p, 0, 0, 3, dt);
+      face(p, b.x, b.z, dt);
+      return;
+    }
+  }
   if (p === w.presser[T] && o) {
     p.still = 0;
     const gx = -o.x,
@@ -461,7 +544,7 @@ function defend(w, p, dt) {
       p,
       o.x + gx2 * so + o.vx * ld,
       o.z + gz2 * so + o.vz * ld,
-      p.vmax - (o.isHuman && o.sprinting ? -0.15 : 0.4),
+      p.vmax - (o.isHuman ? (o.sprinting ? -0.15 : 0.4) : w.tw[T].retard),
       dt,
       true,
     );
@@ -522,8 +605,8 @@ function defend(w, p, dt) {
         gl = Math.hypot(gx, gz) || 1;
       const md = (T === 1 ? [1.7, 1, 0.8][w.lv] : 1) * (1 - 0.2 * w.q[T]) * (danger ? w.tw[T].md : 2.6),
         kk = danger ? 0.88 : 0.7;
-      let mx = m.x + m.vx * 0.25 + (gx / gl) * md,
-        mz = m.z + m.vz * 0.25 + (gz / gl) * md;
+      let mx = m.x + m.vx * w.tw[T].devine + (gx / gl) * md,
+        mz = m.z + m.vz * w.tw[T].devine + (gz / gl) * md;
       if (w.ia[T]) {
         const ex = b.x - m.x,
           ez = b.z - m.z,
@@ -543,7 +626,14 @@ function defend(w, p, dt) {
   } // la défense tient sa ligne au lieu de reculer avec l'attaquant
   {
     const near = Math.hypot(p.x - b.x, p.z - b.z) < 11;
-    goTo(p, tx, tz, near ? 6.2 : pace(Math.hypot(tx - p.x, tz - p.z), 6.2), dt, true);
+    goTo(
+      p,
+      tx,
+      tz,
+      near ? w.tw[T].suivi + (T === 1 ? VIGILANCE[w.lv] : 0) : pace(Math.hypot(tx - p.x, tz - p.z), 6.2),
+      dt,
+      true,
+    );
   }
 }
 
