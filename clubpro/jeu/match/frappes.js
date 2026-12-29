@@ -67,7 +67,20 @@ function tickWind(w, dt) {
 }
 
 /* Un ordre donné trop tôt est gardé : tant qu'on a le ballon ou qu'il arrive sur nous, il attend le bon appui. */
+/* Ordre donné juste avant que le partenaire lâche le ballon vers nous : il est gardé pour la réception. */
+const AVANCE = 0.35; // secondes
+/* Un ordre de frappe attend-il l'arrivée du ballon ? */
+const enAttente = (w) => (w.cmd && KICK[w.cmd.type] && w.owner !== w.human && !w.restart ? w.cmd.type : '');
+
 function processCmd(w, dt) {
+  if (w.prevu) {
+    if (w.cmd || w.t - w.prevu.t > AVANCE) w.prevu = null;
+    else if (!w.owner && w.passTarget === w.human) {
+      w.cmd = w.prevu.c;
+      w.prevu = null;
+      w.callT = 0;
+    }
+  }
   const c = w.cmd;
   if (!c || !w.human) {
     w.cmd = null;
@@ -85,7 +98,8 @@ function processCmd(w, dt) {
   }
   c.age += dt;
   const mine = o === h || (!o && (w.passTarget === h || Math.hypot(b.x - h.x, b.z - h.z) < 4));
-  if (c.age > (mine ? 3 : Math.max(0.6, c.ttl))) {
+  const attente = w.passTarget === h ? 6 : mine ? 3 : Math.max(0.6, c.ttl);
+  if (c.age > attente) {
     w.cmd = null;
     if (mine) S.lost++;
     else S.cut++;
@@ -160,6 +174,7 @@ function processCmd(w, dt) {
   if (o && o !== h && o.team === h.team) {
     w.callT = 1.8;
     w.callKind = c.type;
+    w.prevu = { c: { ...c, age: 0 }, t: w.t };
     w.cmd = null;
     S.done++;
     ev(w, 'call', { kind: c.type });
@@ -470,4 +485,4 @@ function humanShot(w, h, c) {
   );
 }
 
-export { KICK, _tp, processCmd, shotPlan, startWind, tickWind, wallPower };
+export { KICK, enAttente, _tp, processCmd, shotPlan, startWind, tickWind, wallPower };

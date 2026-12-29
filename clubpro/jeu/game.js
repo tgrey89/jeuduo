@@ -784,6 +784,7 @@ function press(k) {
     return;
   }
   if (held[k] >= 0 || state !== 'play' || !w) return;
+  if (SIM.enAttente(w)) w.cmd = null; // un nouvel ordre remplace celui qui attendait le ballon
   if (DEFK[k] && performance.now() - gagne < 450) return; // un tacle de trop ne devient pas une frappe
   held[k] = performance.now();
   style = null;
@@ -883,12 +884,16 @@ const bind = (id, d, u) => {
   el.addEventListener('pointercancel', f);
   el.addEventListener('lostpointercapture', f);
 };
-for (const [id, k] of [
+const BOUTONS = [
   ['bPass', 'pass'],
   ['bThru', 'through'],
   ['bCross', 'cross'],
   ['bShoot', 'shoot'],
-])
+];
+/* ordre en attente du ballon : affiché au-dessus du joueur et sur le bouton */
+const PRET = { pass: 'PASSE PRÊTE', through: 'PROF. PRÊTE', cross: 'CENTRE PRÊT', shoot: 'TIR PRÊT' };
+let prevuVu = '';
+for (const [id, k] of BOUTONS)
   bind(
     id,
     () => press(k),
@@ -1136,6 +1141,11 @@ function geste(dx, dy) {
 }
 function skDown() {
   if (state !== 'play' || !w || skAt >= 0) return;
+  if (SIM.enAttente(w)) {
+    w.cmd = null;
+    mot('ORDRE ANNULÉ');
+    return;
+  }
   skAt = performance.now();
   skDone = false;
   suite = fleches = '';
@@ -2101,7 +2111,12 @@ function hud(dt) {
   tag.classList.toggle('off', !!of);
   cardT -= dt;
   $('card').hidden = !(cardT > 0);
-  tx(tag.firstElementChild, performance.now() < motT ? motS : of ? 'HORS-JEU' : C.name);
+  const prevu = SIM.enAttente(w);
+  if (prevu !== prevuVu) {
+    prevuVu = prevu;
+    for (const [id, k] of BOUTONS) $(id).classList.toggle('pret', k === prevu);
+  }
+  tx(tag.firstElementChild, performance.now() < motT ? motS : of ? 'HORS-JEU' : prevu ? PRET[prevu] : C.name);
   st(tagB, 'width', Math.round(h.stamina * 50) * 2 + '%');
 }
 /* ---------- Figures ---------- */
