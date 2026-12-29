@@ -10,7 +10,7 @@ import { STYLE, SYS, TW, tactique } from './match/equipes.js';
 import { create, rating, step } from './match/match.js';
 import { offsideLine } from './match/arrets.js';
 import { ballonPour } from './match/possession.js';
-import { MV, move, suisBallon } from './match/deplacement.js';
+import { BOTMV, MV, move, suisBallon } from './match/deplacement.js';
 import { passSpeed, pickMate } from './match/passes.js';
 import { enAttente, shotPlan } from './match/frappes.js';
 import { fatigueDe } from './match/humain.js';
@@ -36,6 +36,7 @@ globalThis.SIM = {
   STYLE,
   tactique,
   MV,
+  BOTMV,
   TW,
   SK,
   ACRO,

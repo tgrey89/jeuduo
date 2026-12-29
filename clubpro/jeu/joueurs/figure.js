@@ -727,7 +727,7 @@ export class Figure {
         R.q = r < 0.38 ? 0 : r < 0.74 ? 1 : r < 0.9 ? 2 : 3;
         R.t = 2.6 + Math.random() * 4.5;
       }
-      const veut = cl_ && s.repos && this.st < 0.05 ? R.q : 0;
+      const veut = !cl_ ? 0 : s.tenue !== undefined ? s.tenue : s.repos && this.st < 0.05 ? R.q : 0;
       if (veut !== R.k && R.w < 0.03) R.k = veut;
       R.w = damp(R.w, R.k && veut === R.k ? 1 : 0, cl_ ? 3.6 : 9, dt);
       if (cl_) {
@@ -962,14 +962,16 @@ export class Figure {
           const o = Math.sin(this.idleT * 0.9 + (this.nz ? this.nz[0] : 0)) * 0.02;
           this.debout = e;
           const p = this.attente.suit(this.al, v < 0.2, dt);
+          /* mains sur les hanches ou sur les cuisses : l'attitude ne reprend pas les bras */
+          const bras = e * (1 - (this.rep ? this.rep.w : 0));
           for (const m of [1, -1]) {
             const S = m > 0 ? 'Left' : 'Right',
               [x, z, c] = m > 0 ? p.bg : p.bd,
               libre = p.appui * m < 0 ? p.libre : 0,
               genou = p.plie + libre,
               U = this.bn[S + 'UpLeg'].quaternion;
-            this.arm1(m, x + o * m, -0.96, z, 0.1, -0.9, c + z + o, 0.8 * e);
-            this.paume(m, -1, -0.1, -0.05, 0.85 * e);
+            this.arm1(m, x + o * m, -0.96, z, 0.1, -0.9, c + z + o, 0.8 * bras);
+            this.paume(m, -1, -0.1, -0.05, 0.85 * bras);
             U.premultiply(_q.setFromAxisAngle(Z, m * (p.ecart - 0.022) * e));
             U.premultiply(_q.setFromAxisAngle(X, -(p.pas * m + genou * 0.5) * e));
             this.rx(S + 'Leg', genou * e);

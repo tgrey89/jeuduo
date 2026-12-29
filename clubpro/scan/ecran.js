@@ -566,6 +566,9 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       }),
     );
   }
+  /* chaque visage préparé a son numéro : un visage refait en reçoit un nouveau */
+  let serie = 0;
+  const numero = (p) => (p.no = p.no || ++serie);
   const actifId = () => (C.vis && prets[C.vis] ? C.vis : '');
   vue(false);
   return {
@@ -581,6 +584,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       if (!p) return null;
       return (p.v = p.v || preparer({ ...L.find((f) => f.id === C.vis), img: p.img, yeuxImg: p.yi, dens: p.dens }));
     },
+    /* change dès que la liste des visages d'un rôle change */
+    cle: (role) => L.filter((f) => f.role === role && f.m === 2 && prets[f.id]).map((f) => [f.nom, f.num, numero(prets[f.id])]),
     /* visages à donner aux autres joueurs : version allégée, préparée une fois */
     bots(role) {
       return L.filter((f) => f.role === role && f.m === 2 && prets[f.id]).map((f) => {

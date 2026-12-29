@@ -21,6 +21,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `index.html` | écrans, réglages, aide |
 | `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
 | `game.js` | commandes, caméra, rendu, menus |
+| `equipe.js` | équipe autour du joueur sur l'accueil |
 | `effort.js` | balancement de caméra, flou de sprint et de fatigue |
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, visage, tenue, animation (`figure.js`) |
@@ -300,6 +301,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Flou de fatigue réduit de 28 % en vue joueur.
 - 100 matchs de bots : 246 buts, comme en v64. Fluidité sur PC inchangée ; toujours pas mesurée sur iPhone.
 - Reste : au corner, un coéquipier peut encore cacher une partie du gardien ; en paysage, le poteau passe derrière les boutons.
+
+## v66 : équipe à l'accueil, secousse selon la caméra
+
+- Accueil : l'équipe entoure le joueur (`jeu/equipe.js`), 6 coéquipiers en vertical, 7 en paysage. Les visages « Avec moi » prennent les places de devant, puis viennent les coéquipiers habituels, avec le même poste qu'en match (`figureBot`, commun à l'accueil et au match). Refaite seulement si le club, le poste ou les visages changent (`cleEquipe`), un joueur par image ; masquée sur les autres pages, supprimée au coup d'envoi. Mémoire stable après trois matchs.
+- Le coéquipier qui avait la même tête que le joueur en change (`visageBot`), à l'accueil et en match.
+- Téléphone lent (plus de 30 ms par image pendant 4 mesures) : deux coéquipiers seulement. Sur PC, accueil à 24 ms par image au lieu de 19 ; match inchangé. La mesure de l'écran (`capMs`) ne se laisse plus tromper par un accueil ralenti.
+- Secousse de la caméra (`SECOUSSE`) : tactique 0, télé inchangée, joueur 1,8 fois plus. Mesuré en sprint, axe de visée en millièmes de radian : tactique 9,9 vers 0, joueur 13,6 vers 24. Le flou de sprint et de fatigue reste sur les trois.
+- Mains sur les hanches ou les cuisses à l'arrêt : la pose était effacée par l'attitude d'attente, elle se voit de nouveau, aussi en match.
+- Règles du match non touchées (`sim.js` expose seulement `BOTMV`) : 20 matchs identiques à la v65.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

@@ -8,6 +8,7 @@ import { echec, preparation, termine } from './chargement.js';
 import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerAide, presDuBut } from './aide.js';
+import { creerEquipe } from './equipe.js';
 import { balance, creerFlou } from './effort.js';
 import { CADRE, cadreCote, degageBas } from './cadrage.js';
 import { buildStadium, ballTexture } from './stadium.js';
@@ -362,6 +363,55 @@ const dispose = (f) => {
   if (f.kitFar) f.kitFar.dispose();
   f.meshes[0].skeleton.dispose();
 };
+/* place du visage dans la liste, pour qu'aucun coéquipier n'ait la même tête que le joueur */
+function visageBot(p) {
+  const rang = (slot) =>
+    ((slot * 3 + p.team * 5) % 8) + (C.mix === 'f' || (C.mix === 'x' && (slot + p.team) % 2) ? 8 : 0);
+  const mien = VIS.actif() ? -1 : 'abcdefghijklmnop'.indexOf(C.char);
+  return autre(p.team === 0 && rang(p.slot) === mien ? rang(+C.pos) : rang(p.slot));
+}
+/* p : joueur du match, ou { team, slot, line, num, mv, prof } sur l'accueil ; ami : visage enregistré qui prend sa place */
+function figureBot(p, ami, scale) {
+  const chaussures = ['#15171b', '#f2f2ee', '#15171b', '#e9e23a', '#ff6b1c', '#1aa3d9', '#f2f2ee'];
+  return new Figure({
+    gant: p.line === 'G',
+    char: CH[(p.slot + p.team * 3) % 8],
+    visage: ami ? ami.v : visageBot(p),
+    kit: {
+      ...(p.line === 'G' ? GK : KIT)[p.team],
+      small: true,
+      boots: chaussures[(p.slot * 5 + p.team * 3) % 7],
+      number: ami ? ami.num : numOf(p),
+      name: ami ? ami.nom : NAMES[p.team][p.slot],
+    },
+    mv: p.mv,
+    profil: p.prof,
+    scale,
+  });
+}
+/* ---------- Équipe de l'écran d'accueil ---------- */
+const equipe = creerEquipe(
+  scene,
+  (rang) => {
+    /* même ordre qu'en match : les visages enregistrés vont d'abord aux joueurs de champ */
+    const slot = [7, 6, 5, 4, 3, 2, 1, 0].filter((s) => s !== +C.pos)[rang];
+    const prof = SIM.BOTMV[slot];
+    const p = { team: 0, slot, line: slot ? '' : 'G', num: slot + 1, mv: SIM.MV[prof], prof };
+    return figureBot(p, VIS.bots('eq')[rang], 0.97 + ((slot * 5) % 9) * 0.0075);
+  },
+  dispose,
+);
+const cleEquipe = () => JSON.stringify([C.club, C.pos, C.num, C.mix, C.char, C.vis, VIS.cle('eq')]);
+/* pendant le chargement, toute l'équipe d'un coup */
+function montreTout() {
+  const vue = portrait() ? 'portrait' : 'paysage';
+  do equipe.montrer(vue, cleEquipe(), cam, 1 / 60);
+  while (!equipe.complete(vue));
+}
+function montreEquipe(dt) {
+  if (page === 'menu') equipe.montrer(portrait() ? 'portrait' : 'paysage', cleEquipe(), cam, dt);
+  else equipe.cacher();
+}
 function newFigs() {
   figs.forEach(dispose);
   /* visages enregistrés : joueurs de champ d'abord, gardien en dernier */
@@ -376,32 +426,23 @@ function newFigs() {
   figs = w.players.map((p, i) => {
     const hu = p.isHuman,
       mo = pr.get(p),
-      k = (p.line === 'G' ? GK : KIT)[p.team],
-      f = new Figure({
-        gant: p.line === 'G',
-        char: hu ? corps() : CH[(p.slot + p.team * 3) % 8],
-        visage: hu
-          ? moi()
-          : mo
-            ? mo.v
-            : autre(
-                ((p.slot * 3 + p.team * 5) % 8) + (C.mix === 'f' || (C.mix === 'x' && (p.slot + p.team) % 2) ? 8 : 0),
-              ),
-        kit: {
-          ...k,
-          small: !hu,
-          boots: hu
-            ? '#f2b705'
-            : ['#15171b', '#f2f2ee', '#15171b', '#e9e23a', '#ff6b1c', '#1aa3d9', '#f2f2ee'][
-                (p.slot * 5 + p.team * 3) % 7
-              ],
-          number: mo ? mo.num : numOf(p),
-          name: hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot],
-        },
-        mv: p.mv,
-        profil: p.prof,
-        scale: hu ? 1 : 0.97 + ((i * 5) % 9) * 0.0075,
-      });
+      f = hu
+        ? new Figure({
+            gant: p.line === 'G',
+            char: corps(),
+            visage: moi(),
+            kit: {
+              ...(p.line === 'G' ? GK : KIT)[p.team],
+              small: false,
+              boots: '#f2b705',
+              number: numOf(p),
+              name: C.name,
+            },
+            mv: p.mv,
+            profil: p.prof,
+            scale: 1,
+          })
+        : figureBot(p, mo, 0.97 + ((i * 5) % 9) * 0.0075);
     p.label = hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot];
     scene.add(f.root);
     f.fx = { dk: 0, ds: 1, hi: 0, sl: 0, hold: 0, thr: 0 };
@@ -1352,6 +1393,8 @@ function nextCam() {
 }
 const SUIVI_PRO = 7; // 1/s : vitesse à laquelle la caméra joueur rejoint sa place
 const BALLON_PROCHE_M = 3.5; // ballon dans les pieds ou presque : il doit rester au-dessus des boutons
+/* secousse de la caméra au sprint, à bout de souffle et sur un choc ; tactique : image parfaitement stable */
+const SECOUSSE = { pro: 1.8, tele: 1, large: 0 };
 const BAS_LIBRE = -0.42; // haut des boutons en vertical, place à l'écran de -1 à 1
 let dos = 0;
 let zk = 0.5,
@@ -1371,7 +1414,7 @@ function camera(b, h, dt, t) {
     /* [distance, hauteur caméra, hauteur visée, champ, place à l'écran (-1 à 1), verticale] */
     const V =
       {
-        menu: po ? [5.6, 1.05, 1.0, 31, 0, 0.1] : [4.55, 0.82, 1.02, 27, 0.27, 0],
+        menu: po ? [6.9, 1.4, 1.0, 31, 0, 0.12] : [5.3, 1.2, 1.0, 27, 0.31, 0],
         moi: po ? [4.2, 1.5, 1.38, 30, 0, 0.46] : [2.75, 1.5, 1.33, 27, 0.52, 0],
         scan: VIS.enPied()
           ? po
@@ -1386,7 +1429,7 @@ function camera(b, h, dt, t) {
               : [2.75, 1.5, 1.33, 27, 0.52, 0],
         club: po ? [7, 1.2, 0.95, 32, 0, 0.36] : [4.5, 1.15, 1.0, 27, 0.52, 0],
       }[page] || (po ? [7, 1.1, 0.95, 32, 0, 0.36] : [4.8, 1.0, 1.02, 27, 0.52, 0]);
-    const a = 0.1 + Math.sin(t * 0.16) * 0.09,
+    const a = page === 'menu' && po ? Math.sin(t * 0.16) * 0.06 : 0.1 + Math.sin(t * 0.16) * 0.09,
       [d, hy, ly, fv, nx, ny] = V,
       H = Math.tan(fv * 0.00873) * d,
       rx = Math.cos(a),
@@ -1518,12 +1561,13 @@ function camera(b, h, dt, t) {
   snap = false;
   cam.position.copy(cp);
   shake = Math.max(0, shake - dt * 2);
+  const secousse = state === 'play' ? SECOUSSE[camMode()] : 1;
   if (shake > 0) {
-    cam.position.x += Math.sin(t * 71) * 0.05 * shake;
-    cam.position.y += Math.sin(t * 57) * 0.05 * shake;
+    cam.position.x += Math.sin(t * 71) * 0.05 * shake * secousse;
+    cam.position.y += Math.sin(t * 57) * 0.05 * shake * secousse;
   }
   cam.lookAt(ct);
-  if (C.rendu !== '0' && !CALME && state === 'play') balance(cam, t, vit, epuise);
+  if (C.rendu !== '0' && !CALME && state === 'play') balance(cam, t, vit * secousse, epuise * secousse);
   if (Math.abs(cam.fov - fov) > 0.01) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
@@ -2533,6 +2577,7 @@ function start(ev, train, cup, lig) {
   });
   newFigs();
   dressCrowd();
+  equipe.vider();
   if (menuFig) {
     dispose(menuFig);
     menuFig = null;
@@ -3176,6 +3221,7 @@ export function tick(dt, adapt) {
     list = [];
   if (state === 'menu') {
     if (menuFig) {
+      montreEquipe(dt);
       const ya =
         page === 'club'
           ? 0.12 + Math.max(0, Math.sin(T * 0.45)) ** 0.5 * Math.PI * (Math.sin(T * 0.45) > 0 ? 1 : 0)
@@ -3514,6 +3560,7 @@ function qEnd() {
   }
   mN = mL = 0;
 }
+const ECRAN_60_MS = 16.67;
 const pr = [];
 function loop(n) {
   requestAnimationFrame(loop);
@@ -3524,8 +3571,12 @@ function loop(n) {
   if (state === 'menu' && raw < 120) {
     pr.push(raw);
     if (pr.length >= 45) {
-      const m = med(pr),
-        k = [8.33, 11.1, 16.67, 33.33].find((v) => m < v * 1.12) || 33.33;
+      let m = med(pr);
+      if (page === 'menu') equipe.mesure(m);
+      /* un écran à 60 images par seconde ralenti par l'équipe n'est pas un écran à 30 : quelques images courtes le trahissent */
+      const courte = [...pr].sort((a, b) => a - b)[Math.floor(pr.length / 10)];
+      if (m > ECRAN_60_MS * 1.12 && courte < ECRAN_60_MS * 1.2) m = ECRAN_60_MS;
+      const k = [8.33, 11.1, 16.67, 33.33].find((v) => m < v * 1.12) || 33.33;
       capMs = Math.min(capMs || 99, k);
       pr.length = 0;
     }
@@ -3584,6 +3635,7 @@ window.__g = {
   R,
   inp,
   start,
+  menu: toMenu,
   startReplay,
   HIST,
   release,
@@ -3602,6 +3654,7 @@ loadPlayers('')
     dressCrowd();
     chauffe();
     await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);
+    montreTout();
     await termine();
     $('go').disabled = $('bTrain').disabled = false;
     $('go').textContent = 'Jouer';
