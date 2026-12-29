@@ -6,6 +6,7 @@ import { OURLET } from './calculs.js';
 import { modeler } from './silhouette.js';
 import { ourler, trame } from './maillot.js';
 import { chausser, cuisses } from './jambes.js';
+import { greffer } from './greffe.js';
 import { mains, miroir } from './mains.js';
 import { reperer } from './coiffure.js';
 import { CARTE, tete } from './visage.js';
@@ -110,12 +111,13 @@ function geo(k, part) {
     detendre(g);
     articuler(g, c.joints);
     affiner(g);
+    greffer(g, c.joints, k[0] === 'f');
     cuisses(k, g);
     reperer(g);
     leger(g);
   }
   if (part === 'kit') chausser(k, g);
-  if (part !== 'hair') muscler(k, g);
+  if (part !== 'hair') muscler(k, g, part === 'kit');
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
   return (D.geo[key] = g);
 }

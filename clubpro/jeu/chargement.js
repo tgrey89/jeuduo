@@ -7,6 +7,7 @@ export const POIDS = {
   'anims.json': 442394,
   'pas.json': 1124202,
   'tete.json': 2754190,
+  'main.json': 51319,
   'sons.json': 2030336,
 };
 /* Part de la barre gardée pour la préparation des joueurs, après les téléchargements. */

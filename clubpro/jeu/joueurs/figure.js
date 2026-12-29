@@ -51,6 +51,7 @@ import {
 } from './calculs.js';
 import { carrure } from './silhouette.js';
 import { ecarte } from './ecartement.js';
+import { tientBras } from './tenue_bras.js';
 import { geo } from './corps.js';
 import { geoScan } from './tete.js';
 import { gabarit } from './corpulence.js';
@@ -85,6 +86,8 @@ const SOL = { tacle: 0.1, tacle2: 0.1, retourne: 0.12, plongeante: 0.12, chute2:
 const FLECHI = 0.45;
 /* debout : écart (m) au-delà duquel un pied se replace */
 /* rad : plus grande rotation du bassin vers la direction réelle ; au-delà de DEVIE_MAX, la capture va ailleurs (demi-tour), on ne corrige pas */
+const PAUME_AVANT = 0.12; // paumes vers les cuisses, à peine tournées vers l'avant : le pouce se voit
+const PAUME_PART = 0.8; // le reste vient de la capture
 const DEVIE = 0.8;
 const DEVIE_MAX = 1.3;
 const REPLACE = 0.08;
@@ -348,7 +351,7 @@ export class Figure {
     B[l ? 'LeftForeArm' : 'RightForeArm'].quaternion.slerp(_a.invert().multiply(_b), k);
   }
   /* oriente une paume : le bras garde sa direction, l'avant-bras et le poignet se partagent la rotation. Direction dans le repère du buste, x vers l'extérieur ; leve : poignet cassé, doigts vers le haut */
-  paume(m, x, y, z, k, leve) {
+  paume(m, x, y, z, k, leve, doux) {
     const L = m > 0,
       B = this.bn,
       R = this.rd,
@@ -372,6 +375,8 @@ export class Figure {
     t.normalize();
     let a = Math.acos(clamp(n.dot(t), -1, 1));
     if (_vd.crossVectors(n, t).dot(f) < 0) a = -a;
+    /* près du demi-tour, le sens hésite d'une image à l'autre : en mouvement, on laisse alors la capture */
+    if (doux) a *= 1 - lisse(Math.abs(a), 1.5, 2.9);
     a = clamp(a, -2.4, 2.4) * k;
     F.multiply(_qb.setFromAxisAngle(f0, a * 0.6));
     M.premultiply(_qb.setFromAxisAngle(f0, a * 0.4));
@@ -638,9 +643,14 @@ export class Figure {
       }
     }
     {
-      const r = (1 - 0.95 * clamp((v - 1.6) / 1.4, 0, 1) * (1 - sh)) * (1 - wm) + wm;
+      const r = (1 - 0.95 * clamp((v - 1.6) / 1.4, 0, 1) * (1 - sh)) * (1 - wm);
       for (let n = 0; n < 4; n++) this.pro[n][0].quaternion.multiply(_q.identity().slerp(this.pro[n][1], r));
     } // pronation : paumes vers les cuisses
+    if (wm > 0.01) {
+      const part = wm * (a ? 1 - a.w : 1);
+      tientBras(B, this.rd, spd, part);
+      for (const m of [1, -1]) this.paume(m, -1, -0.1, PAUME_AVANT, PAUME_PART * part, 0, true);
+    }
     const H = this.bones[0];
     H.position.set(this.hx * this.hipK, hip * this.hipK, this.hz * this.hipK);
     /* bassin orienté vers la course, buste vers le ballon */
@@ -1091,8 +1101,8 @@ export class Figure {
       this.set(libre + 'Foot', -0.06, 0.1 * m, 0.075 * m, 1);
       this.arm1(1, 0.22, -0.97, -0.09, 0.08, -0.91, 0.4, 1);
       this.arm1(-1, 0.24, -0.96, -0.07, 0.07, -0.89, 0.44, 1);
-      this.paume(1, -1, -0.1, -0.05, 1);
-      this.paume(-1, -1, -0.1, -0.05, 1);
+      this.paume(1, -1, -0.1, -0.5, 1);
+      this.paume(-1, -1, -0.1, -0.5, 1);
       this.set('Spine', 0.02, 0.02 * m, 0.03 * m, 1);
       this.set('Spine1', -0.045 + 0.007 * br, 0, 0, 1);
       this.set('Spine2', -0.03 + 0.006 * br, 0, 0, 1);

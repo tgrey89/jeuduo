@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 53`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 74`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -371,6 +371,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Sauvegarde : champ ajouté `lig.saison`. Une saison commencée avant la v73 se termine avec ses anciennes règles (`LIGUE.play`), puis la nouvelle formule prend la suite.
 - Contrôles nouveaux : `championnat.js` (node) et `championnat.mjs` (écran).
 
+## v74 : vraies mains, corps et bras
+
+- Retours de Thibaut : « les mains c'est non », « cinq doigts », « ce genre de corps, pas possible », « les bras bizarres ».
+- Mains : celles du corps de base de MakeHuman (CC0), cinq doigts complets, posées avec leurs os. `outils/corps/main.py` fait `donnees/main.json` ; `greffe.js` les pose au poignet des joueurs vus de près. De loin, les anciennes mains légères restent.
+- Paumes : la main tournait trop vers l'arrière en marchant et cachait le pouce. Elle regarde maintenant la cuisse (`PAUME_AVANT`, `PAUME_PART` dans `figure.js`).
+- Bras : `tenue_bras.js` ramène coudes et avant-bras près du corps en déplacement, et empêche la main d'entrer dans le maillot quand elle passe au flanc. Rien pendant un geste.
+- Corps (`athlete.js`) : la manche et le short ont leur propre table (`manche`, `short`), ils ne gonflent plus avec le muscle. Épaules et short moins larges, taille marquée, coude plus fin, bourrelet aux hanches des joueuses retiré.
+- Jambes : les photos de peau y étaient 7 à 40 % plus foncées qu'aux bras ; gain mesuré par texture (`JAMBES` dans `matieres.js`).
+- Piège : une image fixe ne montre pas un à-coup. Les bras se contrôlent aussi en mouvement, en comparant l'angle d'une image à la suivante sur 24 000 poses.
+- Coût sur PC, 844 × 390, trois passages alternés : 15,3 à 19,7 ms par image en v73, 15,5 à 15,9 ms en v74.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
@@ -379,6 +390,8 @@ Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
+- Demandé par Thibaut, deux jauges d'endurance. Globale : baisse pendant tout le match. Instantanée : permet les accélérations, se vide et se recharge. Vide, le bouton sprint ne donne qu'un trot léger, sans mouvement de caméra. Début de sprint : pointe d'accélération, puis vitesse de pointe. Sprint long : flou et tremblement plus forts. Énergie basse : vue trouble, vision sur les côtés réduite, tirs moins bons.
+- Demandé par Thibaut : taille des joueurs réglable et tailles au hasard ; taille et poids jouent sur les qualités.
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.

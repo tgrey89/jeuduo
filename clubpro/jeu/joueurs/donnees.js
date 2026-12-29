@@ -42,6 +42,7 @@ export async function loadPlayers(base = '') {
     console.warn('pas', e);
     return null;
   });
+  const main = lireSuivi(base + 'donnees/main.json');
   const r = await Promise.all([
     bin(base + 'donnees/players.json'),
     bin(base + 'donnees/anims.json'),
@@ -64,6 +65,7 @@ export async function loadPlayers(base = '') {
     if (u) PAS = lireBase(u, D.h.bones, D.h.chars.a_s.joints);
   }
   D.geo = {};
+  D.main = await main;
 }
 
 const arr = (a) => new F32[a[2]](D.b, D.o + a[0], a[1]);

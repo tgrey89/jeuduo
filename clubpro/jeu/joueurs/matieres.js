@@ -5,6 +5,25 @@ import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
 /* Matières : occlusion des creux, tissu (maille et reflet rasant), peau (lumière qui diffuse sous la surface, grain, transpiration). */
+/* Les photos de peau sont plus foncées aux jambes qu'aux bras : gain mesuré, par texture (avant-bras / cuisse). */
+const JAMBES = { a: [1.14, 1.21, 1.14], b: [1.07, 1.08, 1.13], c: [1.29, 1.38, 1.26], d: [1.3, 1.4, 1.28] };
+const estJambe = () =>
+  ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((os) => `abs(float(skinIndex.x)-${BI(os)}.)<.5`).join('||');
+
+/* Éclaircit la peau des jambes. */
+function accorde(sh, gain) {
+  sh.uniforms.gainJambe = { value: new THREE.Vector3(...gain) };
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vJambe;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvJambe=(${estJambe()})?1.:0.;`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vJambe;uniform vec3 gainJambe;')
+    .replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),gainJambe,vJambe);',
+    );
+}
+
 function dress(m, kind, far, rac) {
   const gt = kind === 'skin' && m.userData.gant,
     te = !!m.userData.tete;
@@ -77,9 +96,16 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
         }[kind],
     );
     sh.fragmentShader = f;
+    if (m.userData.jambe) accorde(sh, m.userData.jambe);
   };
   m.customProgramCacheKey = () =>
-    'd' + kind + (gt ? 'g' : '') + (te ? 't' : '') + (far ? 1 : 0) + (rac ? rac.l + '_' + rac.k : '');
+    'd' +
+    kind +
+    (gt ? 'g' : '') +
+    (te ? 't' : '') +
+    (m.userData.jambe ? 'j' : '') +
+    (far ? 1 : 0) +
+    (rac ? rac.l + '_' + rac.k : '');
   m.userData.rac = rac;
   return m;
 }
@@ -92,7 +118,7 @@ const farMat = {},
       dress(
         Object.assign(
           new THREE.MeshLambertMaterial({ map: m.map, color: m.color, alphaTest: m.alphaTest, side: m.side }),
-          { userData: { gant: m.userData.gant, tete: m.userData.tete } },
+          { userData: { gant: m.userData.gant, tete: m.userData.tete, jambe: m.userData.jambe } },
         ),
         kind,
         true,
@@ -116,7 +142,7 @@ export function skinMaterial(k, tint, gant) {
           metalness: 0,
           color: tint || (k === 'a' || k === 'd' ? 0xeedccf : 0xffffff),
         }),
-        { userData: { gant: !!gant } },
+        { userData: { gant: !!gant, jambe: JAMBES[k] } },
       ),
       'skin',
       false,

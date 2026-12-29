@@ -10,7 +10,7 @@ function carrure(k) {
   const jx = c.joints[BI('LeftArm')][0],
     K = (c.car = {
       jx,
-      d: jx * (k[0] === 'f' ? 0.08 : 0.135),
+      d: jx * (k[0] === 'f' ? 0.08 : 0.16),
       y0: c.joints[BI('Spine')][1],
       y1: c.joints[BI('Spine2')][1],
     });
@@ -59,7 +59,7 @@ function jambes(k, part, P, U, ji, jw) {
           dx = P[o] - ax,
           dz = P[o + 2] - az,
           R = Math.hypot(dx, dz) || 1,
-          but = (0.106 * L) / 0.43,
+          but = (0.099 * L) / 0.43,
           g = 1 + (Math.min(1.1, but / R) - 1) * m * 0.85;
         {
           const mi = lisse(Math.abs(P[o]), 0.0, 0.03);
