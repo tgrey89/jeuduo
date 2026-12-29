@@ -52,8 +52,8 @@ export function creerReperes({ carte, point }) {
     return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
   }
 
-  /* couleurs : [la nôtre, la leur] ; taille : « d » discrète, « n » normale, « 0 » masquée */
-  function miniCarte(w, cam, couleurs, taille) {
+  /* zone : place conseillée, ou null ; couleurs : [la nôtre, la leur] ; taille : « d » discrète, « n » normale, « 0 » masquée */
+  function miniCarte(w, cam, couleurs, taille, zone) {
     pose(carte, 'visibility', taille === '0' ? 'hidden' : 'visible');
     if (taille === '0') return;
     carte.classList.toggle('grande', taille === 'n');
@@ -72,6 +72,7 @@ export function creerReperes({ carte, point }) {
       if (p.isHuman) continue;
       rond(...place(p.x, p.z), 7, couleurs[p.team], 'rgba(255,255,255,.75)');
     }
+    if (zone) rond(...place(zone.x, zone.z), 15, 'rgba(79,195,255,.35)', '#4fc3ff');
     rond(...place(w.human.x, w.human.z), 10, '#f2b705', '#17181f');
     rond(...place(w.ball.x, w.ball.z), 5, '#fff', '#000');
     const r = carte.getBoundingClientRect();

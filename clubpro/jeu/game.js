@@ -7,6 +7,7 @@ import { son } from './son.js';
 import { echec, preparation, termine } from './chargement.js';
 import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
+import { creerZone } from './zone.js';
 import { creerAide, presDuBut } from './aide.js';
 import { creerEquipe } from './equipe.js';
 import { balance, creerFlou } from './effort.js';
@@ -24,6 +25,7 @@ const DEF = {
   sty: '',
   rendu: '2',
   mini: 'd',
+  zone: true, // place conseillée au sol
   repere: true,
   aide: true,
   vus: null, // conseils déjà donnés, voir aide.js
@@ -226,6 +228,7 @@ const arrow = new THREE.Mesh(
 arrow.position.y = 0.03;
 arrow.visible = false;
 scene.add(arrow);
+const ZONE = creerZone(scene, SIM.zoneConseillee);
 /* ---------- Équipes ---------- */
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)),
   gap = (a, b) => {
@@ -2026,6 +2029,7 @@ function conseille(dt, mode) {
     but: ballon && presDuBut(h, w.dir, P.HL),
     presse: ballon && w.players.some((p) => p.team === 1 && Math.hypot(p.x - h.x, p.z - h.z) < PRESSE_M),
     court: Math.hypot(inp.mx, inp.mz) > 0.3,
+    zone: !!ZONE.place(),
   });
 }
 /* couleur visible d'un maillot : celle du motif s'il est presque noir */
@@ -2106,7 +2110,8 @@ function hud(dt) {
     $('bal').hidden = $('aide').hidden = true;
     return;
   }
-  if (++radN % 3 === 0) REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], C.mini);
+  if (++radN % 3 === 0)
+    REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], C.mini, ZONE.place());
   const cel = w.mode === 'goal';
   if (cel) gv.hidden = true;
   $('pad').hidden = tag.hidden = cel;
@@ -2783,6 +2788,7 @@ function fillMenu() {
   C.mans = C.man ? '1' : '0';
   C.reps = C.repere ? '1' : '0';
   C.aides = C.aide ? '1' : '0';
+  C.zones = C.zone ? '1' : '0';
   $('iName').value = C.name;
   $('iNum').value = C.num;
   $('iProf').value = C.prof;
@@ -2820,6 +2826,7 @@ function fillMenu() {
     ['sMini', 'mini'],
     ['sRep', 'reps'],
     ['sAide', 'aides'],
+    ['sZone', 'zones'],
   ])
     $(id)
       .querySelectorAll('button')
@@ -2860,6 +2867,13 @@ $('sMini').onclick = (e) => {
 $('sRep').onclick = (e) => {
   if (e.target.dataset.v) {
     C.repere = e.target.dataset.v === '1';
+    save();
+    fillMenu();
+  }
+};
+$('sZone').onclick = (e) => {
+  if (e.target.dataset.v) {
+    C.zone = e.target.dataset.v === '1';
     save();
     fillMenu();
   }
@@ -3405,6 +3419,8 @@ export function tick(dt, adapt) {
   } else {
     ring.visible = tring.visible = arrow.visible = disc.visible = bring.visible = false;
   }
+  if (C.zone && w && state === 'play') ZONE.image(w, dt);
+  else ZONE.cacher();
   drawBall(b, dt);
   marks(list, b);
   camera(b, w ? w.human : MB, dt, T);
@@ -3615,6 +3631,7 @@ window.__g = {
   son,
   post,
   scene,
+  zone: ZONE,
   cam3: cam,
   stadium,
   tick,

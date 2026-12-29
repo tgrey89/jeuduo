@@ -22,6 +22,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
 | `game.js` | commandes, caméra, rendu, menus |
 | `equipe.js` | équipe autour du joueur sur l'accueil |
+| `zone.js` | zone conseillée au sol ; la place est calculée par `match/zone.js` |
 | `effort.js` | balancement de caméra, flou de sprint et de fatigue |
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, visage, tenue, animation (`figure.js`) |
@@ -319,6 +320,14 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Plongeon du joueur : détente 5,2 vers 6,4 m/s, et parti trop tôt du bon côté, il attend le ballon jusqu'à 0,7 s (0,3 avant). Vaut aussi en match et sur penalty.
 - Séance du gardien : tirs d'abord lents et de loin (vol d'environ 1 s), plus durs à chaque arrêt, plus doux à chaque but (`niveauSeance`). Réaction de 0,4 s : 15 vers 62 % des tirs cadrés arrêtés. Compteur « arrêts / tirs cadrés » ; pause après un but de 2,2 s au lieu de 5,2 à l'entraînement.
 - 100 matchs de bots : 246 buts, inchangé. Contrôles nouveaux : `ballons.js` (ballons du joueur, tirs subis) et `seance.js` (arrêts selon le temps de réaction).
+
+## v68 : zone conseillée
+
+- Cercle bleu au sol là où le joueur devrait aller, et pointe bleue autour de lui pour le trouver ; cercle bleu sur la mini-carte. Réglage « Zone conseillée » (`C.zone`, oui par défaut).
+- `match/zone.js` part du poste (`home`, donc du système et de la consigne de l'équipe). Notre ballon : place voisine où il peut recevoir, loin des partenaires, jamais hors jeu. Ballon adverse : côté but de l'adversaire le plus proche du poste. Lecture seule : le match n'en dépend pas (100 matchs de bots : 246 buts, inchangé).
+- Pas de zone pour le gardien, à l'entraînement, ballon au pied ou en route vers lui, ni quand c'est à lui de presser (environ 43 % du temps).
+- Joueur simulé, 100 matchs de 90 s : en suivant la zone, il touche au moins autant de ballons (attaquant 5,3 vers 5,7, milieu 5,9 et 5,9) ; elle change de place environ 0,7 fois par seconde de calcul, suivi adouci à l'écran.
+- Conseil du premier match « Zone bleue ». Contrôle nouveau : `zone.mjs`.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

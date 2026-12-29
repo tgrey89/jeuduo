@@ -46,6 +46,11 @@ const CONSEILS = [
     texte: 'PLONGER : au moment du tir, avec le joystick.',
     quand: (s) => s.mode === 'gardien',
   },
+  {
+    cle: 'zone',
+    texte: 'Zone bleue : votre place selon la tactique.',
+    quand: (s) => s.zone && s.mode === 'appui',
+  },
 ];
 
 /* vus : table gardée dans la sauvegarde, { clé du conseil : nombre d'affichages, 9 = compris } */

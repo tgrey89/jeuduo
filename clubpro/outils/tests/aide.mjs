@@ -53,7 +53,8 @@ export default async ({ page, args }) => {
     const doigt = (type, x, y) => p.c('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y, id: 1 }] : [] });
     await doigt('touchStart', 100, h - 110);
     await doigt('touchMove', 145, h - 110);
-    const couru = await p.ev(`(() => { for (let i = 0; i < 100; i++) { __g.w.mode = 'play'; __g.w.restart = null; __g.tick(1 / 60); }
+    const couru =
+      await p.ev(`(() => { for (let i = 0; i < 100; i++) { __g.w.mode = 'play'; __g.w.restart = null; __g.tick(1 / 60); }
       return document.getElementById('aide').className; })()`);
     controle(nom + ' deplacement validé', /fait/.test(couru), couru);
     await doigt('touchEnd');
@@ -61,6 +62,10 @@ export default async ({ page, args }) => {
     await etape('passe', BALLON.replaceAll('ZZ', '-12'), 'PASSE', 'bPass');
     await etape('tir', BALLON.replaceAll('ZZ', '20'), 'TIR', 'bShoot');
     await etape('appel', PARTENAIRE, 'APPEL', 'bPass');
+    await etape('zone', PARTENAIRE, 'Zone bleue', '');
+    /* le ballon change de camp : ce conseil s'efface de lui-même */
+    await p.ev(`(() => { const { w } = __g; const h = w.human;
+      for (let i = 0; i < 120; i++) { w.mode = 'play'; w.restart = null; ${ADVERSAIRE} __g.tick(1 / 60); } })()`);
     await etape('defense', ADVERSAIRE, 'DEBOUT', 'bShoot');
     await p.ev(
       `document.getElementById('bPause').onclick({ detail: 0 }); document.querySelector('#end details').open = true; 1`,
