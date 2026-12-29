@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { _v } from './calculs.js';
 import { Figure } from './figure.js';
 
-/* Public : huit vrais personnages 3D, deux attitudes, photographiés une fois dans une planche. */
+/* Public : huit vrais personnages 3D, deux attitudes, photographiés une fois dans une planche.
+   Une seconde planche dit où est le maillot : seul le tissu prend la couleur d'un manteau, jamais la peau ni l'écharpe. */
 export function crowdAtlas(R, env, col, trim) {
   const CW = 160,
     CH = 192,
@@ -13,6 +14,13 @@ export function crowdAtlas(R, env, col, trim) {
       minFilter: THREE.LinearMipmapLinearFilter,
       samples: 4,
     }),
+    tissu = new THREE.WebGLRenderTarget(CW * 8, CH * 2, {
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      samples: 4,
+    }),
+    blanc = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+    noir = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }),
     sc = new THREE.Scene(),
     cam = new THREE.OrthographicCamera(-0.6, 0.6, 0.72, -0.72, 0.1, 10);
   sc.environment = env;
@@ -28,9 +36,11 @@ export function crowdAtlas(R, env, col, trim) {
     ax = R.autoClear,
     tm = R.toneMapping;
   R.autoClear = false;
-  R.setRenderTarget(rt);
   R.setClearColor(0, 0);
-  R.clear();
+  for (const cible of [tissu, rt]) {
+    R.setRenderTarget(cible);
+    R.clear();
+  }
   const W = [
       [col, 1],
       [col, 0],
@@ -93,11 +103,19 @@ export function crowdAtlas(R, env, col, trim) {
         f.bone('Neck', _v);
         f.sc.position.set(_v.x, _v.y + 0.0, _v.z + 0.03);
       }
-      rt.viewport.set(i * CW, u * CH, CW, CH);
-      rt.scissor.set(i * CW, u * CH, CW, CH);
-      rt.scissorTest = true;
-      R.setRenderTarget(rt);
-      R.render(sc, cam);
+      const photo = (cible) => {
+        cible.viewport.set(i * CW, u * CH, CW, CH);
+        cible.scissor.set(i * CW, u * CH, CW, CH);
+        cible.scissorTest = true;
+        R.setRenderTarget(cible);
+        R.render(sc, cam);
+      };
+      photo(rt);
+      const tous = f.sc ? [...f.meshes, f.sc] : f.meshes,
+        vrais = tous.map((m) => m.material);
+      tous.forEach((m) => (m.material = m === f.meshes[0] ? blanc : noir));
+      photo(tissu);
+      tous.forEach((m, j) => (m.material = vrais[j]));
     }
     sc.remove(f.root);
     if (f.sc) sc.remove(f.sc);
@@ -106,10 +124,14 @@ export function crowdAtlas(R, env, col, trim) {
     f.kitMat.dispose();
   }
   tx.forEach((t) => t.dispose());
-  rt.viewport.set(0, 0, CW * 8, CH * 2);
-  rt.scissorTest = false;
+  blanc.dispose();
+  noir.dispose();
+  for (const cible of [tissu, rt]) {
+    cible.viewport.set(0, 0, CW * 8, CH * 2);
+    cible.scissorTest = false;
+  }
   R.setRenderTarget(old);
   R.setClearColor(oc, oa);
   R.autoClear = ax;
-  return rt;
+  return { image: rt, tissu };
 }

@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 52`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 53`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -186,6 +186,11 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `stadium.degager(camera)` : quand la caméra passe au-dessus d'un toit, ce toit, son mur et ses poteaux s'effacent (`stadium.toits`). Avant, le toit cachait le joueur près de son but.
 - Contrôle : `toit.mjs` (rayon de la caméra au joueur, deux sens de jeu, portrait et paysage).
 - Fluidité à remesurer, machine occupée ce jour-là.
+
+## v53 : visages du public
+
+- `crowdAtlas` (`joueurs/gradins.js`) rend deux planches : l'image et le masque du tissu. Le shader du public (`stadium.js`) ne recolore que le tissu ; avant, tout ce qui était sous une hauteur donnée prenait la couleur du manteau, visage compris.
+- Contrôle : `public.mjs` (de près, de côté, de loin). Fluidité en portrait : 17,4 ms contre 17,0 en v52, machine partagée.
 
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
