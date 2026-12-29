@@ -192,12 +192,24 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `crowdAtlas` (`joueurs/gradins.js`) rend deux planches : l'image et le masque du tissu. Le shader du public (`stadium.js`) ne recolore que le tissu ; avant, tout ce qui était sous une hauteur donnée prenait la couleur du manteau, visage compris.
 - Contrôle : `public.mjs` (de près, de côté, de loin). Fluidité en portrait : 17,4 ms contre 17,0 en v52, machine partagée.
 
+## v54 : corpulence, barbes, couleur des cheveux scannés
+
+- Fiche d'un visage : nouveaux champs `poids`, `rondeur` (-1 à 1), `barbe` (clé de `BARBES`), `btk` et `barbeTeinte` (couleur). Absents d'un ancien visage : 0, 0, « auto ».
+- `joueurs/corpulence.js` : `gabarit` crée un corps « a_s@3 » à partir du corps de base, `epaissir` déplace les sommets et recalcule les normales, `arrondir` gonfle joues, mâchoire, menton et cou. Seul l'affichage change : les duels ne tiennent pas compte du poids.
+- `scan/barbe.js` : zones (moustache, menton, joues) sur la tête de référence, lecture de la barbe de la photo, rasage de l'image, ombre peinte. `joueurs/pilosite.js` : poils en relief, avec les mèches des cheveux ; ils suivent le sourire.
+- Les bots gardent leur barbe d'image (`barbe: 'photo'`).
+- `racinesLues` (`scan/visage.js`) : remonte le front jusqu'aux cheveux ; avant, un front haut donnait une couleur entre peau et cheveux, donc des cheveux roux. Lu au scan : un ancien visage doit être rescanné, ou sa couleur choisie à la main.
+- Piège : `sBar` était déjà le nom de la barre de progression du scan ; vérifier les noms en double dans `index.html`.
+- Contrôle : `pilosite.mjs` ; essai fait aussi sur deux vraies photos, hors du dépôt.
+- Mémoire (tas JavaScript, portrait) : 191 Mo en match contre 186 en v53, stable sur trois matchs et en changeant barbe et poids en boucle. Fluidité à remesurer, machine saturée ce jour-là.
+
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
+- Maillot : bord de manche dentelé sous le bras, vu de dos.
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.

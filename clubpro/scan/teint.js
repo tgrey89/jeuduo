@@ -102,7 +102,7 @@ function forceBarbe(A, Z, g, P) {
   return v.length ? borne(v[v.length >> 1] - BARBE.seuil, 0, BARBE.max) : 0;
 }
 
-/* d : pixels S×S, modifiés sur place. ton : teinte de la peau (0-255), poil : couleur des cheveux, zones(g) : pixels de la carte des zones. */
+/* Rend la teinte moyenne de la peau. d : pixels S×S, modifiés sur place. ton : teinte de la peau (0-255), poil : couleur des cheveux, zones(g) : pixels de la carte des zones. */
 export function unifier(M, d, S, ton255, poil, zones, femme) {
   const g = Math.floor(S / PAS),
     { P, vu } = patron(M, g),
@@ -138,7 +138,7 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
   rosirLevres(d, S, K, g, P, ton);
   flouter(K, g, 3, 1);
   appliquer(d, S, K, g);
-  reboucher(M, d, S, ton, base);
+  return reboucher(M, d, S, ton, base);
 }
 
 /* Lèvres : jamais plus bleues ou plus vertes que la peau, défaut courant sous une lumière colorée. */
@@ -162,6 +162,7 @@ function rosirLevres(d, S, K, g, P, ton) {
 function reboucher(M, d, S, ton, base) {
   const c = ton.map((v, k) => 255 * Math.pow(borne(v * Math.exp(base[k]), 0, 1), 1 / 2.2));
   for (const o of conflits(M, S)) for (let k = 0; k < 3; k++) d[o * 4 + k] = c[k];
+  return c;
 }
 
 function appliquer(d, S, K, g) {

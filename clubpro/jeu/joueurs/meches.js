@@ -8,10 +8,10 @@ import { COUPES, coiffer } from './coiffure.js';
 import { bord, lisi } from './calculs.js';
 import { CARTE } from './visage.js';
 
-/* Géométrie des mèches, attachée au squelette. */
+/* Géométrie des mèches, attachée au squelette. k : coupe, ou réglages de mèches. */
 function geoMeches(o, k, ech, part, si, sw) {
   const lg = LONGS[k],
-    q = lg ? longues(o, lg, ech, part) : meches(o, STYLES[k], ech, part),
+    q = lg ? longues(o, lg, ech, part) : meches(o, STYLES[k] || k, ech, part),
     m = q.h.length,
     a = new Uint8Array(m * 4),
     b = new Uint8Array(m * 4),
@@ -50,6 +50,7 @@ function geoMeches(o, k, ech, part, si, sw) {
   ])
     g.setAttribute(k, new THREE.BufferAttribute(x, z, !!o));
   g.setIndex(q.idx);
+  g.userData.src = q.src;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
   return g;
 }

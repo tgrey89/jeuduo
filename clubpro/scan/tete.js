@@ -4,6 +4,7 @@
    modeler(M, carte, F)    -> positions des sommets, avec le reste d'écart à la photo
    peindre(...)            -> peau dépliée ; tout est calculé sur l'appareil */
 import { fondre, implanter } from './implantation.js';
+import { choisir, lireBarbe, peindreBarbe } from './barbe.js';
 import { unifier } from './teint.js';
 import { gainPhoto } from './exposition.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -1306,7 +1307,7 @@ export function formeDe(q) {
   return modeler(M, C, { c: q.c, e: q.e, cam: [q.k] }, [{ p, lacet: 0 }]).pos;
 }
 /* Peau prête pour le jeu : réglage des couleurs, racines, yeux */
-export function habillerTete(f, gain, teinte, k, iris, fondu) {
+export function habillerTete(f, gain, teinte, k, iris, fondu, teinteBarbe) {
   const S = f.img.width,
     c = document.createElement('canvas');
   c.width = c.height = S;
@@ -1327,7 +1328,11 @@ export function habillerTete(f, gain, teinte, k, iris, fondu) {
   for (let i = 0; i < g * g; i++) lu[i] = q[i * 4] / 255;
   const { cases: D, sommets } = implanter(PRETE.M, lu, g, f.sexe);
   const ton = f.ton.map((v, i) => v * gain[i]);
-  unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f');
+  const lue = lireBarbe(PRETE.M, d, S),
+    barbe = f.sexe === 'f' ? null : choisir(f.barbe, lue),
+    poilBarbe = teinteBarbe || (Math.max(lue.moustache, lue.menton) > 0.2 ? lue.teinte : teinte),
+    fondPeau = unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f' || !!barbe);
+  if (barbe) peindreBarbe(PRETE.M, d, S, barbe, fondPeau, poilBarbe);
   const plein = fondu ? fondre(PRETE.M, g, fondu) : null;
   if (plein) for (let i = 0; i < g * g; i++) D[i] *= fondu.reste + (1 - fondu.reste) * Math.pow(plein.cases[i], 0.75);
   if (k) racines(d, S, D, g, teinte, k);
@@ -1336,6 +1341,6 @@ export function habillerTete(f, gain, teinte, k, iris, fondu) {
   x.putImageData(new ImageData(dessinerOeil(n, iris, f.ri || 0.6), n, n), 0, S - n);
   const t = new Uint8Array(g * g);
   for (let y = 0; y < g; y++) for (let i = 0; i < g; i++) t[(g - 1 - y) * g + i] = D[y * g + i] * 255;
-  return { c, D, g, t, sommets, plein: plein && plein.sommets };
+  return { c, D, g, t, sommets, plein: plein && plein.sommets, barbe, poilBarbe, lue };
 }
 export { surPoints };

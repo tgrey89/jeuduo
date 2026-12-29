@@ -2,6 +2,7 @@
 import { depuisPhotos, depuisVideo, enDirect, trieur } from './saisie.js';
 import { peau, cheveux, teinte } from './visage.js';
 import { construire } from './tete.js';
+import { BARBES } from './barbe.js';
 import { lire, ecrire, MAX } from './stock.js';
 import { COUPES_NOMS } from '../jeu/cheveux.js';
 import { carteVisage, chargeTete, preparer, jeter } from '../jeu/players.js';
@@ -17,6 +18,9 @@ const SEXES = { m: 'Homme', f: 'Femme' },
     gris: [140, 138, 136],
     blanc: [215, 212, 206],
   };
+const BARBES_NOMS = Object.fromEntries(Object.entries(BARBES).map(([k, b]) => [k, b.nom]));
+/* réglages gardés quand on refait le scan d'un même visage, avec leur valeur de départ */
+const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0 };
 const ERR = {
   visage: 'Aucun visage net trouvé. Recommencez de face, avec plus de lumière.',
   face: "Il manque une image de face. Regardez l'objectif au début.",
@@ -89,7 +93,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     vEssai = null,
     edite = null,
     occ = false,
-    dernier = null;
+    dernier = null,
+    enPied = false;
   const ecrit = async () => {
     const ok = await ecrire(L);
     if (!ok) $('pMsg').textContent = 'Enregistrement impossible : stockage plein. Supprimez un visage.';
@@ -138,20 +143,32 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     boutons('sCoif', COUPES_NOMS[f.sexe || 'm'], f.cheveux);
     boutons('sSexe', SEXES, f.sexe || 'm');
     boutons('sSexe0', SEXES, sexe);
-    $('sTei').replaceChildren(
+    $('sPoids').value = f.poids || 0;
+    $('sRond').value = f.rondeur || 0;
+    $('sPil').hidden = f.sexe === 'f';
+    boutons('sPoil', BARBES_NOMS, f.barbe || 'auto');
+    palette('sTei', f.tk, f.lu);
+    palette('sPoilT', f.btk, vEssai && vEssai.H && vEssai.H.poilBarbe);
+  }
+  function palette(id, choix, photo) {
+    $(id).replaceChildren(
       ...Object.entries(TEINTES).map(([k, c]) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.v = k;
         b.setAttribute('aria-label', k === 'auto' ? 'Couleur de la photo' : k);
-        b.setAttribute('aria-pressed', String((f.tk || 'auto') === k));
-        const q = k === 'auto' ? f.lu : c;
-        if (q) b.style.background = `rgb(${q})`;
+        b.setAttribute('aria-pressed', String((choix || 'auto') === k));
+        const q = k === 'auto' ? photo : c;
+        if (q) b.style.background = `rgb(${[...q].map(Math.round)})`;
         if (k === 'auto') b.textContent = 'Auto';
         return b;
       }),
     );
   }
+  const reglages = (f) => ({
+    ...Object.fromEntries(Object.entries(LIBRES).map(([k, v]) => [k, f[k] ?? v])),
+    barbeTeinte: f.barbeTeinte || null,
+  });
   function refait() {
     const v = vEssai;
     vEssai = preparer(essai);
@@ -161,8 +178,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   function change(o) {
     Object.assign(essai, o);
     essai.teinte = essai.tk && essai.tk !== 'auto' ? TEINTES[essai.tk] : essai.lu;
-    montre();
+    essai.barbeTeinte = essai.btk && essai.btk !== 'auto' ? TEINTES[essai.btk] : null;
+    enPied = 'poids' in o;
     refait();
+    montre();
   }
   async function construit(tri) {
     const V = tri.vues();
@@ -180,8 +199,9 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       lu = brut && brut.map((x, k) => Math.min(255, x * Math.pow(o.gain[k], 1 / 2.2)));
     const garde =
       essai && dernier
-        ? { cheveux: essai.cheveux, tk: essai.tk, yeux: essai.yeux, clair: essai.clair }
+        ? { cheveux: essai.cheveux, tk: essai.tk, yeux: essai.yeux, clair: essai.clair, ...reglages(essai) }
         : {
+            ...LIBRES,
             cheveux: sexe === 'f' ? 'q' : lu ? (frange(f, pe, lu) ? 'a' : 'c') : '',
             tk: 'auto',
             yeux: o.ir ? 'p' : 'a',
@@ -201,8 +221,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     essai.teinte = essai.tk !== 'auto' ? TEINTES[essai.tk] : lu;
     edite = null;
     vue(true);
-    montre();
     refait();
+    montre();
     msg(
       V.length > 2
         ? 'Scan complet : face et deux côtés.'
@@ -314,7 +334,18 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     if (v) change({ yeux: v });
   };
   $('sClair').onchange = (e) => change({ clair: +e.target.value });
+  $('sPoil').onclick = (e) => {
+    const v = e.target.dataset.v;
+    if (v) change({ barbe: v });
+  };
+  $('sPoilT').onclick = (e) => {
+    const v = e.target.dataset.v;
+    if (v) change({ btk: v });
+  };
+  $('sPoids').onchange = (e) => change({ poids: +e.target.value });
+  $('sRond').onchange = (e) => change({ rondeur: +e.target.value });
   function fin() {
+    enPied = false;
     jeter(vEssai);
     vEssai = essai = edite = null;
     dernier = null;
@@ -446,9 +477,9 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     edite = f.id;
     essai = { ...f, img: prets[id].img, yeuxImg: f.m === 2 ? !!f.ir : prets[id].yi, dens: prets[id].dens };
     vue(true);
+    refait();
     montre();
     ouvre();
-    refait();
   };
   $('sChar').onclick = (e) => {
     const b = e.target.closest('button');
@@ -540,6 +571,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     liste,
     cartes,
     essai: () => essai,
+    /* vrai pendant le réglage de la corpulence : la caméra recule pour montrer tout le buste */
+    enPied: () => enPied,
     occupe: () => direct,
     actif() {
       if (vEssai) return vEssai;

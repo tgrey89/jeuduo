@@ -52,6 +52,7 @@ import {
 import { carrure } from './silhouette.js';
 import { geo } from './corps.js';
 import { geoScan } from './tete.js';
+import { gabarit } from './corpulence.js';
 import { kitTexture } from './tenue.js';
 import { dress, far, hairMaterial, skinMaterial } from './matieres.js';
 import { couches } from './meches.js';
@@ -91,8 +92,10 @@ export class Figure {
   constructor(o) {
     const V = o.visage;
     this.char = o.char = V ? V.h : o.char;
-    const bk = o.char + '_' + ((o.mv && o.mv.build) || 's'),
-      c = (carrure(bk), D.h.chars[bk]),
+    const base = o.char + '_' + ((o.mv && o.mv.build) || 's');
+    carrure(base);
+    const bk = gabarit(base, V && V.f.poids, geo),
+      c = D.h.chars[bk],
       N = D.h.bones.length;
     this.bones = D.h.bones.map((n) => {
       const b = new THREE.Bone();
@@ -151,6 +154,7 @@ export class Figure {
             [geoScan(V, bk)[3], V.cils],
           ]
         : []),
+      ...(V && V.barbe ? [[geoScan(V, bk)[4], V.barbe[0]]] : []),
     ].map(([g, m]) => {
       const s = new THREE.SkinnedMesh(g, m);
       s.bind(sk, new THREE.Matrix4());
@@ -162,6 +166,7 @@ export class Figure {
     });
     this.hi = this.meshes[0].geometry;
     this.poil = V ? V.poil : hairMaterial(o.char, o.hair);
+    this.poilBarbe = V && V.barbe && V.barbe[1];
     this.hair = this.meshes[2].geometry;
     this.peauG = this.meshes[1].geometry;
     this.meshes[2].castShadow = false;
@@ -170,6 +175,11 @@ export class Figure {
       this.vc = this.meshes[4];
       this.vc.castShadow = false;
       this.vtG = this.vt.geometry;
+      this.vb = this.meshes[5];
+      if (this.vb) {
+        this.vb.castShadow = false;
+        this.vbG = this.vb.geometry;
+      }
       this.cligne = 1 + Math.random() * 2;
       this.rire = 0;
     }
@@ -286,6 +296,10 @@ export class Figure {
       this.vt.geometry = on ? this.vtG : this.vtG.userData.low;
       this.vc.visible = on;
     }
+    if (this.vb) {
+      this.vb.geometry = on ? this.vbG : this.vbG.userData.low;
+      this.vb.visible = on || !!this.vb.geometry.index.count;
+    }
     if (!this.nm) {
       this.nm = this.meshes.map((m) => m.material);
       this.fm = this.nm.map((m, i) =>
@@ -293,13 +307,15 @@ export class Figure {
           ? this.poil[1]
           : i === 4
             ? m
-            : i
-              ? far(m, 'skin')
-              : (this.kitFar = dress(
-                  new THREE.MeshLambertMaterial({ map: m.map, side: THREE.DoubleSide }),
-                  'kit',
-                  true,
-                )),
+            : i === 5
+              ? this.poilBarbe
+              : i
+                ? far(m, 'skin')
+                : (this.kitFar = dress(
+                    new THREE.MeshLambertMaterial({ map: m.map, side: THREE.DoubleSide }),
+                    'kit',
+                    true,
+                  )),
       );
     }
     this.meshes.forEach((m, i) => (m.material = on ? this.nm[i] : this.fm[i]));
@@ -442,6 +458,7 @@ export class Figure {
           m.morphTargetInfluences[0] = q;
           m.morphTargetInfluences[1] = this.rire;
         }
+      if (this.vb) this.vb.morphTargetInfluences[0] = this.rire;
     }
     this.root.position.set(s.x, 0, s.z);
     const spd = Math.hypot(s.vx, s.vz);

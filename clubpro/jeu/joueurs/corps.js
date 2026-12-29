@@ -9,6 +9,7 @@ import { chausser, cuisses } from './jambes.js';
 import { mains, miroir } from './mains.js';
 import { reperer } from './coiffure.js';
 import { CARTE, tete } from './visage.js';
+import { epaissir } from './corpulence.js';
 
 /* Positions stockées en 1/8000 m, normales en 1/127 : trois gabarits pour quatre visages sans alourdir le téléchargement. */
 const dec = (a, s) => {
@@ -21,6 +22,8 @@ const dec = (a, s) => {
 function geo(k, part) {
   const key = k + part;
   if (D.geo[key]) return D.geo[key];
+  const { base } = D.h.chars[k];
+  if (base) return (D.geo[key] = epaissir(k, geo(base, part)));
   const g = new THREE.BufferGeometry(),
     c = D.h.chars[k];
   let P, s;

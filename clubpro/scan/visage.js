@@ -338,8 +338,36 @@ export function peau(v) {
     c = JOUE.map((i) => teinte(v.img, v.p[i * 3], v.p[i * 3 + 1], r));
   return [0, 1, 2].map((k) => med(c.map((a) => a[k])));
 }
+/* Remonte le milieu du front jusqu'à quitter la peau, puis lit les cheveux avant d'atteindre le décor.
+   Un front haut ou une lisière claire faisait lire un mélange de peau et de cheveux. */
+const MONTEE = { debut: 0.02, fin: 0.42, pas: 0.025, lisiere: 0.3, contraste: 0.42, saut: 34 };
+function racinesLues(v, pe) {
+  const ecart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+    r = Math.max(2, Math.round(v.taille * 0.014)),
+    lus = [];
+  for (const i of [109, 10, 338]) {
+    const suite = [];
+    let avant = null;
+    for (let e = MONTEE.debut; e < MONTEE.fin; e += MONTEE.pas) {
+      const x = v.p[i * 3] + (v.p[i * 3] - v.p[152 * 3]) * e,
+        y = v.p[i * 3 + 1] + (v.p[i * 3 + 1] - v.p[152 * 3 + 1]) * e;
+      if (y < 3 || x < 3 || x > v.w - 3) break;
+      const c = teinte(v.img, x, y, r),
+        stable =
+          avant && ecart(c, avant) < MONTEE.saut && Math.abs(Math.log((c[1] + 4) / (pe[1] + 4))) > MONTEE.contraste;
+      if (stable) suite.push(c);
+      else if (suite.length) break;
+      if (!suite.length && e > MONTEE.lisiere) break;
+      avant = c;
+    }
+    if (suite.length > 1) lus.push(...suite.slice(0, 4));
+  }
+  return lus.length < 4 ? null : [0, 1, 2].map((k) => med(lus.map((c) => c[k])));
+}
 /* Cheveux : juste au-dessus du front ; renvoie null si la teinte est celle de la peau (crâne rasé, bonnet couleur peau...). */
 export function cheveux(v, pe) {
+  const lus = racinesLues(v, pe);
+  if (lus) return lus;
   const c = [];
   for (const [i, e] of [
     [10, 0.2],

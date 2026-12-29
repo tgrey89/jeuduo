@@ -24,6 +24,8 @@ import { coiffer, poil, reperer } from './coiffure.js';
 import { CARTE, balance, imgData, lum3, peauScan, tete, teteRef } from './visage.js';
 import { dress, farMat, racine } from './matieres.js';
 import { geoMeches } from './meches.js';
+import { geoBarbe } from './pilosite.js';
+import { arrondir, rondeurDe } from './corpulence.js';
 
 /* ----- Tête réaliste (scan 2) : elle remplace la tête et le cou du gabarit ----- */
 const COUPE2 = {
@@ -40,10 +42,15 @@ export const chargeTete = () =>
 
 /* Une chevelure réelle est peu saturée, et sa partie claire ne dépasse pas une certaine clarté. */
 const POIL = { gris: 0.14, max: 0.24 };
-function couleurPoil(c) {
+/* couleur lue sur une photo : l'éclairage d'intérieur la rougit, on la rend plus grise et plus claire */
+const LUE = { gris: 0.2, clair: 3 };
+const LUE_BARBE = 2.3;
+const SOUS_PEAU = 0.6; // une barbe lue sur la photo reste plus foncée que la peau
+const CHOISIE = 1.35;
+function couleurPoil(c, gris = POIL.gris) {
   const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
     k = l > POIL.max ? POIL.max / l : 1;
-  return new THREE.Color().setRGB(...c.map((x) => (x + (l - x) * POIL.gris) * k));
+  return new THREE.Color().setRGB(...c.map((x) => (x + (l - x) * gris) * k));
 }
 
 function tete2(f) {
@@ -62,11 +69,15 @@ function tete2(f) {
       k ? { i: 0.5, t: 0.22, m: 0.6, u: 0.85 }[k] || 1 : 0.34,
       ir,
       FONDUS[k],
+      f.barbeTeinte && f.barbeTeinte.map((x) => Math.max(14, x)),
     );
   const map = new THREE.CanvasTexture(H.c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const col = couleurPoil(tr.map((x) => Math.pow(x / 255, 2.2) * (auto ? 1.9 : 1.35))),
+  const col = couleurPoil(
+      tr.map((x) => Math.pow(x / 255, 2.2) * (auto ? LUE.clair : CHOISIE)),
+      auto ? LUE.gris : POIL.gris,
+    ),
     dt = new THREE.DataTexture(H.t, H.g, H.g, THREE.RedFormat);
   dt.magFilter = dt.minFilter = THREE.LinearFilter;
   dt.needsUpdate = true;
@@ -81,8 +92,21 @@ function tete2(f) {
   const mt = Object.assign(new THREE.MeshStandardMaterial({ map, roughness: 0.52, metalness: 0 }), {
     userData: { tete: true },
   });
+  const enPoil = (c, x) => {
+      const l = c.map((v) => Math.pow(v / 255, 2.2) * x),
+        clarte = (q) => q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11,
+        peau = clarte(t2.map((v) => Math.pow((v * cl) / 255, 2.2)));
+      return couleurPoil(f.barbeTeinte ? l : l.map((v) => v * Math.min(1, (SOUS_PEAU * peau) / clarte(l))));
+    },
+    b = H.barbe;
   return {
     f,
+    barbe:
+      b && b.long
+        ? [false, true].map((loin) =>
+            matiereMeches(THREE, enPoil(H.poilBarbe, f.barbeTeinte ? CHOISIE : LUE_BARBE), loin, true, false),
+          )
+        : null,
     h: fem ? 'f' : 'a',
     k,
     lg,
@@ -141,6 +165,7 @@ export async function chargeVisages() {
         forme: { c: f.c, e: f.e },
         cote: 512,
         tk: 'p',
+        barbe: 'photo',
         img: await im(u + 'v' + i + '.jpg'),
         dens: await im(f.dens),
       })),
@@ -166,7 +191,7 @@ function geoTete(v, bk) {
     r = teteRef(bk),
     J = D.h.chars[bk].joints,
     T = caler(surPoints(M.pos, C2), r.L),
-    P0 = (v.P0 = v.P0 || formeDe(v.f.forme)),
+    P0 = (v.P0 = v.P0 || arrondir(formeDe(v.f.forme), M.pos, rondeurDe(v.f))),
     n = M.n,
     pos = new Float32Array(n * 3),
     R = T.R;
@@ -440,7 +465,13 @@ function geoTete(v, bk) {
   o.boundingSphere = s.boundingSphere;
   o.userData.idx0 = sans(s.userData.idx0).array;
   leger(o);
-  return (v.g[bk] = [o, hc, h, ci]);
+  const G = [o, hc, h, ci];
+  if (v.barbe) {
+    const q = surPoints(pos, C2),
+      ech = (q[10 * 3 + 1] - q[152 * 3 + 1]) / 18.5;
+    G.push(geoBarbe(v.H.barbe, { M, pos, nor: N, si, sw, ech, part: v.bot ? 0.6 : 1, sourire: ms[1].array }));
+  }
+  return (v.g[bk] = G);
 }
 
 const n0 = (q, n) => new THREE.BufferAttribute(n > 65535 ? new Uint32Array(q) : new Uint16Array(q), 1),
@@ -487,6 +518,7 @@ export function jeter(v) {
   v.peau.map.dispose();
   v.peau.dispose();
   v.poil.forEach((m) => m.dispose());
+  if (v.barbe) v.barbe.forEach((m) => m.dispose());
   for (const k in v.g)
     for (const g of v.g[k]) {
       if (g.userData.low) g.userData.low.dispose();

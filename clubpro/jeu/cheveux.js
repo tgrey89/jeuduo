@@ -280,6 +280,7 @@ export function meches(o, S, ech, part = 1) {
       ((S.bord || 0.22) + (1 - (S.bord || 0.22)) * ss(0.25, 0.98, d)) *
       (0.72 + 0.42 * R()) *
       (0.14 + 0.86 * plein) *
+      (S.longueur ? S.longueur(p) : 1) *
       ech;
     /* largeur : en travers de la mèche, face à l'extérieur */
     let s = [e[1] * m[2] - e[2] * m[1], e[2] * m[0] - e[0] * m[2], e[0] * m[1] - e[1] * m[0]];
