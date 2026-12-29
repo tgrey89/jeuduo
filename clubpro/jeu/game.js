@@ -6,6 +6,7 @@ import { makePost, nightEnv } from './post.js';
 import { son } from './son.js';
 import { echec, preparation, termine } from './chargement.js';
 import { NOM, VERSION } from './version.js';
+import { creerReperes } from './reperes.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -18,6 +19,8 @@ const DEF = {
   sys: '2-3-2',
   sty: '',
   rendu: '2',
+  mini: 'd',
+  repere: true,
   mix: 'm',
   prof: 'finisseur',
   profs: {},
@@ -284,6 +287,7 @@ const CLUB0 = {
 };
 if (!C.club || !C.club.kit) C.club = JSON.parse(JSON.stringify(CLUB0));
 C.cups = C.cups || 0;
+let kitAdverse = null; // tenue portée par l'adversaire, changée si elle ressemble à la nôtre
 let KIT = [],
   GK = [],
   foe = K.CUP.CLUBS.rivage;
@@ -306,6 +310,7 @@ function setKits() {
     ].sort((x, y) => gap(y[0], a) - gap(x[0], a))[0];
     f = { shirt: o[0], pat: 'uni', mot: o[1], shorts: o[0], socks: o[0] };
   }
+  kitAdverse = f;
   KIT = [fullKit(m, cname(), '#f2f4f6'), fullKit(f, foe.name, '#22262e')];
   const b = main(f),
     c = ['#2fae5b', '#f07b1a', '#e7d21c', '#8a4fc9', '#38bdc9'].sort(
@@ -1359,6 +1364,7 @@ function nextCam() {
   banner('Caméra ' + { tele: 'télé', pro: 'joueur', large: 'tactique' }[camMode()], '', 0.8);
   snap = true;
 }
+let dos = 0;
 let zk = 0.5,
   vit = 0;
 function camera(b, h, dt, t) {
@@ -1443,10 +1449,12 @@ function camera(b, h, dt, t) {
   } else if (camMode() === 'large') {
     const A = w.dir,
       q = cl(b.z * -A, -34, 30);
-    const m = po ? 6.2 : 13,
+    /* recul : le joueur reste au-dessus des boutons, même loin derrière le ballon (gardien) */
+    const m = po ? 6.2 : h.line === 'G' ? 5 : 13,
+      recul = po ? 5 : 6.5,
       cx = cl(b.x * 0.6, h.x - m, h.x + m),
       hz = h.z * -A,
-      q2 = cl(q, hz - 16, hz + (po ? 9 : 7));
+      q2 = cl(q, hz - recul, hz + (po ? 9 : 7));
     tp.set(cx * 0.85, 23, (q2 + 24) * -A);
     tt.set(cx, 0, (q2 - 3) * -A);
     tf = po ? 48 : 36;
@@ -1475,8 +1483,9 @@ function camera(b, h, dt, t) {
     pd[1] = damp(pd[1], z, 2.4, dt);
     const q = Math.hypot(...pd);
     zk = damp(zk, cl(1 - (d - 1.5) / 13, 0, 1), snap ? 1e3 : 1.3, dt);
-    const D = po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk,
-      Hc = po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk; // plus près quand vous avez le ballon, plus large quand il est loin
+    dos = damp(dos, cl((-dz * A - 1) / 9, 0, 1), snap ? 1e3 : 1.6, dt); // ballon dans le dos : on recule et on monte
+    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos,
+      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos; // plus près quand vous avez le ballon, plus large quand il est loin
     tp.set(h.x - (pd[0] / q) * D, Hc, h.z - (pd[1] / q) * D);
     const av = po ? 2.3 + 1.6 * (1 - zk) : innerHeight < 420 ? 4 : 5.2;
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
@@ -1648,7 +1657,7 @@ function startReplay() {
   });
   $('rep').hidden = false;
   $('pad').hidden = true;
-  $('rad').hidden = true;
+  $('rad').hidden = $('bal').hidden = true;
   $('tag').hidden = gv.hidden = true;
 }
 function endReplay() {
@@ -1670,6 +1679,8 @@ function endReplay() {
 let note = '',
   cardT = 0;
 let bt = 0;
+/* seuls ces titres s'affichent en grand ; les autres arrivent en plein jeu et ne doivent pas le cacher */
+const GRANDS = /^(BUT|Mi-temps|Fin|Penalty|Tirs au but)/;
 function banner(a, b, t) {
   if (note && /Coup franc|Penalty/.test(a)) {
     b = note;
@@ -1677,6 +1688,7 @@ function banner(a, b, t) {
   }
   note = '';
   $('ban').children[0].textContent = a;
+  $('ban').classList.toggle('grand', GRANDS.test(a));
   $('ban').children[1].textContent = b || '';
   $('ban').classList.add('on');
   bt = t || 1.4;
@@ -1720,14 +1732,16 @@ function events() {
       }
       if (e.kind === 'shot') ex = Math.max(ex, 0.55);
     } else if (e.type === 'but') {
-      const p = w.shotBy;
+      const tireur = w.lastKicker,
+        p = w.shotBy || (tireur && tireur.team === e.team ? tireur : null),
+        contre = !p && tireur && tireur.line !== 'G';
       if (e.team === 0 && !w.train) {
         if (e.assist && p) entG[p.slot] = (entG[p.slot] || 0) + 0.12;
         else if (p === w.human && w.shotAssist) entG[w.shotAssist.slot] = (entG[w.shotAssist.slot] || 0) + 0.08;
       }
       banner(
         'BUT !',
-        (p ? p.label + ' ' : '') +
+        (p ? p.label + ' ' : contre ? 'Contre son camp ' : '') +
           Math.max(1, Math.floor((w.clock / w.halfLen) * 45)) +
           "'" +
           (e.assist ? ' (votre passe)' : ''),
@@ -1924,47 +1938,9 @@ function events() {
 }
 let radN = 0;
 const rad = $('rad'),
-  rc = rad.getContext('2d');
-function radar() {
-  const L = innerWidth > innerHeight,
-    W = L ? 256 : 168,
-    H = L ? 168 : 256;
-  if (rad.width !== W) {
-    rad.width = W;
-    rad.height = H;
-  }
-  rc.clearRect(0, 0, W, H);
-  rc.fillStyle = 'rgba(16,40,20,.55)';
-  rc.fillRect(0, 0, W, H);
-  rc.strokeStyle = 'rgba(255,255,255,.45)';
-  rc.lineWidth = 2;
-  rc.strokeRect(1, 1, W - 2, H - 2);
-  rc.beginPath();
-  if (L) {
-    rc.moveTo(W / 2, 0);
-    rc.lineTo(W / 2, H);
-  } else {
-    rc.moveTo(0, H / 2);
-    rc.lineTo(W, H / 2);
-  }
-  rc.stroke();
-  const M = (x, z) => (L ? [((35 - z) / 70) * W, ((x + 22.5) / 45) * H] : [((x + 22.5) / 45) * W, ((z + 35) / 70) * H]);
-  const T = L && camMode() === 'tele';
-  for (const p of w.players) {
-    const [a, b] = M(p.x, p.z);
-    rc.fillStyle = p.isHuman ? '#f2b705' : p.team ? '#eef1f6' : '#e23344';
-    rc.beginPath();
-    rc.arc(a, b, p.isHuman ? 9 : 6.5, 0, 7);
-    rc.fill();
-  }
-  const [a, b] = M(w.ball.x, w.ball.z);
-  rc.fillStyle = '#fff';
-  rc.strokeStyle = '#000';
-  rc.beginPath();
-  rc.arc(a, b, 4.5, 0, 7);
-  rc.fill();
-  rc.stroke();
-}
+  REP = creerReperes({ carte: rad, point: $('bal') });
+/* couleur visible d'un maillot : celle du motif s'il est presque noir */
+const couleurCarte = (k) => (lum(main(k)) < 0.12 ? k.mot : main(k));
 const v3 = new THREE.Vector3(),
   tag = $('tag'),
   tagB = tag.querySelector('i b');
@@ -2026,11 +2002,20 @@ function hud(dt) {
     }
   }
   if (bt > 0 && (bt -= dt) <= 0) $('ban').classList.remove('on');
-  if (state !== 'play') return;
-  if (++radN % 3 === 0) radar();
+  if (state !== 'play') {
+    $('bal').hidden = true;
+    return;
+  }
+  if (++radN % 3 === 0) REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], C.mini);
   const cel = w.mode === 'goal';
   if (cel) gv.hidden = true;
   $('pad').hidden = tag.hidden = cel;
+  if (C.repere && !cel) REP.ballon(w, cam, SIM.ballonPour(w, 0), camMode() === 'pro');
+  else $('bal').hidden = true;
+  {
+    const r = w.restart;
+    $('pad').classList.toggle('clair', !!r && r.taker === w.human && (r.type === 'penalty' || !!r.wall));
+  }
   const h = w.human,
     d = defending(),
     mate = w.owner && w.owner !== h && w.owner.team === 0,
@@ -2508,7 +2493,7 @@ function toMenu() {
   figs = [];
   buildMenuFig();
   sheet('menu');
-  for (const i of ['sb', 'tools', 'pad', 'rad', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;
+  for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;
   ring.visible = tring.visible = arrow.visible = disc.visible = bring.visible = false;
   snap = true;
   fillMenu();
@@ -2597,7 +2582,7 @@ function finish() {
     gk = isGK();
   setTimeout(() => {
     if (state !== 'end') return;
-    for (const i of ['pad', 'rad', 'tag', 'tools', 'mom', 'dfi']) $(i).hidden = true;
+    for (const i of ['pad', 'rad', 'bal', 'tag', 'tools', 'mom', 'dfi']) $(i).hidden = true;
     const e = $('end');
     e.hidden = false;
     const [a, b] = w.score;
@@ -2674,6 +2659,7 @@ $('iProf').onchange = (e) => {
 function fillMenu() {
   C.offs = C.off ? '1' : '0';
   C.mans = C.man ? '1' : '0';
+  C.reps = C.repere ? '1' : '0';
   $('iName').value = C.name;
   $('iNum').value = C.num;
   $('iProf').value = C.prof;
@@ -2708,6 +2694,8 @@ function fillMenu() {
     ['sAim', 'mans'],
     ['sRendu', 'rendu'],
     ['sMix', 'mix'],
+    ['sMini', 'mini'],
+    ['sRep', 'reps'],
   ])
     $(id)
       .querySelectorAll('button')
@@ -2734,6 +2722,20 @@ $('sMix').onclick = (e) => {
   const v = e.target.dataset.v;
   if (v) {
     C.mix = v;
+    save();
+    fillMenu();
+  }
+};
+$('sMini').onclick = (e) => {
+  if (e.target.dataset.v) {
+    C.mini = e.target.dataset.v;
+    save();
+    fillMenu();
+  }
+};
+$('sRep').onclick = (e) => {
+  if (e.target.dataset.v) {
+    C.repere = e.target.dataset.v === '1';
     save();
     fillMenu();
   }
@@ -2859,7 +2861,8 @@ $('cName').oninput = (e) => {
   save();
 };
 $('cName').onchange = () => {
-  fillClub();
+  /* ne pas refaire les boutons ici : celui qu'on touche pour quitter le champ disparaîtrait avant de répondre */
+  $('cName').value = C.club.name;
   if (ready) buildMenuFig();
 };
 $('cPat').onclick = (e) => {
@@ -3015,8 +3018,16 @@ $('eSide').onclick = () => {
   C.btn[ori()] = o;
   layout();
 };
-$('bCam').onclick = nextCam;
-$('bPause').onclick = pause;
+/* pendant qu'un pouce tient le joystick, le navigateur n'envoie pas de « click » pour le deuxième doigt */
+function auDoigt(e, action) {
+  e.addEventListener('pointerdown', (q) => {
+    q.preventDefault();
+    action();
+  });
+  e.onclick = (q) => q.detail === 0 && action(); // clavier
+}
+auDoigt($('bCam'), nextCam);
+auDoigt($('bPause'), pause);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     pause();

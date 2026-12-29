@@ -203,9 +203,20 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôle : `pilosite.mjs` ; essai fait aussi sur deux vraies photos, hors du dépôt.
 - Mémoire (tas JavaScript, portrait) : 191 Mo en match contre 186 en v53, stable sur trois matchs et en changeant barbe et poids en boucle. Fluidité à remesurer, machine saturée ce jour-là.
 
+## v55 : repères à l'écran et bugs du joueur testeur
+
+- `jeu/reperes.js` : mini-carte et point du ballon. Mini-carte sous le score, réglage `mini` (`d` discrète, `n` grande, `0` masquée), couleurs des maillots portés (`couleurCarte`), presque effacée quand votre joueur ou le ballon passe dessous.
+- Point du ballon, réglage `repere` : rond vert si `SIM.ballonPour(w, 0)`, losange rouge sinon (forme différente pour les daltoniens). En caméra joueur il flotte sur le ballon ; dans toutes les caméras il se colle au bord, avec une pointe, quand le ballon sort de l'image. Caché quand vous avez le ballon.
+- Piège : le navigateur n'envoie pas de `click` pour un deuxième doigt pendant que le premier tient le joystick. Pause et Caméra passent par `auDoigt` (`pointerdown`).
+- Piège : refaire des boutons dans un `onchange` de champ fait perdre l'appui qui a quitté le champ (Mon club).
+- Caméra tactique : `recul` garde le joueur au-dessus des boutons, gardien compris. Caméra joueur : `dos` recule et monte quand le ballon est derrière.
+- Titres : seuls ceux de `GRANDS` s'affichent en grand. Boutons plus transparents pour un penalty ou un coup franc avec mur, en paysage. But sans tireur connu : dernier joueur à l'avoir touché, ou « Contre son camp ».
+- Contrôle : `reperes.mjs`.
+
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
+- Prise en main : pas d'aide au premier match, commandes cachées en bas de Réglages (à faire après la version des bots).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
