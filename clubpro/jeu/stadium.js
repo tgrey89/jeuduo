@@ -459,8 +459,11 @@ export function buildStadium(scene, ads) {
     O3 = new THREE.Object3D(),
     steel = new THREE.MeshLambertMaterial({ color: 0x464e5a }),
     seats = [];
+  S.toits = [];
   const stand = (L, x, z, ry) => {
-    const G = new THREE.Group();
+    const G = new THREE.Group(),
+      toit = new THREE.Group();
+    G.add(toit);
     G.position.set(x, 0, z);
     G.rotation.y = ry;
     scene.add(G);
@@ -486,27 +489,28 @@ export function buildStadium(scene, ads) {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(L + 2, 0.35, ROW * D + 3), dark);
     roof.position.set(0, h + 5.2, -(ROW * D) / 2 - 0.4);
     roof.rotation.x = 0.07;
-    G.add(roof);
+    toit.add(roof);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(L + 2, h + 6), dark);
     wall.position.set(0, (h + 6) / 2, -ROW * D - 2);
-    G.add(wall);
+    toit.add(wall);
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(L, 0.25, 0.3),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.3, 6) }),
     );
     strip.position.set(0, h + 4.7, 1);
-    G.add(strip);
+    toit.add(strip);
     for (let i = 0; i <= L / 6.5; i++) {
       const b = new THREE.Mesh(BX, steel);
       b.scale.set(0.22, 0.5, ROW * D + 3);
       b.position.set(-L / 2 + i * 6.5, h + 4.75, -(ROW * D) / 2 - 0.4);
       b.rotation.x = 0.07;
-      G.add(b);
+      toit.add(b);
       const q = new THREE.Mesh(BX, steel);
       q.scale.set(0.28, h + 5, 0.28);
       q.position.set(-L / 2 + i * 6.5, (h + 5) / 2, -ROW * D - 1.6);
-      G.add(q);
+      toit.add(q);
     }
+    S.toits.push({ toit, tribune: G, hauteur: h + 4.5 });
     const rail = new THREE.Mesh(
       BX,
       new THREE.MeshStandardMaterial({ color: 0xb9c2cf, roughness: 0.4, metalness: 0.7 }),
@@ -740,6 +744,15 @@ export function buildStadium(scene, ads) {
     q.k = 1;
     q.x = z < 0 ? x : -x;
     q.y = y - P.GH / 2;
+  };
+  /* Caméra passée au-dessus d'un toit (vue tactique près du but) : ce toit, son mur et ses poteaux s'effacent. */
+  const AVANCEE_TOIT = 1.2; // mètres, du pied de la tribune au bord du toit
+  const vueLocale = new THREE.Vector3();
+  S.degager = (camera) => {
+    for (const { toit, tribune, hauteur } of S.toits) {
+      tribune.worldToLocal(vueLocale.copy(camera.position));
+      toit.visible = !(vueLocale.y > hauteur && vueLocale.z < AVANCEE_TOIT);
+    }
   };
   S.update = (dt, ex) => {
     S.u.t.value += dt;

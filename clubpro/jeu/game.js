@@ -3277,6 +3277,7 @@ export function tick(dt, adapt) {
       contre[0].intensity = contre[1].intensity = 1.15;
     }
   }
+  stadium.degager(cam);
   stadium.grass(cam, list);
   stadium.update(dt, ex);
   sons(dt);

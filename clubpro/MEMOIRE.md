@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 51`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 52`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -180,6 +180,12 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 
 - Les passes de la v50 avaient environ 40 % de leur énergie au-dessus de 1000 Hz (4 % en v48) et une attaque deux fois plus sèche. `choc` (`outils/son/fabriquer.py`) reçoit `montee` et `bas` ; passes, tirs, rebonds et gants adoucis. Passes : centre vers 250 Hz, contre 500 à 900 en v50.
 - Repère : au-delà de 10 % d'énergie au-dessus de 1000 Hz, un coup de ballon claque comme une gifle.
+
+## v52 : toit et caméra tactique
+
+- `stadium.degager(camera)` : quand la caméra passe au-dessus d'un toit, ce toit, son mur et ses poteaux s'effacent (`stadium.toits`). Avant, le toit cachait le joueur près de son but.
+- Contrôle : `toit.mjs` (rayon de la caméra au joueur, deux sens de jeu, portrait et paysage).
+- Fluidité à remesurer, machine occupée ce jour-là.
 
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
