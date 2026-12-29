@@ -7,6 +7,7 @@ import { son } from './son.js';
 import { echec, preparation, termine } from './chargement.js';
 import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
+import { creerAide, presDuBut } from './aide.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -21,6 +22,8 @@ const DEF = {
   rendu: '2',
   mini: 'd',
   repere: true,
+  aide: true,
+  vus: null, // conseils déjà donnés, voir aide.js
   mix: 'm',
   prof: 'finisseur',
   profs: {},
@@ -1938,7 +1941,23 @@ function events() {
 }
 let radN = 0;
 const rad = $('rad'),
-  REP = creerReperes({ carte: rad, point: $('bal') });
+  REP = creerReperes({ carte: rad, point: $('bal') }),
+  AIDE = creerAide({ bulle: $('aide'), garder: save });
+const PRESSE_M = 4; // défenseur assez près pour conseiller un geste
+function conseille(dt, mode) {
+  const h = w.human,
+    ballon = w.owner === h && w.mode === 'play';
+  AIDE.cache(!C.aide || !gv.hidden);
+  if (!C.aide || (w.mode !== 'play' && !w.train)) return AIDE.ferme();
+  C.vus = C.vus || {};
+  AIDE.image(dt, C.vus, {
+    mode,
+    ballon: ballon && h.line !== 'G',
+    but: ballon && presDuBut(h, w.dir, P.HL),
+    presse: ballon && w.players.some((p) => p.team === 1 && Math.hypot(p.x - h.x, p.z - h.z) < PRESSE_M),
+    court: Math.hypot(inp.mx, inp.mz) > 0.3,
+  });
+}
 /* couleur visible d'un maillot : celle du motif s'il est presque noir */
 const couleurCarte = (k) => (lum(main(k)) < 0.12 ? k.mot : main(k));
 const v3 = new THREE.Vector3(),
@@ -2003,7 +2022,7 @@ function hud(dt) {
   }
   if (bt > 0 && (bt -= dt) <= 0) $('ban').classList.remove('on');
   if (state !== 'play') {
-    $('bal').hidden = true;
+    $('bal').hidden = $('aide').hidden = true;
     return;
   }
   if (++radN % 3 === 0) REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], C.mini);
@@ -2066,6 +2085,7 @@ function hud(dt) {
       e.classList.toggle('sm', t.length > 6);
     }
   }
+  conseille(dt, L === LB.m ? 'appui' : L === LB.d ? 'defense' : L === LB.g ? 'gardien' : '');
   let pk = null;
   if (d)
     for (const k in held)
@@ -2493,7 +2513,7 @@ function toMenu() {
   figs = [];
   buildMenuFig();
   sheet('menu');
-  for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;
+  for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'aide', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;
   ring.visible = tring.visible = arrow.visible = disc.visible = bring.visible = false;
   snap = true;
   fillMenu();
@@ -2506,7 +2526,9 @@ function pause() {
   const e = $('end');
   e.hidden = false;
   e.innerHTML =
-    '<h1>Pause</h1><button class="go" id="x1" type="button">Reprendre</button><button class="alt" id="x3" type="button">Régler les boutons</button><button class="alt" id="x4" type="button">' +
+    '<h1>Pause</h1><button class="go" id="x1" type="button">Reprendre</button><details>' +
+    $('cmd').innerHTML +
+    '</details><button class="alt" id="x3" type="button">Régler les boutons</button><button class="alt" id="x4" type="button">' +
     (C.meas ? 'Masquer' : 'Afficher') +
     ' les mesures</button><button class="alt" id="x2" type="button">Quitter le match</button><h2>Système</h2><div class="seg tac" id="pSys"></div><h2>Consigne</h2><div class="seg tac" id="pSty"></div><p id="pTxt"></p>';
   fillTac('pSys', 'pSty', 'pTxt');
@@ -2582,7 +2604,7 @@ function finish() {
     gk = isGK();
   setTimeout(() => {
     if (state !== 'end') return;
-    for (const i of ['pad', 'rad', 'bal', 'tag', 'tools', 'mom', 'dfi']) $(i).hidden = true;
+    for (const i of ['pad', 'rad', 'bal', 'aide', 'tag', 'tools', 'mom', 'dfi']) $(i).hidden = true;
     const e = $('end');
     e.hidden = false;
     const [a, b] = w.score;
@@ -2660,6 +2682,7 @@ function fillMenu() {
   C.offs = C.off ? '1' : '0';
   C.mans = C.man ? '1' : '0';
   C.reps = C.repere ? '1' : '0';
+  C.aides = C.aide ? '1' : '0';
   $('iName').value = C.name;
   $('iNum').value = C.num;
   $('iProf').value = C.prof;
@@ -2696,6 +2719,7 @@ function fillMenu() {
     ['sMix', 'mix'],
     ['sMini', 'mini'],
     ['sRep', 'reps'],
+    ['sAide', 'aides'],
   ])
     $(id)
       .querySelectorAll('button')
@@ -2736,6 +2760,14 @@ $('sMini').onclick = (e) => {
 $('sRep').onclick = (e) => {
   if (e.target.dataset.v) {
     C.repere = e.target.dataset.v === '1';
+    save();
+    fillMenu();
+  }
+};
+$('sAide').onclick = (e) => {
+  if (e.target.dataset.v) {
+    C.aide = e.target.dataset.v === '1';
+    if (C.aide) C.vus = {}; // « Oui » redonne tous les conseils
     save();
     fillMenu();
   }

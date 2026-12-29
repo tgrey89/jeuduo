@@ -213,10 +213,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Titres : seuls ceux de `GRANDS` s'affichent en grand. Boutons plus transparents pour un penalty ou un coup franc avec mur, en paysage. But sans tireur connu : dernier joueur à l'avoir touché, ou « Contre son camp ».
 - Contrôle : `reperes.mjs`.
 
+## v56 : aide au premier match
+
+- `jeu/aide.js` : `CONSEILS`, un par commande, affiché quand la situation s'y prête (`quand`), sans arrêter le jeu. Le bouton concerné s'allume ; l'appui dans la bonne situation valide le conseil (`COMPRIS`), sinon il revient une fois (`RAPPELS`).
+- Sauvegarde : `aide` (oui par défaut) et `vus` (conseils déjà donnés). Réglages, « Conseils pendant le match » : Oui remet `vus` à zéro.
+- La liste des commandes s'ouvre aussi depuis la pause (copie de `#cmd`).
+- Contrôle : `aide.mjs`.
+
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
-- Prise en main : pas d'aide au premier match, commandes cachées en bas de Réglages (à faire après la version des bots).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
