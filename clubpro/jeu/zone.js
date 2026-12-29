@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const COULEUR = 0x4fc3ff; // bleu : ni le jaune du joueur, ni le vert et le rouge du ballon
-const RAYON_M = 3;
+const RAYON_M = 2.6;
 const DEDANS_M = 3.4; // arrivé : la zone s'efface presque
 const DEHORS_M = 5; // reparti : elle revient
 const RYTHME_S = 0.3; // la place est recalculée à ce rythme
@@ -11,7 +11,7 @@ const SUIVI = 3; // 1/s
 const SAUT_M = 14; // plus loin, elle réapparaît ailleurs au lieu de traverser le terrain
 const APPARITION = 5; // 1/s
 const POINTE_M = 1.15; // de la pointe au joueur
-const FORCE = { dehors: 0.85, dedans: 0.18 };
+const FORCE = { dehors: 0.6, dedans: 0.12, pointe: 0.7 };
 
 function motif() {
   const n = 256;
@@ -20,16 +20,14 @@ function motif() {
   const g = c.getContext('2d');
   const m = n / 2;
   const fond = g.createRadialGradient(m, m, 0, m, m, m - 6);
-  fond.addColorStop(0, 'rgba(255,255,255,.10)');
-  fond.addColorStop(1, 'rgba(255,255,255,.38)');
+  // bord fondu, sans trait : la zone se devine et ne se confond pas avec les lignes du terrain
+  fond.addColorStop(0, 'rgba(255,255,255,.55)');
+  fond.addColorStop(0.7, 'rgba(255,255,255,.42)');
+  fond.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = fond;
   g.beginPath();
-  g.arc(m, m, m - 8, 0, 7);
+  g.arc(m, m, m - 6, 0, 7);
   g.fill();
-  g.strokeStyle = '#fff';
-  g.lineWidth = 9;
-  g.setLineDash([(2 * Math.PI * (m - 8)) / 24, (2 * Math.PI * (m - 8)) / 24]);
-  g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
   return t;
@@ -115,7 +113,7 @@ export function creerZone(scene, conseil) {
       const d = disque.material;
       const p = pointe.material;
       d.opacity += ((but ? (dedans ? FORCE.dedans : FORCE.dehors) : 0) - d.opacity) * k;
-      p.opacity += ((but && !dedans ? 1 : 0) - p.opacity) * k;
+      p.opacity += ((but && !dedans ? FORCE.pointe : 0) - p.opacity) * k;
       disque.visible = d.opacity > 0.01;
       pointe.visible = p.opacity > 0.01;
       pointe.position.x = joueur.x;

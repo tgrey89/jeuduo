@@ -355,7 +355,11 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Couleur et grain réglés sur six photos de vrais matchs (comparaison seulement, rien n'en vient dans le jeu). Photos : rouge 109 à 128, vert 135 à 166, grain fin 3 à 11 %. Avant réglage : vert 98 à 133. Après : rouge 90 à 117, vert 131 à 158, grain 4 à 8 %.
 - Bandes de tonte de 5 m (`BANDE_M`) ; usure au rond central, devant les buts et aux points de penalty.
 - Coût du dessin sur PC, 844 × 390, qualité haute, deux passages alternés : 17,7 à 20,8 ms en v70, 17,3 à 18,5 ms en v71. Jamais mesuré sur iPhone.
-- `zone.mjs` dépend du hasard du match : la zone peut manquer sur une prise de vue ; relancer avant de conclure.
+
+## v72 : zone conseillée plus discrète
+
+- Retour de Thibaut : plus de pointillé. Le disque n'a plus de bord, il est plus petit (`RAYON_M`), plus transparent (`FORCE`), et la pointe aussi.
+- `zone.mjs` ratait au hasard : sur une faute, ou quand le ballon est pour lui, la zone se cache exprès. Il refait maintenant la prise dans un autre match, cinq essais au plus.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
