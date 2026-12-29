@@ -9,6 +9,8 @@ import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerZone } from './zone.js';
 import { creerAide, presDuBut } from './aide.js';
+import { adversaire, cloture, creerSaison, finie, joueJournee, scoreForfait } from './championnat.js';
+import { bilanJournee, ecranChampionnat, resumeAccueil } from './ecran_championnat.js';
 import { creerEquipe } from './equipe.js';
 import { balance, creerFlou } from './effort.js';
 import { CADRE, cadreCote, degageBas } from './cadrage.js';
@@ -2581,6 +2583,17 @@ const pick = () => {
   const l = Object.keys(K.CUP.CLUBS).filter((i) => K.CUP.CLUBS[i] !== foe);
   return K.CUP.CLUBS[l[(Math.random() * l.length) | 0]];
 };
+/* clubs de l'écran du championnat, le nôtre compris */
+const clubsLigue = () => ({ ...K.CUP.CLUBS, moi: { name: cname(), kit: C.club.kit } });
+const niveauxLigue = () =>
+  Object.fromEntries(Object.entries(K.CUP.CLUBS).map(([id, c]) => [id, c.r + K.LIGUE.AJ[C.lig.d]]));
+/* score : [nous, eux] ; renvoie la ligne à afficher en fin de match */
+function journeeLigue(score) {
+  const saison = C.lig.saison;
+  if (joueJournee(saison, score, niveauxLigue(), Math.random)) cloture(C.lig, saison);
+  save();
+  return bilanJournee(saison);
+}
 function start(ev, train, cup, lig) {
   ligOn = lig === true;
   setQ(C.ql || 0);
@@ -2589,8 +2602,8 @@ function start(ev, train, cup, lig) {
   cupOn = cup === true;
   lastTrain = train;
   audio();
-  foe = cupOn ? K.CUP.CLUBS[K.CUP.foe(C.cup)] : pick();
   C.lig = C.lig || K.LIGUE.fresh();
+  foe = cupOn ? K.CUP.CLUBS[K.CUP.foe(C.cup)] : ligOn && C.lig.saison ? K.CUP.CLUBS[adversaire(C.lig.saison)] : pick();
   df = train ? null : K.defi(C.prof, Math.random, C.dfAv, +C.len < 60);
   if (df) C.dfAv = df.id;
   dfOk = false;
@@ -2667,10 +2680,18 @@ function pause() {
     state = 'play';
   };
   /* le match en cours serait perdu : un premier appui demande confirmation */
+  const forfait = ligOn && C.lig.saison && scoreForfait(w.score);
   $('x2').onclick = () => {
-    if ($('x2').dataset.sur) return toMenu();
+    if ($('x2').dataset.sur) {
+      if (forfait) journeeLigue(forfait);
+      toMenu();
+      if (forfait) showLig();
+      return;
+    }
     $('x2').dataset.sur = 1;
-    $('x2').textContent = 'Abandonner ce match ? Touchez encore';
+    $('x2').textContent = forfait
+      ? `Abandonner : défaite ${forfait.join('-')}. Touchez encore`
+      : 'Abandonner ce match ? Touchez encore';
   };
   $('x3').onclick = () => editButtons('pause');
   $('x4').onclick = () => {
@@ -2699,7 +2720,8 @@ function finish() {
     if (cs === 'champion') C.cups++;
   }
   let lg = '';
-  if (ligOn) {
+  const journee = ligOn && C.lig.saison ? journeeLigue(w.score) : '';
+  if (ligOn && !journee) {
     lg = K.LIGUE.play(C.lig, w.win === 0 ? 1 : w.win === 1 ? -1 : 0, w.score.join('-'), foe.name);
   }
   let am = '';
@@ -2714,28 +2736,30 @@ function finish() {
       C.ent[k] = +v.toFixed(3);
     }
   }
-  const enjeu = ligOn
-    ? {
-        montee: 'Montée en ' + K.LIGUE.NOM[C.lig.d] + ' !',
-        descente: 'Descente en ' + K.LIGUE.NOM[C.lig.d],
-        maintien: 'Saison finie : maintien en ' + K.LIGUE.NOM[C.lig.d],
-        titre: 'Champion de Division 1 !',
-      }[lg] ||
-      K.LIGUE.NOM[C.lig.d] +
-        ' : ' +
-        C.lig.pts +
-        ' point' +
-        (C.lig.pts > 1 ? 's' : '') +
-        ' après ' +
-        C.lig.j +
-        ' match' +
-        (C.lig.j > 1 ? 's' : '') +
-        ' sur ' +
-        K.LIGUE.N
-    : '';
+  const enjeu = journee
+    ? journee
+    : ligOn
+      ? {
+          montee: 'Montée en ' + K.LIGUE.NOM[C.lig.d] + ' !',
+          descente: 'Descente en ' + K.LIGUE.NOM[C.lig.d],
+          maintien: 'Saison finie : maintien en ' + K.LIGUE.NOM[C.lig.d],
+          titre: 'Champion de Division 1 !',
+        }[lg] ||
+        K.LIGUE.NOM[C.lig.d] +
+          ' : ' +
+          C.lig.pts +
+          ' point' +
+          (C.lig.pts > 1 ? 's' : '') +
+          ' après ' +
+          C.lig.j +
+          ' match' +
+          (C.lig.j > 1 ? 's' : '') +
+          ' sur ' +
+          K.LIGUE.N
+      : '';
   save();
   state = 'end';
-  const ps = Math.round((w.poss[0] / (w.poss[0] + w.poss[1])) * 100),
+  const ps = Math.round((w.poss[0] / (w.poss[0] + w.poss[1] || 1)) * 100),
     gk = isGK();
   setTimeout(() => {
     if (state !== 'end') return;
@@ -2826,7 +2850,11 @@ function fillMenu() {
   $('iPos').value = C.pos;
   $('bCup').disabled = $('bLig').disabled = !ready;
   $('bLig').innerHTML =
-    'Championnat<small>' + (C.lig ? 'D' + C.lig.d + (C.lig.j ? ', ' + C.lig.pts + ' pts' : '') : 'D5') + '</small>';
+    'Championnat<small>' +
+    (C.lig
+      ? 'D' + C.lig.d + (C.lig.saison ? resumeAccueil(C.lig.saison) : C.lig.j ? ', ' + C.lig.pts + ' pts' : '')
+      : 'D5') +
+    '</small>';
   $('bCup').innerHTML =
     'Coupe<small>' +
     (C.cup && !C.cup.out
@@ -3133,9 +3161,35 @@ function showCup() {
   }
 }
 function showLig() {
-  const L = K.LIGUE,
-    c = (C.lig = C.lig || L.fresh());
+  C.lig = C.lig || K.LIGUE.fresh();
   sheet('lig');
+  // une saison commencée avant la version 73 se termine avec ses règles
+  if (C.lig.j && !C.lig.saison) return ancienneSaison(C.lig);
+  if (!C.lig.saison) {
+    C.lig.saison = creerSaison(C.lig.d, Object.keys(K.CUP.CLUBS), Math.random);
+    save();
+  }
+  const s = C.lig.saison;
+  const vue = ecranChampionnat(s, clubsLigue(), niveauxLigue());
+  const titres = C.lig.titres ? ` · ${C.lig.titres} titre${C.lig.titres > 1 ? 's' : ''}` : '';
+  $('ligH').textContent = `${K.LIGUE.NOM[s.division]} · ${vue.titre}${titres}`;
+  $('ligP').innerHTML = vue.texte;
+  $('ligB').hidden = true;
+  $('ligR').innerHTML = vue.corps;
+  $('ligI').hidden = false;
+  $('ligGo').textContent = vue.bouton;
+}
+function jouerLigue() {
+  if (C.lig.saison && finie(C.lig.saison)) {
+    C.lig.saison = null;
+    showLig();
+  } else start(null, false, false, true);
+}
+function ancienneSaison(c) {
+  const L = K.LIGUE;
+  $('ligB').hidden = false;
+  $('ligI').hidden = true;
+  $('ligGo').textContent = 'Jouer';
   const reste = L.N - c.j,
     man = Math.max(0, L.UP - c.pts);
   $('ligH').textContent = L.NOM[c.d] + (c.titres ? ' · ' + c.titres + ' titre' + (c.titres > 1 ? 's' : '') : '');
@@ -3158,7 +3212,7 @@ $('ligBack').onclick = () => {
   sheet('menu');
   fillMenu();
 };
-$('ligGo').onclick = () => start(null, false, false, true);
+$('ligGo').onclick = jouerLigue;
 $('bCup').onclick = showCup;
 $('cupBack').onclick = () => {
   sheet('menu');

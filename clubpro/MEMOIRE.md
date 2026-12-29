@@ -30,6 +30,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `stadium.js`, `post.js` | stade, effets d'image |
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
+| `championnat.js`, `ecran_championnat.js` | championnat : règles et classement ; écran |
 | `son.js`, `sons.json` | sons |
 | `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
 | `CREDITS.md` | origine et licences des modèles, mouvements et sons |
@@ -360,6 +361,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 
 - Retour de Thibaut : plus de pointillé. Le disque n'a plus de bord, il est plus petit (`RAYON_M`), plus transparent (`FORCE`), et la pointe aussi.
 - `zone.mjs` ratait au hasard : sur une faute, ou quand le ballon est pour lui, la zone se cache exprès. Il refait maintenant la prise dans un autre match, cinq essais au plus.
+
+## v73 : vrai championnat
+
+- `championnat.js` (règles, sans écran) : 8 clubs, 7 journées, chacun rencontre les autres une fois. Les résultats des autres clubs sont tirés selon leur niveau (2,56 buts par match simulé). Classement : points, différence, buts marqués.
+- Deux premiers : montée (Division 1 : titre au premier seulement). Deux derniers : descente, sauf en Division 5. Sur 3000 saisons simulées : 15,8 points en moyenne pour le 1er, 13,3 pour le 2e, 5,9 pour le 7e.
+- `ecran_championnat.js` : classement, résultats de la dernière journée, nos sept matchs.
+- Match de championnat quitté depuis la pause : défaite 0-3 (ou pire si le score l'était déjà), annoncée au premier appui. Fermer la page en plein match ne compte toujours pas : un plantage serait puni aussi.
+- Sauvegarde : champ ajouté `lig.saison`. Une saison commencée avant la v73 se termine avec ses anciennes règles (`LIGUE.play`), puis la nouvelle formule prend la suite.
+- Contrôles nouveaux : `championnat.js` (node) et `championnat.mjs` (écran).
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
