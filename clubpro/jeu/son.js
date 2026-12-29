@@ -24,7 +24,7 @@ export const son = {
   preload() {
     raw =
       raw ||
-      fetch('sons.json')
+      fetch('donnees/sons.json')
         .then((r) => r.json())
         .then(async (j) => {
           const X = window.OfflineAudioContext || window.webkitOfflineAudioContext,

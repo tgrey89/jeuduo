@@ -4,6 +4,8 @@ Le jeu n'a pas besoin de ce dossier pour tourner. Il sert à refaire les corps, 
 
 Attention : sauf ceux marqués « Windows » plus bas, les scripts ont été écrits pour l'espace de travail de Claude (Linux). Les chemins commencent par `/home/claude/...` ou `/tmp/...` : à adapter avant de lancer. Les données sources ne sont pas ici, il faut les télécharger.
 
+Depuis la v41, `sim.js` et `players.js` sont dans `jeu/`, et `players.json`, `anims.json`, `pas.json`, `sons.json` dans `donnees/`.
+
 | Dossier | Rôle | Sources à récupérer |
 |---|---|---|
 | `corps/` | `bake5.py` (hommes) et `bake_f.py` (femmes) fabriquent `players.json` ; `cloth.py` simule le maillot ; `plis*.py`, `peau31.py` font les textures | MakeHuman (CC0) : maillage, cibles et proxys du paquet Python `anny` et du paquet npm `ara3d-data` |

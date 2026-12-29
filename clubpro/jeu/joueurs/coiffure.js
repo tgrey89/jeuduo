@@ -1,6 +1,6 @@
 /* Coupes courtes en couches et matière des cheveux. */
 import * as THREE from 'three';
-import { points } from '../scan/visage.js';
+import { points } from '../../scan/visage.js';
 import { bord, lisi } from './calculs.js';
 import { CARTE, tete } from './visage.js';
 

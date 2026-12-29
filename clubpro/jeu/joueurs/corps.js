@@ -1,6 +1,6 @@
 /* Fabrication de la forme du corps. */
 import * as THREE from 'three';
-import { points } from '../scan/visage.js';
+import { points } from '../../scan/visage.js';
 import { BI, D, arr } from './donnees.js';
 import { OURLET } from './calculs.js';
 import { modeler } from './silhouette.js';

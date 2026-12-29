@@ -11,6 +11,9 @@ paysage ; clavier ou manette sur PC.
 
 ## Fichiers
 
+Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `scan/`.
+À la racine : la page, ses icônes et les documents seulement.
+
 | Fichier | Rôle |
 |---|---|
 | `index.html` | écrans, réglages, aide |
@@ -96,6 +99,7 @@ paysage ; clavier ou manette sur PC.
 - Avant-bras gauche troué bras levé : `geoTete` prenait une partie du bras pour la tête, car leurs zones de texture se touchent. Le tri tient compte de la place du sommet.
 - 104 matchs avant et après : buts 0,94 puis 1,07 ; tirs 6,37 puis 6,34 ; arrêts 2,07 puis 2,10 ; retournés 0,19 et têtes plongeantes 0,09 par match.
 ## v41 : rangement
+- Racine vidée : code dans `jeu/`, données dans `donnees/`. Les icônes et le manifeste restent à la racine : l'écran d'accueil du téléphone et la page de choix du dépôt les y cherchent.
 - Le jeu n'a pas changé. `sim.js` et `players.js` ne sont plus que des entrées ; leur contenu est dans `match/` et `joueurs/`. Ci-dessus, « dans `sim.js` » ou « dans `players.js` » se lit : dans ces dossiers.
 - Mise en forme : Prettier 3 avec `.prettierrc.json`. Règles d'écriture : `CLAUDE.md`.
 - Preuve : `outils/tests/empreinte.js` (40 matchs) et `empreinte_vue.mjs` (os, corps, caméra, textes) donnent les mêmes valeurs qu'en v40. À relancer à chaque rangement.

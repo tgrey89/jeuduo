@@ -3,8 +3,8 @@ import { depuisPhotos, depuisVideo, enDirect, trieur } from './saisie.js';
 import { peau, cheveux, teinte } from './visage.js';
 import { construire } from './tete.js';
 import { lire, ecrire, MAX } from './stock.js';
-import { COUPES_NOMS } from '../cheveux.js';
-import { carteVisage, chargeTete, preparer, jeter } from '../players.js';
+import { COUPES_NOMS } from '../jeu/cheveux.js';
+import { carteVisage, chargeTete, preparer, jeter } from '../jeu/players.js';
 const SEXES = { m: 'Homme', f: 'Femme' },
   ROLES = { moi: 'Moi', eq: 'Avec moi', adv: 'Contre moi', non: 'Au repos' },
   TEINTES = {

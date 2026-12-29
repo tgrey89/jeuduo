@@ -1,7 +1,7 @@
 /* Têtes détaillées et visages des autres joueurs. */
 import * as THREE from 'three';
-import { caler, deformer, normales, sortir } from '../scan/visage.js';
-import { charge } from '../scan/repere.js';
+import { caler, deformer, normales, sortir } from '../../scan/visage.js';
+import { charge } from '../../scan/repere.js';
 import { LONGS, STYLES, matiereMeches } from '../cheveux.js';
 import {
   PRETE,
@@ -13,7 +13,7 @@ import {
   normales as normalesTete,
   poilTete,
   surPoints,
-} from '../scan/tete.js';
+} from '../../scan/tete.js';
 import { BI, D } from './donnees.js';
 import { geo, leger } from './corps.js';
 import { lisi } from './calculs.js';
@@ -32,7 +32,7 @@ const COUPE2 = {
   '': { haut: 0.12, cote: 0.1, av: 0, ar: 0 },
 };
 
-export const chargeTete = () => chargerTete(charge, new URL('../scan/', import.meta.url).href);
+export const chargeTete = () => chargerTete(charge, new URL('../../scan/', import.meta.url).href);
 
 function tete2(f) {
   const wb = balance(f.ton),
@@ -111,7 +111,7 @@ const AUTRES = [];
 
 export async function chargeVisages() {
   try {
-    const u = new URL('../visages/', import.meta.url).href,
+    const u = new URL('../../donnees/visages/', import.meta.url).href,
       im = (s) =>
         new Promise((ok, ko) => {
           const i = new Image();

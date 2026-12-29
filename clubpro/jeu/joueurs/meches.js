@@ -1,6 +1,6 @@
 /* Mèches posées sur le crâne. */
 import * as THREE from 'three';
-import { points } from '../scan/visage.js';
+import { points } from '../../scan/visage.js';
 import { LONGS, STYLES, longues, meches } from '../cheveux.js';
 import { BI, D } from './donnees.js';
 import { geo } from './corps.js';

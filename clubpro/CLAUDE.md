@@ -21,6 +21,16 @@
 
 Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 
+## Où ranger
+
+| Dossier | Contenu |
+|---|---|
+| racine | `index.html`, manifeste, icônes, documents ; rien d'autre |
+| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation |
+| `donnees/` | corps, mouvements, sons, textures, visages générés |
+| `scan/` | scan du visage : son code et ses données, chargés seulement si on s'en sert ou pour les têtes |
+| `outils/` | fabrication et contrôles, jamais chargés par le jeu |
+
 ## Écrire du code
 
 - Un fichier a un seul sujet. Au-delà de 500 lignes, on se demande s'il faut le couper.

@@ -1,6 +1,6 @@
 /* Repères du visage et peau du scan. */
 import * as THREE from 'three';
-import { JOUE, points, teinte } from '../scan/visage.js';
+import { JOUE, points, teinte } from '../../scan/visage.js';
 import { TX } from './donnees.js';
 import { geo } from './corps.js';
 

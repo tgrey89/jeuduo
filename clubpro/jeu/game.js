@@ -1,7 +1,7 @@
 /* Jeu : rendu, caméras, entrées, son, ralentis, menus, progression. La règle du match est dans sim.js. */
 import * as THREE from 'three';
 import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages } from './players.js';
-import { creerScan } from './scan/ecran.js';
+import { creerScan } from '../scan/ecran.js';
 import { makePost, nightEnv } from './post.js';
 import { son } from './son.js';
 import { buildStadium, ballTexture } from './stadium.js';

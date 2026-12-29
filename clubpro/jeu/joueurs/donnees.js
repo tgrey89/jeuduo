@@ -1,6 +1,6 @@
 /* Chargement des corps, animations et images. */
 import * as THREE from 'three';
-import { charge } from '../scan/repere.js';
+import { charge } from '../../scan/repere.js';
 import { lireBase } from '../mm.js';
 import { carteVisage } from './visage.js';
 
@@ -43,14 +43,14 @@ export async function loadPlayers(base = '', progress = () => {}) {
       progress(++done / (names.length + 2));
       return v;
     });
-  const pas = charge('../pas.json', () => {}).catch((e) => {
+  const pas = charge('../donnees/pas.json', () => {}).catch((e) => {
     console.warn('pas', e);
     return null;
   });
   const r = await Promise.all([
-    T(bin(base + 'players.json')),
-    T(bin(base + 'anims.json')),
-    ...names.map((n) => T(tex(base + 'tex/' + n, !/kit_n|shoe/.test(n)))),
+    T(bin(base + 'donnees/players.json')),
+    T(bin(base + 'donnees/anims.json')),
+    ...names.map((n) => T(tex(base + 'donnees/tex/' + n, !/kit_n|shoe/.test(n)))),
   ]);
   D = r[0];
   const A = r[1];
