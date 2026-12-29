@@ -9,6 +9,7 @@ import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerAide, presDuBut } from './aide.js';
 import { balance, creerFlou } from './effort.js';
+import { CADRE, cadreCote } from './cadrage.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -1466,6 +1467,8 @@ function camera(b, h, dt, t) {
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
     tf = (po ? 56 : 42) + 5 * vit;
   } // en vertical le joueur est cadré plus haut, au-dessus des boutons
+  if (po && state === 'play' && w && h.line !== 'G' && w.mode !== 'goal' && !(w.restart && w.restart.taker === h))
+    cadreCote(tp, tt, Math.tan(tf * 0.00873) * (innerWidth / innerHeight), h, b, P.HW, CADRE[camMode()], dt, snap);
   const k = snap ? 1e3 : state === 'replay' ? 9 : camMode() === 'pro' && state === 'play' ? 7 : 3.2;
   cp.x = damp(cp.x, tp.x, k, dt);
   cp.y = damp(cp.y, tp.y, k, dt);

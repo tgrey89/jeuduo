@@ -273,6 +273,13 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - 100 matchs de bots : 246 buts avant, 246 après ; 932 tirs contre 932.
 - Contrôles : `croise.mjs`, `effort.mjs` (`m` ou `g`). `aide.mjs` joue un vrai match : un coup de sifflet au mauvais moment peut le faire rater, le relancer.
 
+## v63 : lignes de touche en vertical
+
+- `jeu/cadrage.js` : en écran vertical, quand le ballon part sur un côté, la caméra se décale et recule (3 m au plus en vue joueur, 5 m ailleurs) pour montrer le ballon et la ligne ; le joueur reste à 52 % du bord en vue joueur (`CADRE`).
+- Mesuré, ballon au pied à 3 m de la ligne, vue joueur : ligne à 1,67 fois la demi-largeur avant (hors écran), 0,70 après. Un partenaire à 9 m juste à côté reste hors de l'image : trop large pour un écran vertical.
+- Gardien, coups de pied arrêtés du joueur et paysage : inchangés.
+- Contrôle : `touches.mjs`.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
