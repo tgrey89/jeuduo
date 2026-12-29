@@ -3,6 +3,7 @@ import { ATT, P, clamp, ev } from './base.js';
 import { stepBall } from './ballon.js';
 import { shotAt } from './passes.js';
 import { shotPlan } from './frappes.js';
+import { ballonPour } from './possession.js';
 import { isOffside } from './arrets.js';
 
 /* ---------- Gestes acrobatiques ----------
@@ -39,7 +40,7 @@ function acrobatie(w) {
       p.kickCd > 0
     )
       continue;
-    if (p.isHuman ? !(w.cmd && w.cmd.type === 'shoot') : p.acK === w.kickId) continue;
+    if (p.isHuman ? !(w.cmd && w.cmd.type === 'shoot' && ballonPour(w, T)) : p.acK === w.kickId) continue;
     if (Math.hypot(b.x - p.x, b.z - p.z) > 9) continue;
     if (!vu) {
       vu = true;

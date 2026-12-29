@@ -11,6 +11,14 @@ import { TW } from './equipes.js';
 /* Passe en retrait : un ballon donné du pied (ou à la touche) par un partenaire se joue au pied, jamais à la main, tant que personne d'autre ne l'a touché. */
 const retrait = (w, k) => w.retro === k.team;
 
+/* Le ballon est-il à l'équipe T ? Tenu par elle ou, s'il est libre, touché par elle en dernier.
+   Un ballon que le gardien adverse relâche sur notre attaque reste à nous : on peut le reprendre. */
+function ballonPour(w, T) {
+  if (w.owner) return w.owner.team === T;
+  if (w.lastTouchTeam === T) return true;
+  return w.possTeam === T && !!w.lastKicker && w.lastKicker.line === 'G';
+}
+
 function setOwner(w, q, steal) {
   if (isOffside(w, q)) return;
   const from = w.passFrom,
@@ -74,8 +82,8 @@ function header(w, q) {
     own = vOf(T, b.z);
   let kind = null;
   if (q.isHuman) {
-    if (!w.cmd || !KICK[w.cmd.type]) return false;
-    kind = w.cmd.type;
+    if (!w.cmd || !(KICK[w.cmd.type] || w.cmd.type === 'poke')) return false;
+    kind = w.cmd.type === 'poke' ? 'clear' : w.cmd.type;
     w.cmd = null;
     w.cmdStat.done++;
   } else if (dg < 13) kind = 'shoot';
@@ -365,4 +373,4 @@ function corpsBallon(w, dt) {
   }
 }
 
-export { anticipateJump, corpsBallon, ownership, retrait, setOwner };
+export { anticipateJump, ballonPour, corpsBallon, ownership, retrait, setOwner };

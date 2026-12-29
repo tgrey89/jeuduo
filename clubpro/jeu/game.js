@@ -701,7 +701,7 @@ const defending = () =>
     w &&
     (w.human.line === 'G'
       ? !(w.owner && w.owner.team === 0) && (w.mode === 'play' || (w.restart && w.restart.type === 'penalty'))
-      : !w.train && w.owner && w.owner.team === 1),
+      : !w.train && w.mode === 'play' && !SIM.ballonPour(w, 0)),
   DEFK = { shoot: 'poke', cross: 'slide' };
 let style = null; // 'fin' : enroulé, 'chip' : piqué
 let tirA = -1e9,
@@ -790,7 +790,8 @@ function press(k) {
   ras = false;
   lob = '';
   if (k === 'shoot') sa.on = false;
-  mode0[k] = defending() ? 'def' : 'att';
+  /* def : on défend ; dem : on demande au partenaire ; att : on joue le ballon */
+  mode0[k] = defending() ? 'def' : w.owner && w.owner !== w.human && w.owner.team === 0 ? 'dem' : 'att';
   if (mode0[k] === 'def' && DEFK[k]) {
     const a = aim(),
       g = w.human.line === 'G';
@@ -814,7 +815,8 @@ function release(k) {
   if (held[k] < 0) return;
   const p = powOf(k);
   held[k] = -1;
-  if (state !== 'play' || !w || mode0[k] === 'def') return;
+  if (state !== 'play' || !w || mode0[k] === 'def' || defending()) return;
+  if (mode0[k] === 'dem' && !w.owner && w.passTarget !== w.human) return; // demande arrivée trop tard : pas de frappe à la place
   const a = aim();
   if (!(w.owner && w.owner !== w.human)) M.t0 = performance.now();
   if (k === 'shoot') {
@@ -2061,6 +2063,12 @@ function hud(dt) {
     }
   }
   let pk = null;
+  if (d)
+    for (const k in held)
+      if (held[k] >= 0 && mode0[k] !== 'def') {
+        held[k] = -1; // ballon perdu pendant l'appui : la frappe est annulée
+        sa.on = false;
+      }
   for (const k in held) if (held[k] >= 0 && mode0[k] === 'att') pk = k;
   const pe = $('pw');
   pe.classList.toggle('on', !!pk && !mate);

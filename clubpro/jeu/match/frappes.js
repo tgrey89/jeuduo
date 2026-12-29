@@ -1,5 +1,6 @@
 /* Ordres du joueur, élan du geste et tirs. */
 import { ATT, D2R, P, clamp, ev, gauss, rot, vOf } from './base.js';
+import { ballonPour } from './possession.js';
 import { nearestOppDist } from './deplacement.js';
 import { crossBall, doKick, elevFor, flyTo, lobMate, lobTo, passTo, pickMate, shotAt, speedFor } from './passes.js';
 import { lunge, tryCharge } from './duels.js';
@@ -95,6 +96,12 @@ function processCmd(w, dt) {
     S.given--;
     return;
   }
+  if (KICK[c.type] && !r && !w.so && !w.train && h.line !== 'G' && !ballonPour(w, h.team)) {
+    // ballon à l'adversaire, même libre : on défend, aucune frappe ne reste en attente
+    w.cmd = null;
+    S.cut++;
+    return;
+  }
   if (h.wind || h.commitT > 0 || h.recoverT > 0 || h.acro) return;
   if (c.type === 'dive') {
     w.cmd = null;
@@ -119,7 +126,8 @@ function processCmd(w, dt) {
     return;
   }
   if (c.type === 'slide' || c.type === 'poke') {
-    // défense
+    // défense ; ballon libre en l'air : on attend qu'il arrive pour le dégager de la tête
+    if (c.type === 'poke' && !o && b.y > 1.2 && c.age < 0.7 && Math.hypot(b.x - h.x, b.z - h.z) < 4) return;
     w.cmd = null;
     S.done++;
     if (o === h || h.diveT > 0 || (o && (o.hands || o.team === h.team))) return;

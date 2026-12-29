@@ -9,6 +9,7 @@ import { ATT, FORM, P, vOf, xOf, zOf } from './match/base.js';
 import { STYLE, SYS, TW, tactique } from './match/equipes.js';
 import { create, rating, step } from './match/match.js';
 import { offsideLine } from './match/arrets.js';
+import { ballonPour } from './match/possession.js';
 import { MV, move, suisBallon } from './match/deplacement.js';
 import { passSpeed, pickMate } from './match/passes.js';
 import { shotPlan } from './match/frappes.js';
@@ -58,6 +59,7 @@ globalThis.SIM = {
   create,
   step,
   pickMate,
+  ballonPour,
   rating,
   zOf,
   xOf,
