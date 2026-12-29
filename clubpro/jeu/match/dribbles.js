@@ -24,6 +24,7 @@ const VIF = /crochet|retour|elastico|roulette|double/;
 
 const strength = (w, p) =>
   p.mv.duel *
+  w.tw[p.team].force *
   (p.isHuman ? 1 + 0.025 * (w.attr.def - 3) : (p.team === 1 ? [0.9, 1, 1.08][w.lv] : 1) * (1 + 0.05 * w.q[p.team])) *
   (p.shield ? 1.2 : 1) *
   (p.stag > 0 ? 0.55 : 1) *

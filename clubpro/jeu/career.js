@@ -115,65 +115,7 @@
   };
   /* ----- Clubs fictifs et coupe à élimination directe (8 clubs) -----
    Entrées : CUP.fresh(rnd) ; CUP.play(coupe, gagne, 'score', rnd). Sortie : 'suite', 'perdu' ou 'champion'. Le club du joueur est 'moi'. */
-  const k = (shirt, pat, mot, shorts, socks) => ({ shirt, pat, mot, shorts, socks });
-  const CLUBS = {
-    rivage: {
-      sys: '2-4-1',
-      sty: 'possession',
-      name: 'Rivage',
-      ab: 'RIV',
-      r: 70,
-      kit: k('#eef1f6', 'uni', '#1d3f8f', '#1d3f8f', '#eef1f6'),
-    },
-    corons: {
-      sys: '2-2-3',
-      sty: 'pressing',
-      name: 'Les Corons',
-      ab: 'COR',
-      r: 74,
-      kit: k('#17181f', 'moitie', '#c9cdd6', '#17181f', '#17181f'),
-    },
-    granit: {
-      sys: '3-3-1',
-      sty: 'bloc',
-      name: 'Granit 29',
-      ab: 'GRA',
-      r: 68,
-      kit: k('#f4f5f7', 'cerceaux', '#17181f', '#17181f', '#f4f5f7'),
-    },
-    calanque: {
-      sys: '2-3-2',
-      sty: 'possession',
-      name: 'Calanque FC',
-      ab: 'CAL',
-      r: 78,
-      kit: k('#7ec4ee', 'uni', '#f4f5f7', '#f4f5f7', '#7ec4ee'),
-    },
-    beffroi: {
-      sys: '3-2-2',
-      sty: 'direct',
-      name: 'Beffroi',
-      ab: 'BEF',
-      r: 72,
-      kit: k('#f2c81b', 'bande', '#17181f', '#17181f', '#f2c81b'),
-    },
-    garrigue: {
-      sys: '3-3-1',
-      sty: 'contre',
-      name: 'Garrigue',
-      ab: 'GAR',
-      r: 75,
-      kit: k('#e8731f', 'rayures', '#f4f5f7', '#23344f', '#e8731f'),
-    },
-    sapins: {
-      sys: '3-2-2',
-      sty: 'bloc',
-      name: 'Les Sapins',
-      ab: 'SAP',
-      r: 66,
-      kit: k('#1f7a43', 'uni', '#f4f5f7', '#f4f5f7', '#1f7a43'),
-    },
-  };
+  const CLUBS = root.CLUBS; // jeu/clubs.js, chargé avant
   const ROUND = ['Quart de finale', 'Demi-finale', 'Finale'];
   const mix = (a, r) => {
     for (let i = a.length - 1; i > 0; i--) {
@@ -259,6 +201,8 @@
     bloc: 'Défend bas, difficile à percer',
     direct: 'Joue long, tire tôt',
     contre: 'Attend, puis contre très vite',
+    ailes: 'Passe par les côtés, provoque et centre',
+    physique: 'Joue dur, gagne les duels, ballons hauts',
   };
   const CUP = {
     CLUBS,

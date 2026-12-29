@@ -3,6 +3,7 @@
 import { ATT, D2R, P, clamp, ev, gauss, rot, vOf, zOf } from './base.js';
 import { doKick, speedFor } from './passes.js';
 import { nearestOppDist } from './deplacement.js';
+import { VEDETTE } from './equipes.js';
 
 /* Tempérament par profil, 1 = moyen. geste : provoque en dribble ; lob : lève le ballon ; tir : tente sa chance. */
 const TEMPER = {
@@ -14,7 +15,9 @@ const TEMPER = {
   ailier: { geste: 2.1, lob: 0.9, tir: 1 },
   finisseur: { geste: 1.3, lob: 0.7, tir: 1.3 },
 };
-const temper = (p) => TEMPER[p.prof] || TEMPER.recuperateur;
+const commun = (p) => TEMPER[p.prof] || TEMPER.recuperateur;
+const temper = (p) =>
+  p.vedette ? { ...commun(p), geste: commun(p).geste * VEDETTE.envie, tir: commun(p).tir * 1.2 } : commun(p);
 
 /* Erreurs : l'adversaire se trompe davantage en Facile et moins en Difficile ; les partenaires restent au niveau
    moyen. */
@@ -25,7 +28,9 @@ const REPIT_EQUIPE = 3; // secondes entre deux erreurs de la même équipe
 function fragile(w, p) {
   const niveau = p.team === 1 ? ERREUR[w.lv] : 1;
   const fatigue = 1 + 0.9 * (1 - p.stamina);
-  return w.tw[p.team].err * niveau * fatigue * clamp(1 - 0.3 * w.q[p.team], 0.5, 1.6);
+  return (
+    (p.vedette ? VEDETTE.erreur : 1) * w.tw[p.team].err * niveau * fatigue * clamp(1 - 0.3 * w.q[p.team], 0.5, 1.6)
+  );
 }
 
 /* L'erreur a-t-elle lieu ? chance : probabilité pour un joueur frais de niveau moyen. */
@@ -114,6 +119,7 @@ const PENCHANT = {
   direct: ['direct', 'direct', 'accelere', 'provoque'],
   bloc: ['pose', 'direct', 'direct', 'accelere'],
   ailes: ['provoque', 'provoque', 'accelere', 'direct'],
+  physique: ['direct', 'accelere', 'direct', 'pose'],
   '': ['pose', 'accelere', 'provoque', 'direct'],
 };
 

@@ -542,7 +542,17 @@ function defend(w, p, dt) {
           )
         : 1; // il a compris si vous dribblez ou si vous tirez
     const near = vOf(T, o.z) < 22,
-      so = lu * (o.hands ? 9 : o.shield ? 0.7 : o.isHuman ? (near ? 1.1 : 1.5) : near ? w.tw[T].so2 : w.tw[T].so),
+      so =
+        lu *
+        (o.hands
+          ? 9
+          : o.shield
+            ? 0.7
+            : o.isHuman
+              ? (near ? 1.1 : 1.5) * w.tw[T].serre
+              : near
+                ? w.tw[T].so2
+                : w.tw[T].so),
       ld = o.hands || !o.isHuman ? 0.7 : w.tw[T].lead; // vient au contact, plus serré près de son but
     goTo(
       p,

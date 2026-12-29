@@ -1,6 +1,6 @@
 /* Création du match et déroulement d’un pas de temps. */
 import { ATT, FORM, P, clamp, ev, rng, setDir } from './base.js';
-import { TW, tactique } from './equipes.js';
+import { TW, tactique, vedette } from './equipes.js';
 import { _o, predict, stepBall } from './ballon.js';
 import { checkBall, checkFouls, clearPlay, kickoff, setMode, stepArret, stepElan } from './arrets.js';
 import { BMV, BOTMV, MV, goTo, move, separate, suisBallon } from './deplacement.js';
@@ -277,6 +277,7 @@ function create(seed, opts) {
   tactique(w, 1, { sys: (opts.foe || {}).sys || '2-3-2', sty: (opts.foe || {}).sty });
   const lv = opts.level == null ? 1 : opts.level;
   w.lv = lv;
+  if (opts.foe && opts.foe.vedette != null) vedette(w, 1, opts.foe.vedette);
   for (const p of w.teams[1]) p.vmax += [-0.8, 0, 0.4][lv];
   for (const p of w.players) {
     if (!p.isHuman) p.vmax += p.mv.top * 0.7 + 0.4 * w.q[p.team];

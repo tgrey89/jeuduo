@@ -1,5 +1,6 @@
 /* Jeu : rendu, caméras, entrées, son, ralentis, menus, progression. La règle du match est dans sim.js. */
 import * as THREE from 'three';
+import { BLASON_LISTE, imageBlason } from './blasons.js';
 import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages } from './players.js';
 import { creerScan } from '../scan/ecran.js';
 import { makePost, nightEnv } from './post.js';
@@ -265,17 +266,19 @@ const ink = (...c) => {
   return s('#ffffff') >= s('#12141c') ? '#ffffff' : '#12141c';
 };
 /* Maillot complet à partir de cinq choix : numéro lisible et liserés sont déduits. */
-function fullKit(k, sponsor, boots) {
+function fullKit(k, sponsor, boots, club) {
   const two = k.pat !== 'uni',
-    num = ink(k.shirt, ...(two && k.pat !== 'bande' ? [k.mot] : []));
+    num = ink(k.shirt, ...(two && !/bande|eclair/.test(k.pat) ? [k.mot] : []));
   return {
     ...k,
+    club,
     sleeve: k.pat === 'moitie' ? k.mot : k.shirt,
     trim: gap(k.mot, k.shirt) > 60 ? k.mot : num,
     num,
     edge: two ? (num === '#ffffff' ? '#12141c' : '#ffffff') : null,
     stripes: k.pat === 'rayures' ? k.mot : null,
     sash: k.pat === 'bande' ? k.mot : null,
+    eclair: k.pat === 'eclair' ? k.mot : null,
     sponsor: sponsor.toUpperCase().slice(0, 11),
     boots,
   };
@@ -309,13 +312,14 @@ const PAL = [
     '#c9cdd6',
     '#f4f5f7',
   ],
-  PATS = { uni: 'Uni', rayures: 'Rayures', cerceaux: 'Cerceaux', bande: 'Bande', moitie: 'Moitié' };
+  PATS = { uni: 'Uni', rayures: 'Rayures', cerceaux: 'Cerceaux', bande: 'Bande', moitie: 'Moitié', eclair: 'Éclair' };
 const CLUB0 = {
   name: 'LES POTES',
   kit: { shirt: '#a3121f', pat: 'uni', mot: '#f2c81b', shorts: '#17181f', socks: '#a3121f' },
 };
 if (!C.club || !C.club.kit) C.club = JSON.parse(JSON.stringify(CLUB0));
 C.cups = C.cups || 0;
+const BLASON_SCORE = 20; // points d'écran
 let kitAdverse = null; // tenue portée par l'adversaire, changée si elle ressemble à la nôtre
 let KIT = [],
   GK = [],
@@ -326,6 +330,8 @@ const cname = () => C.club.name.trim() || 'MON CLUB',
       .replace(/^(LES|LE|LA|FC|AS|RC|US) /, '')
       .replace(/[^A-ZÀ-Ü0-9]/g, '')
       .slice(0, 3) || 'CLB';
+/* Notre club, tel que le blason le demande. */
+const nous = () => ({ name: cname(), ab: abbr(), kit: C.club.kit });
 /* Contraste garanti : l'adversaire passe en tenue extérieure si les couleurs se ressemblent, les gardiens se distinguent des deux équipes. */
 function setKits() {
   const m = C.club.kit,
@@ -337,10 +343,10 @@ function setKits() {
       ['#17181f', '#f2c81b'],
       ['#f2c81b', '#17181f'],
     ].sort((x, y) => gap(y[0], a) - gap(x[0], a))[0];
-    f = { shirt: o[0], pat: 'uni', mot: o[1], shorts: o[0], socks: o[0] };
+    f = gap(main(foe.ext), a) >= 150 ? foe.ext : { shirt: o[0], pat: 'uni', mot: o[1], shorts: o[0], socks: o[0] };
   }
   kitAdverse = f;
-  KIT = [fullKit(m, cname(), '#f2f4f6'), fullKit(f, foe.name, '#22262e')];
+  KIT = [fullKit(m, cname(), '#f2f4f6', nous()), fullKit(f, foe.name, '#22262e', foe)];
   const b = main(f),
     c = ['#2fae5b', '#f07b1a', '#e7d21c', '#8a4fc9', '#38bdc9'].sort(
       (x, y) => Math.min(gap(y, a), gap(y, b)) - Math.min(gap(x, a), gap(x, b)),
@@ -350,11 +356,12 @@ function setKits() {
       { shirt: c[i], pat: 'uni', mot: '#17181f', shorts: '#17181f', socks: c[i] },
       i ? foe.name : cname(),
       KIT[i].boots,
+      i ? foe : nous(),
     ),
   );
   const q = document.querySelectorAll('#sb .t0,#sb .t1');
-  q[0].textContent = abbr();
-  q[1].textContent = foe.ab;
+  q[0].innerHTML = imageBlason(nous(), BLASON_SCORE) + abbr();
+  q[1].innerHTML = foe.ab + imageBlason(foe, BLASON_SCORE);
   q[0].style.borderColor = lum(a) < 0.12 ? m.mot : a;
   q[1].style.borderColor = lum(b) < 0.12 ? '#e9edf5' : b;
 }
@@ -367,11 +374,10 @@ function theme() {
   r.setProperty('--clubink', ink(c));
 }
 theme();
-const NAMES = [
-    ['MOREL', 'DIALLO', 'PETIT', 'ROSSI', 'LEROY', 'KANTE', 'BASTOS', 'VASSEUR'],
-    ['COSTA', 'WEBER', 'NKOSI', 'HANSEN', 'MARIN', 'SILVA', 'OKORO', 'LUND'],
-  ],
-  CH = ['a', 'b', 'c', 'd', 'b', 'a', 'd', 'c'];
+/* Nos coéquipiers ; ceux d'en face viennent de leur club. */
+const PARTENAIRES = ['BRIVEAU', 'SANKHO', 'TAVERNEL', 'ROSCARD', 'LEVANTI', 'OUMAREK', 'BASTIDE', 'VERCOUR'];
+const nomJoueur = (p) => (p.team ? foe.joueurs : PARTENAIRES)[p.slot];
+const CH = ['a', 'b', 'c', 'd', 'b', 'a', 'd', 'c'];
 let figs = [],
   w = null,
   inp = { mx: 0, mz: 0, sprint: false },
@@ -393,6 +399,7 @@ function visageBot(p) {
   const mien = VIS.actif() ? -1 : 'abcdefghijklmnop'.indexOf(C.char);
   return autre(p.team === 0 && rang(p.slot) === mien ? rang(+C.pos) : rang(p.slot));
 }
+const OR_VEDETTE = '#e8b923'; // chaussures dorées : la vedette adverse se repère de loin
 /* p : joueur du match, ou { team, slot, line, num, mv, prof } sur l'accueil ; ami : visage enregistré qui prend sa place */
 function figureBot(p, ami, scale) {
   const chaussures = ['#15171b', '#f2f2ee', '#15171b', '#e9e23a', '#ff6b1c', '#1aa3d9', '#f2f2ee'];
@@ -403,9 +410,9 @@ function figureBot(p, ami, scale) {
     kit: {
       ...(p.line === 'G' ? GK : KIT)[p.team],
       small: true,
-      boots: chaussures[(p.slot * 5 + p.team * 3) % 7],
+      boots: p.vedette ? OR_VEDETTE : chaussures[(p.slot * 5 + p.team * 3) % 7],
       number: ami ? ami.num : numOf(p),
-      name: ami ? ami.nom : NAMES[p.team][p.slot],
+      name: ami ? ami.nom : nomJoueur(p),
     },
     mv: p.mv,
     profil: p.prof,
@@ -473,7 +480,7 @@ function newFigs() {
             scale: 1,
           })
         : figureBot(p, mo, 0.97 + ((i * 5) % 9) * 0.0075);
-    p.label = hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot];
+    p.label = hu ? C.name : mo ? mo.nom : nomJoueur(p);
     scene.add(f.root);
     f.fx = { dk: 0, ds: 1, hi: 0, sl: 0, hold: 0, thr: 0 };
     return f;
@@ -1772,18 +1779,21 @@ let note = '',
 let bt = 0;
 /* seuls ces titres s'affichent en grand ; les autres arrivent en plein jeu et ne doivent pas le cacher */
 const GRANDS = /^(BUT|Mi-temps|Fin|Penalty|Tirs au but)/;
-function banner(a, b, t) {
+/* club : son blason au-dessus du titre */
+function banner(a, b, t, club) {
   if (note && /Coup franc|Penalty/.test(a)) {
     b = /^À vous/.test(b) ? b : note; // la consigne passe avant le nom du fautif
     t = 2;
   }
   note = '';
   $('ban').children[0].textContent = a;
+  if (club) $('ban').children[0].insertAdjacentHTML('afterbegin', imageBlason(club, BLASON_AVANT_MATCH));
   $('ban').classList.toggle('grand', GRANDS.test(a));
   $('ban').children[1].textContent = b || '';
   $('ban').classList.add('on');
   bt = t || 1.4;
 }
+const BLASON_AVANT_MATCH = 46; // points d'écran
 const RN = {
   cf: 'Coup franc',
   penalty: 'Penalty',
@@ -1885,8 +1895,12 @@ function events() {
       if (e.rtype === 'kickoff' && w.clock < 1) {
         banner(
           foe.name + ' (' + (foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0)) + ')',
-          K.CUP.STY[foe.sty] + (df ? '\nVotre défi : ' + df.t.charAt(0).toLowerCase() + df.t.slice(1) : ''),
-          3.6,
+          K.CUP.STY[foe.sty] +
+            '\nÀ surveiller : ' +
+            w.teams[1][foe.vedette].label +
+            (df ? '\nVotre défi : ' + df.t.charAt(0).toLowerCase() + df.t.slice(1) : ''),
+          4.2,
+          foe,
         );
         snap = true;
         continue;
@@ -2584,7 +2598,7 @@ const pick = () => {
   return K.CUP.CLUBS[l[(Math.random() * l.length) | 0]];
 };
 /* clubs de l'écran du championnat, le nôtre compris */
-const clubsLigue = () => ({ ...K.CUP.CLUBS, moi: { name: cname(), kit: C.club.kit } });
+const clubsLigue = () => ({ ...K.CUP.CLUBS, moi: nous() });
 const niveauxLigue = () =>
   Object.fromEntries(Object.entries(K.CUP.CLUBS).map(([id, c]) => [id, c.r + K.LIGUE.AJ[C.lig.d]]));
 /* score : [nous, eux] ; renvoie la ligne à afficher en fin de match */
@@ -2618,7 +2632,7 @@ function start(ev, train, cup, lig) {
     ko: cupOn,
     prof: C.prof,
     attr: K.simAttr(C.prof, P0()),
-    foe: { r: foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0), sty: foe.sty, sys: foe.sys },
+    foe: { r: foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0), sty: foe.sty, sys: foe.sys, vedette: foe.vedette },
     nous: { sys: C.sys, sty: C.sty },
     train,
     offside: C.off && !train,
@@ -3139,7 +3153,8 @@ function showCup() {
   }
   const c = C.cup;
   sheet('cup');
-  const nm = (i) => (i === 'moi' ? `<b>${cname()}</b>` : i ? U.CLUBS[i].name : '...');
+  const logo = (i) => imageBlason(i === 'moi' ? nous() : U.CLUBS[i], BLASON_LISTE);
+  const nm = (i) => (i === 'moi' ? logo(i) + `<b>${cname()}</b>` : i ? logo(i) + U.CLUBS[i].name : '...');
   $('cupT').innerHTML = U.ROUND.map((n, r) => {
     const t = c.t[r] || [],
       k = [4, 2, 1][r];

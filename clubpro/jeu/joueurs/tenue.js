@@ -1,7 +1,9 @@
 /* Dessin du maillot, du short et des chaussures. */
 import * as THREE from 'three';
+import { peindreBlason } from '../blasons.js';
 
 /* ----- Maillot : dessiné sur le patron du t-shirt ----- */
+const BLASON_MAILLOT = 46; // points du patron, sur 1024
 let shoeImg = null;
 
 export function kitTexture(k) {
@@ -34,6 +36,22 @@ export function kitTexture(k) {
     g.lineTo(0.74 * S, 0.4 * S);
     g.stroke();
     g.restore();
+  }
+  if (k.eclair) {
+    // un éclair devant et un derrière, du col à l'ourlet
+    for (const milieu of [0.165, 0.562]) {
+      const X = (x) => (milieu + x) * S;
+      g.fillStyle = k.eclair;
+      g.beginPath();
+      g.moveTo(X(0.13), 0);
+      g.lineTo(X(-0.12), 0.225 * S);
+      g.lineTo(X(-0.01), 0.225 * S);
+      g.lineTo(X(-0.12), 0.42 * S);
+      g.lineTo(X(0.13), 0.165 * S);
+      g.lineTo(X(0.03), 0.165 * S);
+      g.lineTo(X(0.18), 0);
+      g.fill();
+    }
   }
   g.fillStyle = k.sleeve || k.shirt;
   g.fillRect(0.715 * S, 0, 0.285 * S, S * 0.42);
@@ -117,32 +135,7 @@ export function kitTexture(k) {
   } catch (e) {}
   g.font = '800 27px "Barlow Condensed","Arial Narrow",Arial,sans-serif';
   g.fillText(String(k.number), 0.505 * S, 0.124 * S);
-  {
-    const x = 0.611 * S,
-      y = 0.113 * S;
-    const ec = (r, c) => {
-      g.fillStyle = c;
-      g.beginPath();
-      g.moveTo(x - r, y - r * 1.05);
-      g.quadraticCurveTo(x, y - r * 1.35, x + r, y - r * 1.05);
-      g.lineTo(x + r, y + r * 0.2);
-      g.quadraticCurveTo(x + r * 0.8, y + r * 1.0, x, y + r * 1.45);
-      g.quadraticCurveTo(x - r * 0.8, y + r * 1.0, x - r, y + r * 0.2);
-      g.fill();
-    };
-    ec(15, k.num);
-    ec(12.6, k.shirt);
-    g.save();
-    g.globalAlpha = 0.9;
-    g.fillStyle = k.trim;
-    g.fillRect(x - 2.2, y - 13, 4.4, 28);
-    g.fillRect(x - 12, y - 4, 24, 4);
-    g.restore();
-    g.fillStyle = k.num;
-    g.beginPath();
-    g.arc(x, y - 1.5, 4.6, 0, 7);
-    g.fill();
-  }
+  if (k.club) peindreBlason(g, k.club, 0.611 * S, 0.113 * S, BLASON_MAILLOT);
   g.fillStyle = k.shorts;
   g.fillRect(0, 0.42 * S, 0.8 * S, 0.58 * S);
   g.fillStyle = k.socks;

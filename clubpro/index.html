@@ -52,7 +52,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #sb span{padding:0 9px;background:var(--panel)}#sb .t0{border-left:5px solid var(--red)}#sb .t1{border-right:5px solid #e9edf5}#sb .sc{background:#f5f7fa;color:#0a0f1c}#sb .ck{background:#0a0f1c;min-width:44px;text-align:center}
 #tools{top:10px;right:10px;display:flex;gap:6px}#tools button{background:var(--panel);border:1px solid var(--line);border-radius:6px;height:34px;padding:0 11px;font-weight:700;font-size:13px}
 #ban{left:0;right:0;top:19%;padding:0 18px;box-sizing:border-box;text-wrap:balance;white-space:pre-line;text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;text-shadow:0 2px 14px rgba(0,0,0,.75)}#ban.on{opacity:1;transform:none}
-#ban .big{font-size:25px}#ban.grand .big{font-size:44px}#ban .big{font-weight:800;line-height:1;letter-spacing:.01em}#ban small{font-size:15px;font-weight:700;color:#e5eaf2}
+.bl{vertical-align:middle;margin:0 6px 0 0}#sb .bl{margin:-3px 5px 0 0}#sb .t1 .bl{margin:-3px 0 0 5px}#ban .bl{margin:0 10px 4px 0;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}#ban .big{font-size:25px}#ban.grand .big{font-size:44px}#ban .big{font-weight:800;line-height:1;letter-spacing:.01em}#ban small{font-size:15px;font-weight:700;color:#e5eaf2}
 #rad{left:10px;top:70px;width:92px;height:60px;pointer-events:none;transition:opacity .25s}#rad.grande{width:124px;height:81px}
 #bal{left:0;top:0;z-index:4;width:0;height:0;pointer-events:none;--c:#ff4b4b}#bal.nous{--c:#3ddc74}#bal i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;box-sizing:border-box;background:var(--c);border:1.5px solid rgba(8,12,22,.75);transform:rotate(45deg);border-radius:2px}#bal.nous i{border-radius:50%}#bal b{display:none;position:absolute;left:0;top:0}#bal.bord b{display:block}#bal b::after{content:"";position:absolute;left:9px;top:-6px;border:6px solid transparent;border-left:8px solid var(--c);border-right:0;filter:drop-shadow(0 0 1px #000)}#bal.bord i{left:-6px;top:-6px;width:12px;height:12px}
 #aide{top:76px;left:74px;right:10px;box-sizing:border-box;padding:8px 12px;border-radius:8px;background:rgba(10,15,28,.82);border-left:4px solid #f2b705;font-weight:700;font-size:15px;line-height:1.25;opacity:0;transition:opacity .2s;pointer-events:none}#aide.on{opacity:1}#aide.fait{border-left-color:#3ddc74}#aide.fait::after{content:" ✓";color:#3ddc74}.btn.conseil{animation:conseil .9s ease-in-out infinite alternate}@keyframes conseil{to{box-shadow:0 0 0 7px rgba(242,183,5,.55)}}
@@ -210,6 +210,7 @@ details{margin:10px 0;color:var(--mut)}summary{color:var(--ink);font-weight:700}
 <div id="end" class="sheet" hidden></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script type="module" src="jeu/sim.js"></script>
+<script src="jeu/clubs.js"></script>
 <script src="jeu/career.js"></script>
 <script type="module" src="jeu/game.js"></script>
 </body>

@@ -3,7 +3,7 @@ import { ATT, P, clamp, segDist, vOf, xOf, zOf } from './base.js';
 import { offsideLine } from './arrets.js';
 import { nearestOppDist } from './deplacement.js';
 import { passSpeed } from './passes.js';
-import { TW } from './equipes.js';
+import { TW, VEDETTE } from './equipes.js';
 import { chanceLevee, dureeVol, enContre, essaisLeves, humeur, surprendDefenseur, temper } from './variete.js';
 import { coutRecul } from './appel.js';
 
@@ -212,6 +212,17 @@ function analyse(w) {
 /* Meilleure passe : dans les pieds, dans la course ou en profondeur. */
 const LEADS = [0, 2.5, 5, 8];
 
+/* Goût du club pour cette passe : vers l'avant, vers les côtés, vers sa vedette. Zéro pour une équipe sans consigne. */
+const AVANT_M = 18; // au-delà, avancer davantage n'attire pas plus
+const COTE_M = 11; // on est sur l'aile à partir d'ici
+function goutClub(w, p, m, x, z) {
+  const T = p.team;
+  const g = w.tw[T];
+  const avance = clamp(((z - p.z) * ATT[T]) / AVANT_M, -1, 1);
+  const elan = g.vert + (enContre(w, T) ? g.jaillit : 0);
+  return elan * avance + (Math.abs(x) > COTE_M ? g.aile * 0.014 : 0) + (m.vedette ? VEDETTE.cherche : 0);
+}
+
 function choosePass(w, p) {
   const T = p.team,
     b = w.ball,
@@ -278,6 +289,7 @@ function choosePass(w, p) {
       if (m.line === 'G') s -= 0.012;
       if (!L && d0 < 15 && (m.z - p.z) * att < 7) s -= lasse;
       s -= recul;
+      s += pr * goutClub(w, p, m, x, z);
       s += (w.rnd() + w.rnd() - 1) * jit;
       if (s > bs) {
         bs = s;
@@ -296,6 +308,7 @@ function choosePass(w, p) {
       const val = worth(T, e.x, e.z) * (0.6 + 0.4 * Math.min(1, sp / 4));
       let s = pr * (val + 0.011 * Math.min(1, sp / 5) + envieLob) - (1 - pr) * (0.016 + 0.3 * worth(1 - T, e.x, e.z));
       if (m.isHuman) s += 0.014 * pr + (demande ? w.tw[T].call * pr : 0);
+      s += pr * goutClub(w, p, m, e.x, e.z);
       s += (w.rnd() + w.rnd() - 1) * jit;
       if (s > bs) {
         bs = s;

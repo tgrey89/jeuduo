@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 74`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 75`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -30,6 +30,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `stadium.js`, `post.js` | stade, effets d'image |
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
+| `clubs.js`, `blasons.js` | les sept clubs adverses (nom, devise, tenues, joueurs, vedette, style) ; dessin des blasons |
 | `championnat.js`, `ecran_championnat.js` | championnat : règles et classement ; écran |
 | `son.js`, `sons.json` | sons |
 | `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
@@ -382,6 +383,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Piège : une image fixe ne montre pas un à-coup. Les bras se contrôlent aussi en mouvement, en comparant l'angle d'une image à la suivante sur 24 000 poses.
 - Coût sur PC, 844 × 390, trois passages alternés : 15,3 à 19,7 ms par image en v73, 15,5 à 15,9 ms en v74.
 
+## v75 : identité des clubs
+
+- Demande de Thibaut : noms plus percutants, vrai blason et vraie façon de jouer par club. Regalia (possession), Scorpion (contre), Forge Noire (pressing), La Foudre (jeu direct), Maelstrom (ailes), Bastion (bloc bas), Grand Cerf (duels). Noms, joueurs et blasons inventés ; recherche faite, non exhaustive, d'un club réel du même nom (« Trident FC » écarté pour cela).
+- Les clés (`rivage`, `corons`...) sont dans les sauvegardes : on change les noms, jamais les clés.
+- `blasons.js` dessine tout en tracés, sans image : listes, score, annonce d'avant-match, maillot. Le club du joueur a un écu avec ses trois lettres.
+- Chaque club a un joueur vedette (chaussures dorées, « À surveiller » avant le match), un peu meilleur (`VEDETTE` dans `match/equipes.js`).
+- Styles : le réglage `prog` n'était jamais lu, donc les clubs jouaient presque pareil. Réglages nouveaux, neutres par défaut : `vert`, `jaillit`, `serre`, `force`. À niveau égal sur 24 matchs : Regalia 58 % de ballon ; Forge Noire défend à 28,4 m et fait 2,6 fautes ; Bastion à 18,8 m.
+- Équilibre : 100 matchs entre équipes neutres, résultats identiques à la v73. À leur vrai niveau, 20 matchs par club : 1,00 à 1,55 point par match, sauf Bastion 0,25 (peut-être trop faible, à revoir avec plus de matchs).
+- Contrôle nouveau : `identites.js` (node).
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
@@ -390,6 +401,7 @@ Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
+- Clubs : supporters et stade propres à chacun (demandé par Thibaut), prochaine version. Bastion à renforcer si la faiblesse se confirme.
 - Demandé par Thibaut, deux jauges d'endurance. Globale : baisse pendant tout le match. Instantanée : permet les accélérations, se vide et se recharge. Vide, le bouton sprint ne donne qu'un trot léger, sans mouvement de caméra. Début de sprint : pointe d'accélération, puis vitesse de pointe. Sprint long : flou et tremblement plus forts. Énergie basse : vue trouble, vision sur les côtés réduite, tirs moins bons.
 - Demandé par Thibaut : taille des joueurs réglable et tailles au hasard ; taille et poids jouent sur les qualités.
 - Joueuses : le texte du sponsor est serré sur le buste.

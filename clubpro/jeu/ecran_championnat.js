@@ -1,5 +1,6 @@
 /* Écran du championnat : textes et tableaux à partir de la saison. Ne décide rien : les règles sont dans championnat.js. */
 import { DESCENDENT, JOURNEES, MONTENT, adversaire, affiches, classement, finie, rang } from './championnat.js';
+import { BLASON_LISTE, imageBlason } from './blasons.js';
 
 const DERNIERE_DIVISION = 5;
 const ISSUES = {
@@ -17,7 +18,7 @@ const texteSeul = (t) =>
 
 /* clubs : { id: { name, kit } }, 'moi' compris */
 function nomDe(clubs, id) {
-  const nom = texteSeul(clubs[id].name);
+  const nom = imageBlason(clubs[id], BLASON_LISTE) + texteSeul(clubs[id].name);
   return id === 'moi' ? `<b>${nom}</b>` : nom;
 }
 
@@ -27,7 +28,7 @@ function tableau(saison, clubs) {
     const descend = saison.division < DERNIERE_DIVISION && i >= tous.length - DESCENDENT;
     return `<tr class="${monte ? 'haut' : descend ? 'bas' : ''}${l.id === 'moi' ? ' moi' : ''}">
       <td>${i + 1}</td>
-      <th scope="row"><i style="background:${texteSeul(clubs[l.id].kit.shirt)}"></i>${nomDe(clubs, l.id)}</th>
+      <th scope="row">${nomDe(clubs, l.id)}</th>
       <td>${l.joues}</td><td>${l.gagnes}</td><td>${l.nuls}</td><td>${l.perdus}</td>
       <td>${signe(l.pour - l.contre)}</td><td class="pts">${l.points}</td></tr>`;
   });

@@ -1,0 +1,95 @@
+/* Les sept clubs adverses : nom, couleurs, façon de jouer et joueurs. Tout est inventé.
+   Les clés (calanque, corons...) sont dans les sauvegardes : on change le nom d'un club, jamais sa clé.
+   r : niveau ; sty : façon de jouer (STYLE dans match/equipes.js) ; ext : tenue de rechange ;
+   joueurs : du gardien au buteur ; vedette : place, dans cette liste, du joueur le plus dangereux. */
+(function (root) {
+  'use strict';
+  const tenue = (shirt, pat, mot, shorts, socks) => ({ shirt, pat, mot, shorts, socks });
+  root.CLUBS = {
+    calanque: {
+      name: 'Regalia',
+      ab: 'REG',
+      devise: 'Le jeu est à nous',
+      sys: '2-3-2',
+      sty: 'possession',
+      r: 78,
+      kit: tenue('#f4f5f7', 'uni', '#6d3aa8', '#f4f5f7', '#f4f5f7'),
+      ext: tenue('#3d2070', 'uni', '#e9c46a', '#3d2070', '#3d2070'),
+      joueurs: ['VALTORR', 'ESKARD', 'MONTREVEL', 'DORSANE', 'AURIBEL', 'LISANDRE', 'CASTELMOR', 'OZANNE'],
+      vedette: 4,
+    },
+    garrigue: {
+      name: 'Scorpion',
+      ab: 'SCO',
+      devise: 'Une seule piqûre',
+      sys: '3-3-1',
+      sty: 'contre',
+      r: 75,
+      kit: tenue('#dcb878', 'bande', '#6e1f35', '#6e1f35', '#dcb878'),
+      ext: tenue('#5a162a', 'uni', '#dcb878', '#5a162a', '#5a162a'),
+      joueurs: ['BRAZAC', 'TORREL', 'MAGHAR', 'OSTRIC', 'SEFARO', 'DJERAN', 'ZAKARIN', 'CALZADE'],
+      vedette: 6,
+    },
+    corons: {
+      name: 'Forge Noire',
+      ab: 'FOR',
+      devise: 'On ne lâche rien',
+      sys: '2-2-3',
+      sty: 'pressing',
+      r: 74,
+      kit: tenue('#17181f', 'cerceaux', '#f0641e', '#17181f', '#17181f'),
+      ext: tenue('#f0641e', 'uni', '#17181f', '#f0641e', '#f0641e'),
+      joueurs: ['HAMMERLIN', 'KOVARD', 'STEENBRUG', 'MARTELAC', 'BRANDEL', 'WOLCZAK', 'FERRANT', 'TISONNE'],
+      vedette: 3,
+    },
+    beffroi: {
+      name: 'La Foudre',
+      ab: 'FOU',
+      devise: 'Frapper le premier',
+      sys: '3-2-2',
+      sty: 'direct',
+      r: 72,
+      kit: tenue('#2348c8', 'eclair', '#ffd91f', '#2348c8', '#ffd91f'),
+      ext: tenue('#ffd91f', 'uni', '#2348c8', '#2348c8', '#ffd91f'),
+      joueurs: ['ORAGEL', 'VOLTAN', 'DECKERS', 'NIMBARD', 'GALVANE', 'STORMAN', 'ECLARD', 'TONNELIER'],
+      vedette: 6,
+    },
+    rivage: {
+      name: 'Maelstrom',
+      ab: 'MAE',
+      devise: 'Personne ne remonte',
+      sys: '2-2-3',
+      sty: 'ailes',
+      r: 70,
+      kit: tenue('#0b6470', 'uni', '#8fe3d6', '#0a2f3d', '#0b6470'),
+      ext: tenue('#a9ece1', 'uni', '#0a2f3d', '#0a2f3d', '#a9ece1'),
+      joueurs: ['KERVOAL', 'NORDAVE', 'SKAGEN', 'BRISANTI', 'LOFODE', 'VAGNARD', 'TOURVILLON', 'MAREK'],
+      vedette: 5,
+    },
+    granit: {
+      name: 'Bastion',
+      ab: 'BAS',
+      devise: 'Rien ne passe',
+      sys: '3-3-1',
+      sty: 'bloc',
+      r: 68,
+      kit: tenue('#c9cdd6', 'moitie', '#17264d', '#17264d', '#17264d'),
+      ext: tenue('#17264d', 'uni', '#c9cdd6', '#17264d', '#17264d'),
+      joueurs: ['ROCHEFER', 'GRANVAL', 'MURATEL', 'DONJAC', 'PILARD', 'CRENOLLE', 'REMPARD', 'KASTELL'],
+      vedette: 0,
+    },
+    sapins: {
+      name: 'Grand Cerf',
+      ab: 'CER',
+      devise: 'La forêt répond',
+      sys: '3-2-2',
+      sty: 'physique',
+      r: 66,
+      kit: tenue('#14532f', 'uni', '#f1ead8', '#f1ead8', '#14532f'),
+      ext: tenue('#f1ead8', 'uni', '#14532f', '#14532f', '#f1ead8'),
+      joueurs: ['BOISSARD', 'TANNWALD', 'HETREAU', 'ORMELLE', 'RAMURE', 'FALKENAU', 'BRAMELL', 'EPICEAL'],
+      vedette: 2,
+    },
+  };
+  for (const [id, club] of Object.entries(root.CLUBS)) club.id = id;
+})(typeof window !== 'undefined' ? window : globalThis);
