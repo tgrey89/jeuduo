@@ -1,0 +1,139 @@
+/* Matières : peau, tissu, cheveux. */
+import * as THREE from 'three';
+import { STYLES, matiereMeches } from '../cheveux.js';
+import { BI, TX } from './donnees.js';
+import { CHEV, COUPES, GLS, poil } from './coiffure.js';
+
+/* Matières : occlusion des creux, tissu (maille et reflet rasant), peau (lumière qui diffuse sous la surface, grain, transpiration). */
+function dress(m, kind, far, rac) {
+  const gt = kind === 'skin' && m.userData.gant,
+    te = !!m.userData.tete;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float ao;varying float vAO;varying vec2 vDU;' +
+          (kind === 'skin' ? 'attribute vec4 tc;varying vec4 vT;' : ''),
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvAO=ao;vDU=uv;' +
+          (kind === 'skin' ? 'vT=tc;' : '') +
+          (gt
+            ? `vGt=(abs(float(skinIndex.x)-${BI('LeftHand')}.)<.5||abs(float(skinIndex.x)-${BI('RightHand')}.)<.5)?skinWeight.x:0.;`
+            : ''),
+      );
+    if (gt) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGt;');
+    if (rac) sh.uniforms.rac = { value: rac.c };
+    let f = sh.fragmentShader.replace(
+      '#include <common>',
+      '#include <common>\nvarying float vAO;varying vec2 vDU;' +
+        (kind === 'skin' ? 'varying vec4 vT;uniform vec3 rac;' + GLS : ''),
+    );
+    if (kind === 'skin')
+      f = f.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+      bool oeil=${te ? 'vDU.x<.25&&vDU.y<.25' : 'vDU.x>.858&&vDU.y>.862'};if(vT.y>.1&&!oeil){float d=vT.y-bord(vT.xyz)-(${(rac ? rac.l : 0).toFixed(3)})+(no(vDU*260.)-.5)*.05;float k=smoothstep(-.03,.07,d)*vT.w*(.72+.28*ha(floor(vDU*620.)));diffuseColor.rgb=mix(diffuseColor.rgb,rac*.5,k*${(rac ? rac.k : 0.9).toFixed(2)});}`,
+      );
+    if (gt)
+      f = f.replace('#include <common>', '#include <common>\nvarying float vGt;').replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3(.86,.16,.07),step(.62,fract((vDU.x+vDU.y)*26.)))*(.88+.12*step(.3,q));if(vGt<.62)diffuseColor.rgb=vec3(.05,.055,.07);}`,
+      ); // gants du gardien
+    if (kind === 'kit')
+      f = f.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+      {vec2 k=vDU*vec2(420.,470.);float fw=fwidth(k.x)+fwidth(k.y),z=clamp(1.-fw*.9,0.,1.);float d=smoothstep(.16,.34,length(fract(vec2(k.x+.5*mod(floor(k.y),2.),k.y))-.5));if(vDU.y>.31)diffuseColor.rgb*=mix(1.,.74+.26*d,z);}`,
+      );
+    if (kind === 'skin')
+      f = f.replace(
+        '#include <roughnessmap_fragment>',
+        `float gr=fract(sin(dot(floor(vDU*900.),vec2(12.99,78.23)))*43758.5);float roughnessFactor=roughness+(gr-.5)*.16*clamp(1.-fwidth(vDU.x)*600.,0.,1.);if(oeil)roughnessFactor=.12;`,
+      );
+    if (kind === 'kit') {
+      sh.uniforms.pl = { value: TX.kit_n };
+      f = f.replace('#include <common>', '#include <common>\nuniform sampler2D pl;float kC=1.;').replace(
+        '#include <normal_fragment_maps>',
+        `
+      {vec3 kp=texture2D(pl,vDU).xyz;kC=clamp(1.+(kp.z-.64)*${far ? '.8' : '.95'},.30,1.3);
+      #ifdef USE_NORMALMAP_TANGENTSPACE
+      vec3 mapN=vec3((kp.xy*2.-1.)*normalScale,0.);mapN.z=sqrt(max(.06,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);
+      #endif
+      }`,
+      );
+    }
+    f = f.replace(
+      '#include <aomap_fragment>',
+      `#include <aomap_fragment>
+      float vA=${kind === 'skin' ? 'oeil?1.:vAO' : 'vAO'},aO=vA*vA;reflectedLight.indirectDiffuse*=aO;reflectedLight.indirectSpecular*=aO;reflectedLight.directDiffuse*=mix(.45,1.,vA);reflectedLight.directSpecular*=vA;
+      float nV=saturate(dot(normal,geometryViewDir));${far ? 'reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.37)*aO;' : ''}` +
+        {
+          kit: `reflectedLight.directDiffuse*=kC;reflectedLight.indirectDiffuse*=kC*kC;reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*pow(1.-nV,3.5)*.9*aO;`,
+          skin: `float nL=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=.88;if(vT.y<-5.)reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.42,.16,.08)*directionalLights[0].color*.085*smoothstep(-.4,.08,nL)*smoothstep(.55,.02,nL)*vAO;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.36,.29,.25)*pow(1.-nV,3.)*aO;if(oeil)reflectedLight.indirectDiffuse+=diffuseColor.rgb*.30;`,
+          hair: `reflectedLight.indirectDiffuse+=vec3(.035,.03,.026)*pow(1.-nV,2.);`,
+        }[kind],
+    );
+    sh.fragmentShader = f;
+  };
+  m.customProgramCacheKey = () =>
+    'd' + kind + (gt ? 'g' : '') + (te ? 't' : '') + (far ? 1 : 0) + (rac ? rac.l + '_' + rac.k : '');
+  m.userData.rac = rac;
+  return m;
+}
+
+/* Version légère pour les joueurs éloignés : même texture, éclairage simple. */
+const farMat = {},
+  far = (m, kind) =>
+    (farMat[m.uuid] =
+      farMat[m.uuid] ||
+      dress(
+        Object.assign(
+          new THREE.MeshLambertMaterial({ map: m.map, color: m.color, alphaTest: m.alphaTest, side: m.side }),
+          { userData: { gant: m.userData.gant, tete: m.userData.tete } },
+        ),
+        kind,
+        true,
+        m.userData.rac,
+      ));
+
+const skinMat = {};
+
+const racine = (k, col) => ({ c: new THREE.Color(col), l: COUPES[k].ligne, k: k === 'r' ? 0.5 : 0.92 });
+
+export function skinMaterial(k, tint, gant) {
+  if (k === 'f') k = 'c';
+  const id = k + (tint || '') + (gant ? 'g' : '');
+  return (skinMat[id] =
+    skinMat[id] ||
+    dress(
+      Object.assign(
+        new THREE.MeshStandardMaterial({
+          map: TX['skin_' + k],
+          roughness: 0.54,
+          metalness: 0,
+          color: tint || (k === 'a' || k === 'd' ? 0xeedccf : 0xffffff),
+        }),
+        { userData: { gant: !!gant } },
+      ),
+      'skin',
+      false,
+      racine(k, CHEV[k]),
+    ));
+}
+
+const poils = {};
+
+function hairMaterial(k, col) {
+  const id = k + (col || ''),
+    q = STYLES[k] && new THREE.Color(col || CHEV[k]).multiplyScalar(1.5);
+  return (poils[id] = poils[id] ||
+    (q ? [matiereMeches(THREE, q), matiereMeches(THREE, q, true)] : 0) || [
+      poil(k, col || CHEV[k]),
+      poil(k, col || CHEV[k], true),
+    ]);
+}
+
+export { dress, far, farMat, hairMaterial, racine };

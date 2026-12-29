@@ -1,0 +1,78 @@
+/* Chargement des corps, animations et images. */
+import * as THREE from 'three';
+import { charge } from '../scan/repere.js';
+import { lireBase } from '../mm.js';
+import { carteVisage } from './visage.js';
+
+const F32 = { i8: Int8Array, f32: Float32Array, u16: Uint16Array, u8: Uint8Array, i16: Int16Array };
+
+let D = null,
+  AN = null,
+  TX = {},
+  PAS = null;
+
+const bin = async (u) => {
+  const s = atob((await (await fetch(u)).json()).base64),
+    y = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) y[i] = s.charCodeAt(i);
+  const b = y.buffer;
+  const n = new DataView(b).getUint32(0, true);
+  return { h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), b, o: 4 + n };
+};
+
+const tex = (u, srgb) =>
+  new Promise((ok, ko) =>
+    new THREE.TextureLoader().load(
+      u,
+      (t) => {
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        ok(t);
+      },
+      undefined,
+      ko,
+    ),
+  );
+
+export async function loadPlayers(base = '', progress = () => {}) {
+  await carteVisage(base);
+  const names = ['skin_a.jpg', 'skin_b.jpg', 'skin_c.jpg', 'skin_d.jpg', 'kit_n.jpg', 'shoe.jpg'];
+  let done = 0;
+  const T = (p) =>
+    p.then((v) => {
+      progress(++done / (names.length + 2));
+      return v;
+    });
+  const pas = charge('../pas.json', () => {}).catch((e) => {
+    console.warn('pas', e);
+    return null;
+  });
+  const r = await Promise.all([
+    T(bin(base + 'players.json')),
+    T(bin(base + 'anims.json')),
+    ...names.map((n) => T(tex(base + 'tex/' + n, !/kit_n|shoe/.test(n)))),
+  ]);
+  D = r[0];
+  const A = r[1];
+  names.forEach((n, i) => (TX[n.split('.')[0]] = r[i + 2]));
+  AN = {};
+  for (const k in A.h.clips) {
+    const c = A.h.clips[k];
+    AN[k] = {
+      ...c,
+      q: new Int16Array(A.b, A.o + c.q, c.n * A.h.bones.length * 4),
+      p: new Int16Array(A.b, A.o + c.p, c.n * 3),
+    };
+  }
+  {
+    const u = await pas;
+    if (u) PAS = lireBase(u, D.h.bones, D.h.chars.a_s.joints);
+  }
+  D.geo = {};
+}
+
+const arr = (a) => new F32[a[2]](D.b, D.o + a[0], a[1]);
+
+const BI = (n) => D.h.bones.indexOf(n);
+
+export { AN, BI, D, PAS, TX, arr };

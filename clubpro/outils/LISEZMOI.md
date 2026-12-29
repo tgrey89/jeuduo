@@ -12,7 +12,7 @@ Attention : sauf ceux marqués « Windows » plus bas, les scripts ont été éc
 | `tete/` | `modele.py` puis `simp.mjs` font `scan/tete.json` ; `fond.py` fait `fond.jpg` et `zones.png` ; `corr.py` fait `carte2.json` ; `cuire.py` fait `visages/` | ICT-FaceKit (MIT) ; images générées SFHQ (MIT) |
 | `son/` | `mix.py` fait `sons.json` | voir `CREDITS.md` |
 | `tests/` | `srv.py` sert le jeu en local ; `touch.py` contrôle les commandes ; `matchmm.py` et `pas.py` contrôlent les déplacements ; `profils.py` les visages ; `fin2.js`, `duel2.js`, `dehors.js`... simulent des matchs avec `sim.js` seul | Playwright et Chrome, Node.js |
-| `tests/` | Windows, rien à installer : `node vue.mjs <contrôle> <dossier de sortie>` ouvre le jeu dans Chrome ; contrôles `clips.mjs`, `gestes.mjs`, `fluide.mjs`, `ralenti.mjs` ; `node bilan.js <sim.js> <graine début> <graine fin>` compte les faits de match | Chrome, Node.js |
+| `tests/` | Windows, rien à installer : `node vue.mjs <contrôle> <dossier de sortie>` ouvre le jeu dans Chrome ; contrôles `clips.mjs`, `gestes.mjs`, `fluide.mjs`, `ralenti.mjs` ; `node bilan.js <sim.js> <graine début> <graine fin>` compte les faits de match ; `empreinte.js` et `empreinte_vue.mjs` prouvent qu'un rangement n'a rien changé | Chrome, Node.js |
 
 Python : `numpy scipy pillow trimesh embreex playwright`. Node : `meshoptimizer`, `three@0.170`.
 

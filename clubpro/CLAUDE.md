@@ -12,8 +12,8 @@
 
 | Partie | Peut utiliser | Ne doit jamais utiliser |
 |---|---|---|
-| Règles du match (`sim.js`) | rien d'autre | écran, son, three.js, `Math.random`, stockage |
-| Joueurs, stade, effets (`players.js`, `stadium.js`...) | three.js, leurs données | règles du match, menus |
+| Règles du match (`sim.js`, `match/`) | rien d'autre | écran, son, three.js, `Math.random`, stockage |
+| Joueurs, stade, effets (`players.js`, `joueurs/`, `stadium.js`...) | three.js, leurs données | règles du match, menus |
 | Son (`son.js`) | ses données | règles du match |
 | Progression (`career.js`) | rien d'autre | écran, stockage |
 | Visages (`scan/`) | son dossier | envoi d'image vers l'extérieur |
@@ -41,7 +41,7 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 ## Livrer
 
 1. Un sujet par version. Déplacer du code et changer le jeu sont deux commits différents.
-2. Un déplacement de code doit donner des matchs identiques, à graine égale, avant et après.
+2. Un déplacement de code doit donner des empreintes identiques avant et après (`outils/tests/empreinte.js`, `empreinte_vue.mjs`).
 3. Règle du match modifiée : 100 matchs avant, 100 après (`outils/tests/bilan.js`).
 4. Affichage modifié : images regardées, en paysage et en portrait, hommes et femmes.
 5. Version augmentée dans `game.js`, `MEMOIRE.md` complété, commit, accord de Thibaut, puis envoi.

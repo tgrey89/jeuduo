@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 40`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 41`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -16,7 +16,9 @@ paysage ; clavier ou manette sur PC.
 | `index.html` | écrans, réglages, aide |
 | `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
 | `game.js` | commandes, caméra, rendu, menus |
-| `players.js`, `players.json`, `anims.json` | joueurs 3D et animations |
+| `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
+| `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, visage, tenue, animation (`figure.js`) |
+| `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
 | `stadium.js`, `post.js` | stade, effets d'image |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `son.js`, `sons.json` | sons |
@@ -93,6 +95,12 @@ paysage ; clavier ou manette sur PC.
 - Ralenti : 42 valeurs par joueur et par image ; toute pose nouvelle doit y être enregistrée.
 - Avant-bras gauche troué bras levé : `geoTete` prenait une partie du bras pour la tête, car leurs zones de texture se touchent. Le tri tient compte de la place du sommet.
 - 104 matchs avant et après : buts 0,94 puis 1,07 ; tirs 6,37 puis 6,34 ; arrêts 2,07 puis 2,10 ; retournés 0,19 et têtes plongeantes 0,09 par match.
+## v41 : rangement
+- Le jeu n'a pas changé. `sim.js` et `players.js` ne sont plus que des entrées ; leur contenu est dans `match/` et `joueurs/`. Ci-dessus, « dans `sim.js` » ou « dans `players.js` » se lit : dans ces dossiers.
+- Mise en forme : Prettier 3 avec `.prettierrc.json`. Règles d'écriture : `CLAUDE.md`.
+- Preuve : `outils/tests/empreinte.js` (40 matchs) et `empreinte_vue.mjs` (os, corps, caméra, textes) donnent les mêmes valeurs qu'en v40. À relancer à chaque rangement.
+- `import` : une variable partagée se modifie seulement dans son fichier (exemple : `suisBallon` dans `match/deplacement.js`).
+- Reste à ranger : `game.js`, la fonction `update` de `joueurs/figure.js`, `index.html`.
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.
