@@ -236,6 +236,10 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôles : `appel.js` (node), `jauge.mjs` (jauge et match entier).
 - Reste faible : appel en courant vers l'avant (servi 37 %) ; le tacle debout réussit trop (87 %) et le glissé trop peu ; l'anneau de cible ignore la jauge ; la tête ignore le joystick.
 
+## v59 : boutons resserrés
+
+- `BD` (`game.js`) : 5 à 8 px entre deux boutons voisins au lieu de 24, fond et bords plus transparents, ombre sous le texte pour rester lisible sur la pelouse. Une place réglée à la main par le joueur (`C.btn`) n'est pas touchée.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

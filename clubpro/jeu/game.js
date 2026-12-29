@@ -590,12 +590,12 @@ async function measCopy(b) {
 }
 /* ---------- Placement des boutons (réglable, par orientation) ---------- */
 const BD = {
-    bPass: [84, 12, 70],
-    bShoot: [14, 80, 70],
-    bThru: [84, 148, 70],
-    bCross: [154, 80, 70],
-    bSprint: [190, 10, 60],
-    bSkill: [158, 154, 60],
+    bPass: [72, 12, 70],
+    bShoot: [14, 70, 70],
+    bThru: [72, 128, 70],
+    bCross: [130, 70, 70],
+    bSprint: [168, 6, 60],
+    bSkill: [150, 148, 60],
   },
   ori = () => (innerWidth > innerHeight ? 'L' : 'P');
 function layout() {
