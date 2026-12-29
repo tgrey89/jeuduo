@@ -1,4 +1,5 @@
 /* Arrêts de jeu, buts, sorties, fautes et hors-jeu. */
+import { heurte, stagger } from './duels.js';
 import { ATT, P, clamp, ev, vOf, xOf, zOf } from './base.js';
 import { place } from './match.js';
 import { filetDehors, montants, stepBall } from './ballon.js';
@@ -295,7 +296,8 @@ function checkBall(w) {
 }
 
 /* ---------- Fautes et hors-jeu ---------- */
-function foul(w, p, q, behind) {
+/* leger : poussée dans le dos, il perd l'équilibre sans tomber */
+function foul(w, p, q, behind, leger) {
   const T = q.team,
     D = p.team;
   w.fouls[D]++;
@@ -311,10 +313,13 @@ function foul(w, p, q, behind) {
   if (pen) siffle(w, 2, 'penalty', T, 0, ATT[T] * (P.HL - 9));
   else siffle(w, 1.7, 'cf', T, clamp(q.x, -P.HW + 1, P.HW - 1), clamp(q.z, -P.HL + 1.5, P.HL - 1.5));
   p.recoverT = 1;
-  q.fallT = 2.3;
+  const d = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+  if (leger) stagger(q, (q.x - p.x) / d, (q.z - p.z) / d, 0.5);
+  else q.fallT = 2.3;
   q.recoverT = 1.1;
 }
 
+const FAUTE_PROTEGE = 0.2; // il tourne le dos exprès : le contact n'est une faute que parfois
 /* Un joueur qui se jette et prend l'homme sans toucher le ballon : faute, surtout par derrière. */
 function checkFouls(w, dt) {
   const o = w.owner;
@@ -333,7 +338,11 @@ function checkFouls(w, dt) {
     if (d > 0.72) continue;
     p.hitChk = true;
     const behind = (dx * v.fx + dz * v.fz) / (d || 1) < -0.25;
-    if (w.rnd() < (behind ? 0.8 : 0.3)) {
+    if (v.shield && w.rnd() > FAUTE_PROTEGE) {
+      heurte(w, p, v);
+      return;
+    }
+    if (v.shield || w.rnd() < (behind ? 0.8 : 0.3)) {
       foul(w, p, v, behind);
       return;
     }

@@ -1940,7 +1940,12 @@ function events() {
     } else if (e.type === 'epaule') {
       son.at('corps', e.p.x, e.p.z, 1);
       if (e.human && e.win) banner('Duel gagné', '', 0.7);
-      else if (e.lost) banner('Duel perdu', 'Gardez GESTE pour protéger le ballon', 1);
+      else if (e.lost)
+        banner(
+          'Duel perdu',
+          e.protege ? 'Protéger ne dure pas : passez vite' : 'Gardez GESTE pour protéger le ballon',
+          1,
+        );
     } else if (e.type === 'choc') {
       if (e.f > 3) son.at('corps', e.p.x, e.p.z, cl(e.f * 0.09, 0.2, 0.7));
     } else if (e.type === 'retrait') {

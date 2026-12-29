@@ -5,6 +5,55 @@ import { face, move, nearestOpp } from './deplacement.js';
 import { setOwner } from './possession.js';
 import { strength } from './dribbles.js';
 
+/* Protection : solide au début, elle s'use. Le bot pousse, puis finit par faire sortir le ballon sur le côté. */
+const PROTEGE = 0.24; // chance en moins pour celui qui pousse
+const TIENT_S = 1.5; // durée pendant laquelle la protection reste entière
+const USURE = 0.16; // part de chance rendue à chaque seconde ensuite
+const USURE_MAX = 0.4;
+const COTE_MS = 2.6; // vitesse du ballon qui sort sur le côté
+const PERCUTE_MS = 4; // vitesse du choc au-delà de laquelle une charge fait tomber
+
+const protection = (q) => (q.shield ? PROTEGE - clamp((q.protT - TIENT_S) * USURE, 0, USURE_MAX) : 0);
+
+/* Le ballon quitte les pieds de q sans faute, poussé par p dans la direction (nx, nz). */
+function degage(w, p, q, nx, nz) {
+  const b = w.ball;
+  w.owner = null;
+  if (q.shield) {
+    const cote = w.rnd() < 0.5 ? -1 : 1;
+    b.vx = q.vx * 0.5 + nz * cote * COTE_MS;
+    b.vz = q.vz * 0.5 - nx * cote * COTE_MS;
+  } else {
+    b.vx = q.vx * 0.75 + p.vx * 0.25 - nx * 0.6 + q.fx * 1.1;
+    b.vz = q.vz * 0.75 + p.vz * 0.25 - nz * 0.6 + q.fz * 1.1;
+  }
+  q.kickCd = 0.5;
+  q.wind = null;
+  q.sk = null;
+  w.lastTouchTeam = q.team;
+  w.lastKicker = q;
+  w.passFrom = null;
+  w.passTarget = null;
+}
+
+/* Tacle lancé sur un joueur qui protège : les corps se heurtent, sans faute. */
+const TACLE_SORT = 0.4; // chance que le ballon sorte quand même
+function heurte(w, p, q) {
+  const d = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+  const nx = (q.x - p.x) / d;
+  const nz = (q.z - p.z) / d;
+  const sort = w.owner === q && w.rnd() < TACLE_SORT;
+  q.vx += nx * 1.2;
+  q.vz += nz * 1.2;
+  p.commitT = 0;
+  p.vx *= 0.3;
+  p.vz *= 0.3;
+  stagger(q, nx, nz, sort ? 0.4 : 0.2);
+  if (sort) degage(w, p, q, nx, nz);
+  else p.recoverT = Math.max(p.recoverT, 0.35);
+  ev(w, 'epaule', { p, q, win: sort, human: p.isHuman, lost: q.isHuman && sort, protege: true });
+}
+
 function lunge(p, tx, tz, sp, T) {
   const lx = tx - p.x,
     lz = tz - p.z,
@@ -142,9 +191,9 @@ function charge(w, p, q) {
     sq = strength(w, q);
   const dur = ((p.vx - q.vx) * -rx) / d + ((p.vz - q.vz) * -rz) / d; // vitesse du choc : bousculer passe, percuter non
   if (((back || far) && !q.isHuman) || (back && q.isHuman)) {
-    if (w.rnd() < (far ? 0.45 : dur > 4 ? 0.45 : 0.14) && !w.train) {
+    if (w.rnd() < (far ? 0.45 : dur > PERCUTE_MS ? 0.45 : 0.14) && !w.train) {
       ev(w, 'epaule', { p, q, win: false });
-      foul(w, p, q, false);
+      foul(w, p, q, false, dur < PERCUTE_MS);
       return;
     }
   }
@@ -159,7 +208,7 @@ function charge(w, p, q) {
   p.vz -= nz * 0.4;
   const own = w.owner === q,
     P = clamp(
-      0.44 + 1.15 * (sp - sq) + (q.isHuman ? -0.035 * (w.attr.drib - 3) : 0) - (back ? 0.2 : 0) - (q.shield ? 0.24 : 0),
+      0.44 + 1.15 * (sp - sq) + (q.isHuman ? -0.035 * (w.attr.drib - 3) : 0) - (back ? 0.2 : 0) - protection(q),
       0.08,
       0.88,
     ),
@@ -167,19 +216,10 @@ function charge(w, p, q) {
   stagger(q, nx, nz, win ? 0.5 : 0.2);
   if (!win) p.recoverT = Math.max(p.recoverT, 0.22);
   if (win && own) {
-    w.owner = null;
-    b.vx = q.vx * 0.75 + p.vx * 0.25 - nx * 0.6 + q.fx * 1.1;
-    b.vz = q.vz * 0.75 + p.vz * 0.25 - nz * 0.6 + q.fz * 1.1;
-    q.kickCd = 0.5;
-    q.wind = null;
-    q.sk = null;
-    w.lastTouchTeam = q.team;
-    w.lastKicker = q;
-    w.passFrom = null;
-    w.passTarget = null;
+    degage(w, p, q, nx, nz);
     if (p.isHuman) w.hs.duels++;
   }
-  ev(w, 'epaule', { p, q, win: win && own, human: p.isHuman, lost: q.isHuman && win && own });
+  ev(w, 'epaule', { p, q, win: win && own, human: p.isHuman, lost: q.isHuman && win && own, protege: q.shield });
 }
 
 function tryCharge(w, p) {
@@ -217,6 +257,8 @@ function shieldMove(w, p, dx, dz, dt) {
     return false;
   }
   p.shield = true;
+  p.protT = w.t - (p.protV ?? -9) > 0.3 ? 0 : p.protT + dt;
+  p.protV = w.t;
   p.sprinting = false;
   const ux = (p.x - q.x) / (p._nd || 1),
     uz = (p.z - q.z) / (p._nd || 1);
@@ -227,4 +269,4 @@ function shieldMove(w, p, dx, dz, dt) {
   return true;
 }
 
-export { charge, contact, lunge, shieldMove, stagger, tickPoke, tryCharge };
+export { charge, contact, heurte, lunge, shieldMove, stagger, tickPoke, tryCharge };

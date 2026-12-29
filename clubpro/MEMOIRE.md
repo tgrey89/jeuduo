@@ -339,6 +339,13 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mains : `joueurs/doigts.js` reconnaît les cinq doigts sur le maillage et les repose le long d'une ligne douce ; avant, pouce écarté et doigts en griffe. Vaut partout, match compris. Mains sur les hanches retirées de l'accueil : elles entraient dans le maillot.
 - Conseil « Zone bleue » : montré une seule fois (`info` dans `aide.js`), il ne retarde plus celui du tacle.
 
+## v70 : protéger le ballon
+
+- Retour de Thibaut : en protégeant, il se faisait presque toujours faucher avec faute. Cause : le joueur tourne exprès le dos, donc un tacle lancé comptait comme « par derrière » (faute 80 %, toujours avec chute).
+- Maintenant, un tacle sur un joueur qui protège est le plus souvent un choc sans faute (`heurte`, `duels.js`) : il tient, ou le ballon sort sur le côté. La protection s'use après 1,5 s (`TIENT_S`, `USURE`). Une charge légère dans le dos reste une faute, mais sans chute (`leger`, `foul`).
+- 400 duels de 6 s, protection lancée à l'arrivée du bot, niveau normal : faute 8 vers 3 %, ballon perdu sans faute 7 vers 17 %, gardé 86 vers 80 %. Difficile : perdu 7 vers 23 %, faute 13 vers 9 %. Contrôle nouveau : `protege.js`.
+- Vaut aussi pour les bots qui protègent. 100 matchs de bots : 246 vers 248 buts, fautes 180 vers 173.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
