@@ -28,6 +28,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, mains (`doigts.js`), visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
 | `stadium.js`, `post.js` | stade, effets d'image |
+| `pelouse.js`, `atelier.js` | pelouse, lignes et brins ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `son.js`, `sons.json` | sons |
 | `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
