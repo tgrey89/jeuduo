@@ -6,7 +6,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Barre Rentrante, version 50`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
+- **Version** : `Barre Rentrante, version 51`, en haut du chargement et de l’accueil, et en tête des mesures copiées.
   À incrémenter à chaque livraison (`jeu/version.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -175,6 +175,11 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `son.js` : on demande une famille (`tir`, `passe`, `pas`, `ooh`, `but`...), la variante est tirée au sort, jamais deux fois de suite la même. `manque(ecart)` : le public réagit selon la distance du tir au but ; `corner()` : claquements sur nos corners. Plafond de sortie contre la saturation.
 - Points faibles probables : `chant6` (notes inventées), `filet` (herbes froissées, aucun filet libre trouvé), `chant3` et `chant5` (montés), `poteau`. Écoute humaine à faire, sur iPhone aussi.
 - Contrôle : `sons.mjs` (décodage, noms demandés, niveaux, raccords).
+
+## v51 : passes moins claquées
+
+- Les passes de la v50 avaient environ 40 % de leur énergie au-dessus de 1000 Hz (4 % en v48) et une attaque deux fois plus sèche. `choc` (`outils/son/fabriquer.py`) reçoit `montee` et `bas` ; passes, tirs, rebonds et gants adoucis. Passes : centre vers 250 Hz, contre 500 à 900 en v50.
+- Repère : au-delà de 10 % d'énergie au-dessus de 1000 Hz, un coup de ballon claque comme une gifle.
 
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

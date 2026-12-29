@@ -180,15 +180,19 @@ def coup(nom, a, b, r=1.0, bas=None, haut=None, sortie=0.06):
     return crete(bords(hauteur(x, r), 0.001, sortie), 1)
 
 
-def choc(duree, couches, fin=0.05, presence=0.9, corps=2.4):
-    """Empile des coups (son, gain, retard), relève 900-4000 Hz (seule zone rendue par un téléphone)
-    et arrondit la pointe (corps) pour que le coup ait du poids sans dépasser la crête."""
+def choc(duree, couches, fin=0.05, presence=0.9, corps=2.4, montee=0.001, bas=None):
+    """Empile des coups (son, gain, retard), relève 900-4000 Hz (presence)
+    et arrondit la pointe (corps) pour que le coup ait du poids sans dépasser la crête.
+    Trop de présence ou une montée trop vive : le coup claque comme une gifle. `bas` coupe les aigus à la fin."""
     y = np.zeros((int(duree * SR), 2))
     for x, g, t in couches:
         poser(y, x, t, g)
     y = filtre(y, 'high', 70)
     y += presence * filtre(y, 'band', [900, 4000])
-    return bords(np.tanh(corps * crete(y, 1)) / np.tanh(corps), 0.001, fin)
+    y = np.tanh(corps * crete(y, 1)) / np.tanh(corps)
+    if bas:
+        y = filtre(y, 'low', bas)
+    return bords(y, montee, fin)
 
 
 # ---------------------------------------------------------------- public
@@ -358,10 +362,15 @@ def terrain():
         s[f'passe{i}'] = choc(
             0.27,
             [
-                (ballon(i, 1.05 + 0.03 * i, 5000), 0.9, 0),
-                (coup('187136', 0.36, 0.55, 1.2, 1500), 0.4, 0),
-                (herbe(i), 0.12, 0.004),
+                (ballon(i, 0.8 + 0.025 * i, 2200), 0.6, 0.003),
+                (coup('187136', 0.36, 0.6, 0.95 + 0.04 * i, 600), 0.9, 0),
+                (herbe(i, 0.8), 0.06, 0.008),
             ],
+            0.08,
+            0.9,
+            1.4,
+            0.006,
+            2400,
         )
     for i in range(5):
         cuir = coup('348243' if i % 2 else '348244', 0, 0.35, 0.92 + 0.045 * i, 5200, 50, 0.2)
@@ -369,12 +378,20 @@ def terrain():
             0.4,
             [(cuir, 0.9, 0), (ballon(i + 5, 0.86 + 0.03 * i), 0.75, 0.002), (herbe(i + 1, 0.9), 0.16, 0.008)],
             0.12,
-            0.6,
-            3,
+            0.1,
+            2.2,
+            0.003,
+            2600,
         )
     for i in range(3):
         s['rebond' + (str(i) if i else '')] = choc(
-            0.28, [(ballon(i * 3 + 1, 0.9 + 0.05 * i, 3600), 0.9, 0), (herbe(i + 2, 1.2), 0.14, 0.003)]
+            0.28,
+            [(ballon(i * 3 + 1, 0.8 + 0.05 * i, 2000), 0.9, 0), (herbe(i + 2, 1.0), 0.08, 0.005)],
+            0.08,
+            0.5,
+            1.6,
+            0.005,
+            2400,
         )
     main = coup('321810', 0.08, 0.3, 1.0, 5500, 120, 0.12)
     for i in range(2):
@@ -382,9 +399,14 @@ def terrain():
             0.32,
             [
                 (ballon(i + 7, 0.95, 3500), 0.7, 0),
-                (main, 0.55, 0.002),
-                (coup('187136', 0.36, 0.6, 1.0 + 0.1 * i, 2600), 0.6, 0.004),
+                (main, 0.3, 0.002),
+                (coup('187136', 0.36, 0.6, 1.0 + 0.1 * i, 2600), 0.8, 0.002),
             ],
+            0.05,
+            0.1,
+            2,
+            0.003,
+            2400,
         )
     chutes = (('346692', 0.44, 1.0), ('346695', 0.6, 0.95), ('346693', 0.8, 1.05), ('389665', 0.5, 1.05))
     for i, (nom, a, r) in enumerate(chutes):
