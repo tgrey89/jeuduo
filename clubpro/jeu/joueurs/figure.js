@@ -727,7 +727,7 @@ export class Figure {
         R.q = r < 0.38 ? 0 : r < 0.74 ? 1 : r < 0.9 ? 2 : 3;
         R.t = 2.6 + Math.random() * 4.5;
       }
-      const veut = !cl_ ? 0 : s.tenue !== undefined ? s.tenue : s.repos && this.st < 0.05 ? R.q : 0;
+      const veut = !cl_ ? 0 : s.repos && this.st < 0.05 ? R.q : 0;
       if (veut !== R.k && R.w < 0.03) R.k = veut;
       R.w = damp(R.w, R.k && veut === R.k ? 1 : 0, cl_ ? 3.6 : 9, dt);
       if (cl_) {
@@ -1078,19 +1078,22 @@ export class Figure {
       for (const b of this.bones) b.quaternion.copy(I);
       H.position.set(0.012, this.hip0 - 0.006, 0);
       tx = tz = ty = ox = 0;
-      H.position.x = -0.022;
-      H.quaternion.setFromEuler(_e.set(0, -0.05, -0.035)); // appui sur la jambe droite, l'autre relâchée
-      this.set('RightUpLeg', 0.015, 0.04, -(-0.055), 1);
-      this.set('RightLeg', 0.0, 0, 0, 1);
-      this.set('RightFoot', -0.01, -0.04, 0.03, 1);
-      this.set('LeftUpLeg', -0.13, 0.1, -0.085, 1);
-      this.set('LeftLeg', 0.2, 0, 0, 1);
-      this.set('LeftFoot', -0.06, 0.1, 0.075, 1);
+      /* appui sur la jambe droite, l'autre relâchée ; en miroir, l'inverse */
+      const m = s.miroir ? -1 : 1;
+      const [appui, libre] = s.miroir ? ['Left', 'Right'] : ['Right', 'Left'];
+      H.position.x = -0.022 * m;
+      H.quaternion.setFromEuler(_e.set(0, -0.05 * m, -0.035 * m));
+      this.set(appui + 'UpLeg', 0.015, 0.04 * m, 0.055 * m, 1);
+      this.set(appui + 'Leg', 0, 0, 0, 1);
+      this.set(appui + 'Foot', -0.01, -0.04 * m, 0.03 * m, 1);
+      this.set(libre + 'UpLeg', -0.13, 0.1 * m, -0.085 * m, 1);
+      this.set(libre + 'Leg', 0.2, 0, 0, 1);
+      this.set(libre + 'Foot', -0.06, 0.1 * m, 0.075 * m, 1);
       this.arm1(1, 0.22, -0.97, -0.09, 0.08, -0.91, 0.4, 1);
       this.arm1(-1, 0.24, -0.96, -0.07, 0.07, -0.89, 0.44, 1);
       this.paume(1, -1, -0.1, -0.05, 1);
       this.paume(-1, -1, -0.1, -0.05, 1);
-      this.set('Spine', 0.02, 0.02, 0.03, 1);
+      this.set('Spine', 0.02, 0.02 * m, 0.03 * m, 1);
       this.set('Spine1', -0.045 + 0.007 * br, 0, 0, 1);
       this.set('Spine2', -0.03 + 0.006 * br, 0, 0, 1);
       this.rx('LeftShoulder', -0.01 * br);

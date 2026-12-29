@@ -1,5 +1,5 @@
-/* L'équipe autour du joueur sur l'écran d'accueil. Les visages « Avec moi » passent devant ; les autres places sont
-   tenues par les mêmes coéquipiers qu'en match. Un joueur est fabriqué par image, pour ne pas bloquer l'écran. */
+/* L'équipe autour du joueur sur l'écran d'accueil. Dès qu'il y a des visages « Avec moi », eux seuls sont là ;
+   sinon, les mêmes coéquipiers qu'en match. Un joueur est fabriqué par image, pour ne pas bloquer l'écran. */
 
 /* Place de chacun, le joueur étant en 0, 0 et la caméra vers +z (m). Les premiers sont les plus visibles. */
 const PLACES = {
@@ -21,10 +21,9 @@ const PLACES = {
     [1.62, -0.95],
   ],
 };
-const TENUES = [1, 0, 0, 1, 0, 0, 1]; // 0 : bras le long du corps, 1 : mains sur les hanches
 const OUVERTURE = 0.16; // rad par mètre : les joueurs des côtés se tournent un peu vers l'extérieur
 const NET = { portrait: 2, paysage: 3 }; // joueurs dessinés avec tous les détails, les autres sont plus loin
-const LENT_MS = 30; // au-delà, la rangée du fond est retirée
+const LENT_MS = 36; // au-delà, la rangée du fond est retirée ; 33 est normal quand le téléphone économise sa batterie
 const LENT_SUITE = 4; // mesures lentes d'affilée avant de réduire : un ralentissement passager ne compte pas
 const DEVANT = 2; // joueurs gardés sur un téléphone lent
 
@@ -41,7 +40,7 @@ export function creerEquipe(scene, fabrique, retire) {
     cle = '';
   }
 
-  function placer(f, i, [x, z], net, camera, dt) {
+  function placer(f, i, [x, z], net, dt) {
     const angle = x * OUVERTURE;
     f.root.visible = true;
     f.detail(net);
@@ -53,9 +52,8 @@ export function creerEquipe(scene, fabrique, retire) {
         vz: 0,
         fx: Math.sin(angle),
         fz: Math.cos(angle),
-        lookX: camera.position.x,
-        lookZ: camera.position.z,
-        tenue: TENUES[i % TENUES.length],
+        pose: 'menu', // tenue sans bouger les pieds : c'est une photo d'équipe
+        miroir: i % 2 === 0,
         k: 1,
       },
       dt,
@@ -64,20 +62,20 @@ export function creerEquipe(scene, fabrique, retire) {
 
   return {
     vider,
-    /* nouvelle : tout ce qui change l'aspect de l'équipe ; si elle diffère, l'équipe est refaite */
-    montrer(vue, nouvelle, camera, dt) {
+    /* nombre : joueurs à montrer au plus ; nouvelle : tout ce qui change l'aspect de l'équipe ; si elle diffère, l'équipe est refaite */
+    montrer(vue, nombre, nouvelle, dt) {
       if (nouvelle !== cle) {
         vider();
         cle = nouvelle;
       }
-      const places = PLACES[vue].slice(0, maximum);
+      const places = PLACES[vue].slice(0, Math.min(maximum, nombre));
       if (figures.length < places.length) {
         const f = fabrique(figures.length);
         scene.add(f.root);
         figures.push(f);
       }
       figures.forEach((f, i) => {
-        if (places[i]) placer(f, i, places[i], i < NET[vue], camera, dt);
+        if (places[i]) placer(f, i, places[i], i < NET[vue], dt);
         else f.root.visible = false;
       });
     },
@@ -89,6 +87,6 @@ export function creerEquipe(scene, fabrique, retire) {
       lentes = ms < LENT_MS ? 0 : lentes + 1;
       if (lentes >= LENT_SUITE) maximum = DEVANT;
     },
-    complete: (vue) => figures.length >= Math.min(maximum, PLACES[vue].length),
+    complete: (vue, nombre) => figures.length >= Math.min(maximum, nombre, PLACES[vue].length),
   };
 }

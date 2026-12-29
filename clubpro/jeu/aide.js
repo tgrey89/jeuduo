@@ -48,6 +48,7 @@ const CONSEILS = [
   },
   {
     cle: 'zone',
+    info: true, // rien à réussir : montré une seule fois
     texte: 'Zone bleue : votre place selon la tactique.',
     quand: (s) => s.zone && s.mode === 'appui',
   },
@@ -87,7 +88,7 @@ export function creerAide({ bulle, garder }) {
     actuel = c;
     age = 0;
     appuye = null;
-    vus[c.cle] = (vus[c.cle] || 0) + 1;
+    vus[c.cle] = c.info ? COMPRIS : (vus[c.cle] || 0) + 1;
     garder();
     bulle.textContent = c.texte;
     bulle.classList.add('on');

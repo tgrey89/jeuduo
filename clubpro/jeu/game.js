@@ -112,13 +112,27 @@ scene.add(new THREE.HemisphereLight(0xcfdcff, 0x4a5c30, 0.28));
 const key = new THREE.DirectionalLight(0xfff8ec, 3.8);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.near = 10;
-key.shadow.camera.far = 90;
-key.shadow.bias = -0.0006;
-key.shadow.normalBias = 0.02;
-const sc = key.shadow.camera;
-sc.left = sc.bottom = -24;
-sc.right = sc.top = 24;
+/* Zone couverte par les ombres (m) : large en match ; à l'accueil, serrée sur l'équipe, sinon l'ombre du corps sur
+   lui-même, trop grossière, raie les maillots. */
+const OMBRES = {
+  match: { cote: 24, pres: 10, loin: 90, biais: -0.0006, normale: 0.02 },
+  accueil: { cote: 3.6, pres: 28, loin: 40, biais: -0.0012, normale: 0.03 },
+};
+let ombres = '';
+function cadreOmbres(nom) {
+  if (nom === ombres) return;
+  ombres = nom;
+  const o = OMBRES[nom];
+  const c = key.shadow.camera;
+  c.left = c.bottom = -o.cote;
+  c.right = c.top = o.cote;
+  c.near = o.pres;
+  c.far = o.loin;
+  c.updateProjectionMatrix();
+  key.shadow.bias = o.biais;
+  key.shadow.normalBias = o.normale;
+}
+cadreOmbres('match');
 scene.add(key, key.target);
 const contre = [
   [-40, -50],
@@ -393,6 +407,11 @@ function figureBot(p, ami, scale) {
   });
 }
 /* ---------- Équipe de l'écran d'accueil ---------- */
+/* Hors match, les corps ne reçoivent pas d'ombre : sur iPhone, elle noircissait les torses et les jambes. */
+function sansOmbre(f) {
+  for (const m of f.meshes) m.receiveShadow = false;
+  return f;
+}
 const equipe = creerEquipe(
   scene,
   (rang) => {
@@ -400,19 +419,21 @@ const equipe = creerEquipe(
     const slot = [7, 6, 5, 4, 3, 2, 1, 0].filter((s) => s !== +C.pos)[rang];
     const prof = SIM.BOTMV[slot];
     const p = { team: 0, slot, line: slot ? '' : 'G', num: slot + 1, mv: SIM.MV[prof], prof };
-    return figureBot(p, VIS.bots('eq')[rang], 0.97 + ((slot * 5) % 9) * 0.0075);
+    return sansOmbre(figureBot(p, VIS.bots('eq')[rang], 0.97 + ((slot * 5) % 9) * 0.0075));
   },
   dispose,
 );
+const nombreEquipe = () => VIS.bots('eq').length || Infinity;
 const cleEquipe = () => JSON.stringify([C.club, C.pos, C.num, C.mix, C.char, C.vis, VIS.cle('eq')]);
 /* pendant le chargement, toute l'équipe d'un coup */
 function montreTout() {
   const vue = portrait() ? 'portrait' : 'paysage';
-  do equipe.montrer(vue, cleEquipe(), cam, 1 / 60);
-  while (!equipe.complete(vue));
+  const n = nombreEquipe();
+  do equipe.montrer(vue, n, cleEquipe(), 1 / 60);
+  while (!equipe.complete(vue, n));
 }
 function montreEquipe(dt) {
-  if (page === 'menu') equipe.montrer(portrait() ? 'portrait' : 'paysage', cleEquipe(), cam, dt);
+  if (page === 'menu') equipe.montrer(portrait() ? 'portrait' : 'paysage', nombreEquipe(), cleEquipe(), dt);
   else equipe.cacher();
 }
 function newFigs() {
@@ -548,7 +569,7 @@ function buildMenuFig() {
     kit: { ...(isGK() ? GK : KIT)[0], boots: '#f2b705', number: C.num, name: C.name },
     mv: SIM.MV[C.prof],
   });
-  scene.add(menuFig.root);
+  scene.add(sansOmbre(menuFig).root);
 }
 /* ---------- Son ---------- */
 
@@ -1417,7 +1438,7 @@ function camera(b, h, dt, t) {
     /* [distance, hauteur caméra, hauteur visée, champ, place à l'écran (-1 à 1), verticale] */
     const V =
       {
-        menu: po ? [6.9, 1.4, 1.0, 31, 0, 0.12] : [5.3, 1.2, 1.0, 27, 0.31, 0],
+        menu: po ? [6.9, 1.4, 1.0, 31, nombreEquipe() === 1 ? 0.26 : 0, 0.12] : [5.3, 1.2, 1.0, 27, 0.31, 0],
         moi: po ? [4.2, 1.5, 1.38, 30, 0, 0.46] : [2.75, 1.5, 1.33, 27, 0.52, 0],
         scan: VIS.enPied()
           ? po
@@ -3427,8 +3448,9 @@ export function tick(dt, adapt) {
   const fx = cl(ct.x, -16, 16),
     fz = cl(state === 'menu' ? 0 : ct.z, -30, 30);
   key.target.position.set(fx, 0, fz);
+  cadreOmbres(state === 'menu' ? 'accueil' : 'match');
   if (state === 'menu') {
-    key.position.set(-19, 22, 15);
+    key.position.set(-15, 20, 22); // assez de face pour éclairer les torses
     contre[0].position.set(26, 17, -30);
     contre[1].position.set(30, 12, 20);
     contre[0].intensity = 2.6;

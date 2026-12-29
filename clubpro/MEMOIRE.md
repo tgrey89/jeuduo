@@ -25,7 +25,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `zone.js` | zone conseillée au sol ; la place est calculée par `match/zone.js` |
 | `effort.js` | balancement de caméra, flou de sprint et de fatigue |
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
-| `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, visage, tenue, animation (`figure.js`) |
+| `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, mains (`doigts.js`), visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
 | `stadium.js`, `post.js` | stade, effets d'image |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
@@ -326,8 +326,18 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Cercle bleu au sol là où le joueur devrait aller, et pointe bleue autour de lui pour le trouver ; cercle bleu sur la mini-carte. Réglage « Zone conseillée » (`C.zone`, oui par défaut).
 - `match/zone.js` part du poste (`home`, donc du système et de la consigne de l'équipe). Notre ballon : place voisine où il peut recevoir, loin des partenaires, jamais hors jeu. Ballon adverse : côté but de l'adversaire le plus proche du poste. Lecture seule : le match n'en dépend pas (100 matchs de bots : 246 buts, inchangé).
 - Pas de zone pour le gardien, à l'entraînement, ballon au pied ou en route vers lui, ni quand c'est à lui de presser (environ 43 % du temps).
-- Joueur simulé, 100 matchs de 90 s : en suivant la zone, il touche au moins autant de ballons (attaquant 5,3 vers 5,7, milieu 5,9 et 5,9) ; elle change de place environ 0,7 fois par seconde de calcul, suivi adouci à l'écran.
+- Joueur simulé, 100 matchs de 90 s : en suivant la zone, il touche au moins autant de ballons (attaquant 5,3 vers 5,7, milieu 5,9 et 5,9) ; elle change de place environ 0,7 fois par seconde, suivi adouci à l'écran.
 - Conseil du premier match « Zone bleue ». Contrôle nouveau : `zone.mjs`.
+
+## v69 : accueil et mains (retours de Thibaut)
+
+- Accueil : dès qu'un visage « Avec moi » est enregistré, seuls ces visages entourent le joueur ; sans aucun, les coéquipiers habituels.
+- Jambes qui « dansaient » : l'équipe utilisait l'attente du match, qui change de pied. Elle prend la pose fixe du joueur, une fois sur deux en miroir. Déplacement des pieds en 19 s : 20 à 40 cm avant, 0 maintenant.
+- Torses et jambes noircis sur iPhone : jamais reproduit sur PC, même avec les mêmes joueurs à 30 images par seconde. Ombre faussée probable. Hors match, les corps ne reçoivent plus d'ombre (`sansOmbre`), la lumière vient plus de face et la zone d'ombre est serrée sur l'équipe (`OMBRES`). À confirmer sur l'iPhone.
+- Rayures diagonales du maillot : motif peint, trop marqué ; presque effacé (`tenue.js`).
+- Téléphone en économie de batterie (30 images par seconde) : l'équipe n'est plus réduite (`LENT_MS`).
+- Mains : `joueurs/doigts.js` reconnaît les cinq doigts sur le maillage et les repose le long d'une ligne douce ; avant, pouce écarté et doigts en griffe. Vaut partout, match compris. Mains sur les hanches retirées de l'accueil : elles entraient dans le maillot.
+- Conseil « Zone bleue » : montré une seule fois (`info` dans `aide.js`), il ne retarde plus celui du tacle.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

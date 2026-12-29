@@ -43,7 +43,7 @@ export function kitTexture(k) {
     g.beginPath();
     g.rect(0, 0, S, S * 0.385);
     g.clip();
-    g.globalAlpha = 0.085;
+    g.globalAlpha = 0.03; // à peine visible : plus marqué, le motif se lit comme une ombre
     g.strokeStyle = '#000';
     g.lineWidth = 5;
     for (let x = -420; x < S + 420; x += 17) {
@@ -53,7 +53,7 @@ export function kitTexture(k) {
       g.lineTo(x, S * 0.4);
       g.stroke();
     }
-    g.globalAlpha = 0.055;
+    g.globalAlpha = 0.02;
     g.strokeStyle = '#fff';
     g.lineWidth = 2;
     for (let x = -412; x < S + 420; x += 17) {
