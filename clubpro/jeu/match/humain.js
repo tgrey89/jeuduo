@@ -7,6 +7,14 @@ import { steerBall } from './bots.js';
 import { humanKeeper } from './gardien.js';
 
 /* ---------- Joueur humain ---------- */
+/* À bout de souffle : plus de sprint avant d'avoir un peu récupéré, et la course normale ralentit aussi. */
+const TROT = 5.6; // m/s : course sans sprint
+const VIDE = 0.03; // souffle sur 1 : le sprint s'arrête
+const REPRISE = 0.14; // souffle sur 1 : le sprint redevient possible
+const FATIGUE = 0.26; // souffle sur 1 au-dessous duquel la fatigue se fait sentir
+const LOURD = 0.24; // part de vitesse perdue, souffle vide
+const fatigueDe = (h) => clamp(1 - h.stamina / FATIGUE, 0, 1);
+
 function controlHuman(w, inp, dt) {
   const h = w.human;
   if (!h) return;
@@ -113,8 +121,10 @@ function controlHuman(w, inp, dt) {
       dz *= 0.55;
     }
   }
-  h.sprinting = !!inp.sprint && h.stamina > 0.03 && m > 0.5;
-  let vmax = h.sprinting ? h.vmax : 5.6;
+  if (h.stamina <= VIDE) h.aBout = true;
+  else if (h.stamina > REPRISE) h.aBout = false;
+  h.sprinting = !!inp.sprint && !h.aBout && m > 0.5;
+  let vmax = h.sprinting ? h.vmax : TROT * (1 - LOURD * fatigueDe(h));
   if (w.owner === h) vmax *= 0.93;
   if (!w.owner && w.mode === 'play' && h.kickCd <= 0 && w.ball.y < 2) {
     // aide au contrôle : la course converge vers le ballon qui arrive
@@ -167,4 +177,4 @@ function controlHuman(w, inp, dt) {
   );
 }
 
-export { controlHuman };
+export { controlHuman, fatigueDe };

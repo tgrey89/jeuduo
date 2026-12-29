@@ -5,11 +5,11 @@ import { offsideLine } from './arrets.js';
 import { chanceLevee, dureeVol, fragile } from './variete.js';
 import { passSpeed, passTo } from './passes.js';
 
-const DUREE = 2.2; // secondes pendant lesquelles l'appel reste valable
-const REFUS = 0.05; // part des appels qu'un porteur moyen n'entend pas
-const EXIGENCE = [0.72, 0.52]; // chance de réussite demandée au début, puis à la fin de l'appel
+const DUREE = 2.8; // secondes pendant lesquelles l'appel reste valable
+const REFUS = 0.02; // part des appels qu'un porteur moyen n'entend pas
+const EXIGENCE = [0.7, 0.46]; // chance de réussite demandée au début, puis à la fin de l'appel
 const EXIGENCE_LEVE = 0.15; // un ballon levé est plus dur à prendre : il faut une chance plus nette
-const FAVEUR = 0.25; // chance de réussite qu'il sacrifie pour servir celui qui appelle plutôt qu'un autre
+const FAVEUR = 0.3; // chance de réussite qu'il sacrifie pour servir celui qui appelle plutôt qu'un autre
 const PLANCHER = 0.4; // au-dessous, même pressé, il ne tente pas la passe
 const PATIENCE = 0.7; // secondes d'attente avant de servir un joueur placé derrière
 const PRESSE = 1.6; // mètres : au-dessous, le porteur doit se débarrasser du ballon
@@ -132,8 +132,16 @@ function repondAppel(w, p, presse, autre) {
   const h = w.human;
   const age = w.t - w.appel.t;
   const d = Math.hypot(h.x - p.x, h.z - p.z);
-  if (d < 3.5 || d > 40) return null;
-  if (w.offside && vOf(T, h.z) > offsideLine(w, T) + HORS_JEU) return null; // il attend qu'il revienne en jeu
+  /* motif : dit au joueur pourquoi rien ne vient, si l'appel finit sans réponse */
+  if (d < 3.5 || d > 40) {
+    w.appel.motif = d > 40 ? 'loin' : 'pres';
+    return null;
+  }
+  if (w.offside && vOf(T, h.z) > offsideLine(w, T) + HORS_JEU) {
+    w.appel.motif = 'horsjeu';
+    return null; // il attend qu'il revienne en jeu
+  }
+  w.appel.motif = 'bouche';
   const derriere = (p.z - h.z) * ATT[T] > 3;
   if (derriere && age < PATIENCE && presse > PRESSE) return null;
   const choix = meilleurBallon(w, p);
@@ -143,4 +151,10 @@ function repondAppel(w, p, presse, autre) {
   return choix && choix.pr > exige + (choix.it.lob ? EXIGENCE_LEVE : 0) ? { ...choix.it, appel: true } : null;
 }
 
-export { DUREE, PRESSE, coutRecul, enAppel, entendAppel, passeAppel, repondAppel };
+/* L'appel se termine sans passe : on garde la raison. */
+function finAppel(w) {
+  const a = w.appel;
+  if (a && !a.sourd && w.owner && !w.owner.isHuman && w.human && w.owner.team === w.human.team) a.echec = a.motif || '';
+}
+
+export { DUREE, PRESSE, coutRecul, enAppel, entendAppel, finAppel, passeAppel, repondAppel };

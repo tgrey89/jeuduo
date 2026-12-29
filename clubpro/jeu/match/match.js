@@ -10,6 +10,7 @@ import { anticipateJump, ownership } from './possession.js';
 import { acrobatie, stepAcro } from './acrobaties.js';
 import { closeControl, dribble } from './conduite.js';
 import { controlHuman } from './humain.js';
+import { finAppel } from './appel.js';
 import { lecture, marquage, planRuns, tiersHomme } from './lecture.js';
 import { aiField } from './bots.js';
 import { aiKeeper, stepPlonge } from './gardien.js';
@@ -352,7 +353,10 @@ function step(w, inp, dt) {
     }
     if (p.kickAnim > 0) p.kickAnim = Math.max(0, p.kickAnim - dt * 3.2);
   }
-  if (w.callT > 0) w.callT -= dt;
+  if (w.callT > 0) {
+    w.callT -= dt;
+    if (w.callT <= 0) finAppel(w);
+  }
   for (const k of w.keepers) if (k.dv) stepPlonge(w, k, dt);
   for (const p of w.players) if (p.acro) stepAcro(w, p, dt);
   w.pbx = b.x;
@@ -393,7 +397,8 @@ function step(w, inp, dt) {
     }
     return;
   }
-  w.clock += dt;
+  /* le chronomètre attend le joueur humain qui doit remettre le ballon en jeu */
+  if (w.train || w.mode !== 'restart' || !w.restart || w.restart.taker !== w.human) w.clock += dt;
   if (w.train) {
     const o = w.owner;
     w.trainT =

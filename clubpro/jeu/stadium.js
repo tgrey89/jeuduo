@@ -179,7 +179,7 @@ export function ballTexture() {
   return t;
 }
 export function buildStadium(scene, ads) {
-  const S = { u: { t: { value: 0 }, ex: { value: 0 } }, nets: [] };
+  const S = { u: { t: { value: 0 }, ex: { value: 0 } }, nets: [], cages: [] };
   /* pelouse */
   const bt = bladeTex(),
     ct = cloudTex(),
@@ -296,11 +296,13 @@ export function buildStadium(scene, ads) {
     G.position.z = s * P.HL;
     if (s > 0) G.rotation.y = Math.PI;
     scene.add(G);
+    S.cages.push({ cage: G, s });
     const cyl = (r, l, x, y, z, rz, rx) => {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), white);
       m.position.set(x, y, z);
       m.rotation.set(rx || 0, 0, rz || 0);
       m.castShadow = true;
+      m.userData.poteau = r > 0.05 && !rz;
       G.add(m);
     };
     for (const q of [-1, 1]) {
@@ -754,6 +756,11 @@ export function buildStadium(scene, ads) {
       tribune.worldToLocal(vueLocale.copy(camera.position));
       toit.visible = !(vueLocale.y > hauteur && vueLocale.z < AVANCEE_TOIT);
     }
+  };
+  /* Vue du gardien : la caméra est dans la cage, barre et filets passeraient devant l'écran. Les poteaux restent.
+     cote : bout du terrain concerné (-1 ou 1), 0 pour tout montrer. */
+  S.ouvrirCage = (cote) => {
+    for (const { cage, s } of S.cages) for (const m of cage.children) m.visible = s !== cote || !!m.userData.poteau;
   };
   S.update = (dt, ex) => {
     S.u.t.value += dt;

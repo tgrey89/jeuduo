@@ -50,6 +50,7 @@ import {
   lisse,
 } from './calculs.js';
 import { carrure } from './silhouette.js';
+import { ecarte } from './ecartement.js';
 import { geo } from './corps.js';
 import { geoScan } from './tete.js';
 import { gabarit } from './corpulence.js';
@@ -1410,6 +1411,12 @@ export class Figure {
       this.lastPlay = play;
     }
     if (!(this.tn > 0.02)) this.tn0 = 0;
+    ecarte(B, this.ft, _hq, {
+      echelle: S,
+      vitesse: this.sp,
+      part: free || this.act || this.gk > 0.3 || this.tn > 0.25 ? 0 : 1,
+      dt,
+    });
     const wq = this.wm || 0,
       tol = 0.11 * Math.abs(Math.sin(this.tilt.rotation.z)) + 0.05 * Math.abs(Math.sin(this.tilt.rotation.x)); // penché dans un virage, le pied extérieur se soulève un peu : il reste un appui
     for (const f of this.ft) {
@@ -1546,6 +1553,8 @@ export class Figure {
           _t.y += (gy - _t.y) * k;
         }
       }
+      f.wx = _t.x;
+      f.wz = _t.z;
       if (Math.abs(_t.x - _a0.x) + Math.abs(_t.y - _a0.y) + Math.abs(_t.z - _a0.z) < 0.002 && f.pt < 0.01) continue;
       const d = clamp(_t.distanceTo(_h), 0.25, reach);
       _u.copy(_k).sub(_h);

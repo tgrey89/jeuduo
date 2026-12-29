@@ -8,6 +8,7 @@ import { echec, preparation, termine } from './chargement.js';
 import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerAide, presDuBut } from './aide.js';
+import { balance, creerFlou } from './effort.js';
 import { buildStadium, ballTexture } from './stadium.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -1313,49 +1314,8 @@ let fov = 30,
   snap = true,
   pd = [0, -1],
   shake = 0;
-/* Flou de vitesse : pendant les sprints, l'image précédente revient sur les bords de l'écran, étirée depuis le centre. Le centre reste net. */
-const flou = (() => {
-  let tex = null,
-    ok = false;
-  const v2 = new THREE.Vector2(),
-    m = new THREE.ShaderMaterial({
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: { p: { value: null }, k: { value: 0 } },
-      vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader:
-        'uniform sampler2D p;uniform float k;varying vec2 u;void main(){vec2 c=u-.5;float r=length(c)*2.;gl_FragColor=vec4(texture2D(p,.5+c*(1.-.02*k)).rgb,smoothstep(.5,1.25,r)*k*.8);}',
-    }),
-    sc = new THREE.Scene(),
-    oc = new THREE.Camera(),
-    q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
-  q.frustumCulled = false;
-  sc.add(q);
-  return (k) => {
-    if (k < 0.04 || ql > 2 || C.rendu === '0') {
-      ok = false;
-      return;
-    }
-    R.getDrawingBufferSize(v2);
-    if (!tex || tex.image.width !== v2.x || tex.image.height !== v2.y) {
-      if (tex) tex.dispose();
-      tex = new THREE.FramebufferTexture(v2.x, v2.y);
-      tex.minFilter = tex.magFilter = THREE.LinearFilter;
-      ok = false;
-    }
-    if (ok) {
-      m.uniforms.p.value = tex;
-      m.uniforms.k.value = k;
-      const a = R.autoClear;
-      R.autoClear = false;
-      R.render(sc, oc);
-      R.autoClear = a;
-    }
-    R.copyFramebufferToTexture(tex);
-    ok = true;
-  };
-})();
+const flou = creerFlou(R);
+const CALME = matchMedia('(prefers-reduced-motion:reduce)').matches; // réglage du téléphone : pas de secousse
 const portrait = () => innerWidth / innerHeight < 1.1,
   camMode = () => (w && w.human.line === 'G' ? C.camG || 'pro' : C.cam || (portrait() ? 'pro' : 'tele'));
 function nextCam() {
@@ -1371,7 +1331,8 @@ function nextCam() {
 }
 let dos = 0;
 let zk = 0.5,
-  vit = 0;
+  vit = 0, // part de sprint, 0 à 1
+  epuise = 0; // part de fatigue visible, 0 à 1
 function camera(b, h, dt, t) {
   vit = damp(
     vit,
@@ -1379,6 +1340,8 @@ function camera(b, h, dt, t) {
     2.6,
     dt,
   );
+  const enJeu = state === 'play' && w && !w.train && h === w.human;
+  epuise = damp(epuise, enJeu ? SIM.fatigueDe(h) : 0, enJeu ? 1.6 : 6, dt);
   const po = portrait();
   if (state === 'menu' || !w) {
     /* [distance, hauteur caméra, hauteur visée, champ, place à l'écran (-1 à 1), verticale] */
@@ -1440,7 +1403,8 @@ function camera(b, h, dt, t) {
       z = cl(cl(cl(b.z + cl((h.z - b.z) * 0.42, -8, 8), -28, 28), h.z - q, h.z + a), -34, 34),
       x = b.x + cl((h.x - b.x) * 0.4, -6, 6);
     const pr = cl((Math.max(x, h.x) - 4) / 17, 0, 1);
-    tf = (po ? 34 : (innerHeight < 360 ? 19.5 : 21.5) + Math.max(0, x) * 0.14) + 1.2 * vit + (po ? 5 : 4) * pr;
+    tf =
+      (po ? 34 : (innerHeight < 360 ? 19.5 : 21.5) + Math.max(0, x) * 0.14) - (po ? 4 : 2.6) * vit + (po ? 5 : 4) * pr;
     /* le joueur et le ballon restent toujours cadrés, même collés à la touche du côté de la caméra */
     const hf = tf * 0.00873,
       mg = po ? 0.36 : 0.42,
@@ -1455,21 +1419,27 @@ function camera(b, h, dt, t) {
     const A = w.dir,
       q = cl(b.z * -A, -34, 30);
     /* recul : le joueur reste au-dessus des boutons, même loin derrière le ballon (gardien) */
-    const m = po ? 6.2 : h.line === 'G' ? 5 : 13,
+    const m = po ? 4 : h.line === 'G' ? 5 : 13,
       recul = po ? 5 : 6.5,
       cx = cl(b.x * 0.6, h.x - m, h.x + m),
       hz = h.z * -A,
       q2 = cl(q, hz - recul, hz + (po ? 9 : 7));
-    tp.set(cx * 0.85, 23, (q2 + 24) * -A);
+    tp.set(po ? cx : cx * 0.85, 23, (q2 + 24) * -A);
     tt.set(cx, 0, (q2 - 3) * -A);
-    tf = po ? 48 : 36;
+    tf = (po ? 48 : 36) - 4 * vit;
   } else if (h.line === 'G' && camMode() === 'pro') {
     const g = -w.dir * P.HL;
     let z = h.z - w.dir * 3.6;
     if ((z - g) * w.dir < -1.2) z = g - w.dir * 1.2;
-    tp.set(h.x * 0.72, 1.98, z);
-    tt.set(cl(b.x, -14, 14) * 0.45 + h.x * 0.3, 1.25, z + w.dir * 14);
     tf = po ? 74 : 50;
+    /* il regarde vers le ballon, mais le gardien reste dans l'image, même en vertical */
+    const px = h.x * 0.85,
+      recul = Math.max(1.5, Math.abs(h.z - z)),
+      bord = Math.tan(tf * 0.00873) * (innerWidth / innerHeight) * 0.5,
+      lui = (h.x - px) / recul,
+      vise = (cl(b.x, -14, 14) * 0.45 + h.x * 0.3 - px) / 14;
+    tp.set(px, 1.98, z);
+    tt.set(px + cl(vise, lui - bord, lui + bord) * 14, 1.25, z + w.dir * 14);
   } // vue gardien, depuis l'intérieur du but
   else {
     const dx = b.x - h.x,
@@ -1489,8 +1459,8 @@ function camera(b, h, dt, t) {
     const q = Math.hypot(...pd);
     zk = damp(zk, cl(1 - (d - 1.5) / 13, 0, 1), snap ? 1e3 : 1.3, dt);
     dos = damp(dos, cl((-dz * A - 1) / 9, 0, 1), snap ? 1e3 : 1.6, dt); // ballon dans le dos : on recule et on monte
-    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos,
-      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos; // plus près quand vous avez le ballon, plus large quand il est loin
+    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos - (po ? 2.1 : 2.9) * vit,
+      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos - (po ? 0.8 : 1.3) * vit; // plus près quand vous avez le ballon, plus large quand il est loin
     tp.set(h.x - (pd[0] / q) * D, Hc, h.z - (pd[1] / q) * D);
     const av = po ? 2.3 + 1.6 * (1 - zk) : innerHeight < 420 ? 4 : 5.2;
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
@@ -1512,6 +1482,7 @@ function camera(b, h, dt, t) {
     cam.position.y += Math.sin(t * 57) * 0.05 * shake;
   }
   cam.lookAt(ct);
+  if (C.rendu !== '0' && !CALME && state === 'play') balance(cam, t, vit, epuise);
   if (Math.abs(cam.fov - fov) > 0.01) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
@@ -1688,7 +1659,7 @@ let bt = 0;
 const GRANDS = /^(BUT|Mi-temps|Fin|Penalty|Tirs au but)/;
 function banner(a, b, t) {
   if (note && /Coup franc|Penalty/.test(a)) {
-    b = note;
+    b = /^À vous/.test(b) ? b : note; // la consigne passe avant le nom du fautif
     t = 2;
   }
   note = '';
@@ -1799,7 +1770,7 @@ function events() {
       if (e.rtype === 'kickoff' && w.clock < 1) {
         banner(
           foe.name + ' (' + (foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0)) + ')',
-          K.CUP.STY[foe.sty] + (df ? '. Votre défi : ' + df.t.charAt(0).toLowerCase() + df.t.slice(1) : ''),
+          K.CUP.STY[foe.sty] + (df ? '\nVotre défi : ' + df.t.charAt(0).toLowerCase() + df.t.slice(1) : ''),
           3.6,
         );
         snap = true;
@@ -1809,8 +1780,8 @@ function events() {
         banner(
           RN[e.rtype],
           e.rtype === 'penalty' || e.rtype === 'cf'
-            ? 'À vous : visez, dosez, tirez'
-            : 'À vous de jouer : visez puis PASSE',
+            ? 'À vous : visez, puis TIR ou PASSE'
+            : 'À vous : visez, puis PASSE',
           2,
         );
       else if (e.rtype !== 'kickoff')
@@ -1942,6 +1913,12 @@ function events() {
   w.events.length = 0;
 }
 let radN = 0;
+const SANS_REPONSE = {
+  horsjeu: 'VOUS ÉTIEZ HORS-JEU',
+  loin: 'TROP LOIN',
+  pres: 'TROP PRÈS',
+  bouche: 'PASSE COUPÉE : BOUGEZ',
+};
 let appelVu = null; // dernier appel de balle dont le résultat a été affiché
 const rad = $('rad'),
   REP = creerReperes({ carte: rad, point: $('bal') }),
@@ -1955,6 +1932,8 @@ function conseille(dt, mode) {
   C.vus = C.vus || {};
   AIDE.image(dt, C.vus, {
     mode,
+    gardien: h.line === 'G',
+    seance: !!w.train,
     ballon: ballon && h.line !== 'G',
     but: ballon && presDuBut(h, w.dir, P.HL),
     presse: ballon && w.players.some((p) => p.team === 1 && Math.hypot(p.x - h.x, p.z - h.z) < PRESSE_M),
@@ -1969,7 +1948,7 @@ const v3 = new THREE.Vector3(),
 const LB = {
   a: ['PASSE', 'PROF.', 'CENTRE', 'TIR'],
   m: ['APPEL', 'APPEL PROF.', 'DEMANDE CENTRE', 'TIRE !'],
-  d: ['CONTENIR', 'SORTIE', 'GLISSÉ', 'DEBOUT'],
+  d: ['CONTENIR', 'GARDIEN', 'GLISSÉ', 'DEBOUT'],
   g: ['SE PLACER', 'SORTIR', 'PIEDS', 'PLONGER'],
   h: ['PASSE', 'PROF.', 'LONG', 'DÉGAGER'],
   t: ['REMISE', 'LOIN', 'LOIN', 'REMISE'],
@@ -2023,6 +2002,12 @@ function hud(dt) {
       }
     }
   }
+  /* tant que c'est à vous de jouer, la consigne reste ; elle s'efface dès que vous armez */
+  if (w.restart && w.restart.taker === w.human && w.mode === 'restart' && !w.train && !w.so) {
+    const arme = BOUTONS.some(([, k]) => held[k] >= 0);
+    if (arme) bt = Math.min(bt, 0.01);
+    else if (bt < 0.3 && /^À vous/.test($('ban').children[1].textContent)) bt = 0.3;
+  }
   if (bt > 0 && (bt -= dt) <= 0) $('ban').classList.remove('on');
   if (state !== 'play') {
     $('bal').hidden = $('aide').hidden = true;
@@ -2072,7 +2057,7 @@ function hud(dt) {
   {
     const e = $('bSkill'),
       t =
-        gk || mate || L === LB.t
+        gk || mate || L === LB.t || (w.restart && w.restart.taker === h)
           ? ''
           : fleches
             ? fleches
@@ -2090,7 +2075,11 @@ function hud(dt) {
   }
   if (w.appel !== appelVu) {
     appelVu = w.appel;
-    if (appelVu && appelVu.sourd) mot('PAS ENTENDU');
+    if (appelVu && appelVu.sourd) mot('IL NE VOUS VOIT PAS');
+  }
+  if (appelVu && appelVu.echec !== undefined && !appelVu.dit) {
+    appelVu.dit = true;
+    mot(SANS_REPONSE[appelVu.echec] || 'PASSE IMPOSSIBLE');
   }
   conseille(dt, L === LB.m ? 'appui' : L === LB.d ? 'defense' : L === LB.g ? 'gardien' : '');
   let pk = null;
@@ -2140,6 +2129,7 @@ function hud(dt) {
   }
   tx(tag.firstElementChild, performance.now() < motT ? motS : of ? 'HORS-JEU' : prevu ? PRET[prevu] : C.name);
   st(tagB, 'width', Math.round(h.stamina * 50) * 2 + '%');
+  tag.classList.toggle('vide', !!h.aBout);
 }
 /* ---------- Figures ---------- */
 const O = new THREE.Object3D(),
@@ -2534,7 +2524,9 @@ function pause() {
   const e = $('end');
   e.hidden = false;
   e.innerHTML =
-    '<h1>Pause</h1><button class="go" id="x1" type="button">Reprendre</button><details>' +
+    '<h1>Pause</h1>' +
+    avisRendu() +
+    '<button class="go" id="x1" type="button">Reprendre</button><details>' +
     $('cmd').innerHTML +
     '</details><button class="alt" id="x3" type="button">Régler les boutons</button><button class="alt" id="x4" type="button">' +
     (C.meas ? 'Masquer' : 'Afficher') +
@@ -2544,7 +2536,12 @@ function pause() {
     e.hidden = true;
     state = 'play';
   };
-  $('x2').onclick = toMenu;
+  /* le match en cours serait perdu : un premier appui demande confirmation */
+  $('x2').onclick = () => {
+    if ($('x2').dataset.sur) return toMenu();
+    $('x2').dataset.sur = 1;
+    $('x2').textContent = 'Abandonner ce match ? Touchez encore';
+  };
   $('x3').onclick = () => editButtons('pause');
   $('x4').onclick = () => {
     C.meas = !C.meas;
@@ -2617,7 +2614,7 @@ function finish() {
     e.hidden = false;
     const [a, b] = w.score;
     const r = (x, l, y) => `<span class="num">${x}</span><span>${l}</span><span class="num">${y}</span>`;
-    e.innerHTML = `${cs === 'champion' ? '<h1 class="tro">Coupe gagnée !</h1>' : ''}<h1>${w.win === 0 ? 'Victoire' : w.win === 1 ? 'Défaite' : 'Match nul'} ${a} - ${b}${so ? `, ${so.join(' à ')} aux tirs au but` : ''}</h1>${enjeu ? `<p class="enj">${enjeu}</p>` : ''}${df ? `<p class="dfi ${dfOk ? 'oui' : ''}">Défi ${dfOk ? 'réussi' : 'manqué'} : ${df.t}${dfOk ? ' (+0,8 sur la note)' : ''}</p>` : ''}${am ? `<p>${am} vous cherchera davantage au prochain match.</p>` : ''}<div class="note"><span class="num">${n.toFixed(1).replace('.', ',')}</span><p>Votre note. ${gk ? `Arrêts : ${s.saves}. Buts encaissés : ${s.conceded}.` : `Buts : ${s.goals}. Passes décisives : ${s.assists}.`} Passes réussies : ${s.passOk} sur ${s.passes}. Ballons récupérés : ${s.tackles + s.inter + s.duels}. Dribbles réussis : ${s.beat} sur ${s.skills}.</p></div><div class="st">${r(w.shots[0], 'Tirs', w.shots[1])}${r(w.onTarget[0], 'Cadrés', w.onTarget[1])}${r(ps + '%', 'Possession', 100 - ps + '%')}${r(w.fouls[0], 'Fautes', w.fouls[1])}${r(w.cards[0], 'Cartons jaunes', w.cards[1])}</div><h2>Progression${up > 0 ? `, général +${up}` : ''}</h2><div id="attrs2"></div><button class="go" id="x1" type="button">${cs ? (cs === 'suite' ? 'Suite de la coupe' : 'Voir le tableau') : ligOn ? 'Suite du championnat' : 'Rejouer'}</button><h2>Mesures sur ce téléphone</h2>${measHTML()}<button class="alt" id="x5" type="button">Copier les mesures</button><button class="alt" id="x2" type="button">Menu</button>`;
+    e.innerHTML = `${cs === 'champion' ? '<h1 class="tro">Coupe gagnée !</h1>' : ''}<h1>${w.win === 0 ? 'Victoire' : w.win === 1 ? 'Défaite' : 'Match nul'} ${a} - ${b}${so ? `, ${so.join(' à ')} aux tirs au but` : ''}</h1>${enjeu ? `<p class="enj">${enjeu}</p>` : ''}${df ? `<p class="dfi ${dfOk ? 'oui' : ''}">Défi ${dfOk ? 'réussi' : 'manqué'} : ${df.t}${dfOk ? ' (+0,8 sur la note)' : ''}</p>` : ''}${am ? `<p>${am} vous cherchera davantage au prochain match.</p>` : ''}<div class="note"><span class="num">${n.toFixed(1).replace('.', ',')}</span><p>Votre note. ${gk ? `Arrêts : ${s.saves}. Buts encaissés : ${s.conceded}.` : `Buts : ${s.goals}. Passes décisives : ${s.assists}.`} Passes réussies : ${s.passOk} sur ${s.passes}. Ballons récupérés : ${s.tackles + s.inter + s.duels}. Dribbles réussis : ${s.beat} sur ${s.skills}.</p></div><div class="st">${r(w.shots[0], 'Tirs', w.shots[1])}${r(w.onTarget[0], 'Cadrés', w.onTarget[1])}${r(ps + '%', 'Possession', 100 - ps + '%')}${r(w.fouls[0], 'Fautes', w.fouls[1])}${r(w.cards[0], 'Cartons jaunes', w.cards[1])}</div><h2>Progression${up > 0 ? `, général +${up}` : ''}</h2><div id="attrs2"></div><button class="go" id="x1" type="button">${cs ? (cs === 'suite' ? 'Suite de la coupe' : 'Voir le tableau') : ligOn ? 'Suite du championnat' : 'Rejouer'}</button><h2>Mesures sur ce téléphone</h2>${avisRendu()}${measHTML()}<button class="alt" id="x5" type="button">Copier les mesures</button><button class="alt" id="x2" type="button">Menu</button>`;
     attrs('attrs2', gains);
     $('x5').onclick = (e) => measCopy(e.target);
     $('x1').onclick = cs
@@ -3333,6 +3330,7 @@ export function tick(dt, adapt) {
     }
   }
   stadium.degager(cam);
+  stadium.ouvrirCage(w && state === 'play' && w.human.line === 'G' && camMode() === 'pro' ? -w.dir : 0);
   stadium.grass(cam, list);
   stadium.update(dt, ex);
   sons(dt);
@@ -3345,7 +3343,12 @@ export function tick(dt, adapt) {
   if (w) hud(dt);
   if (editing) $('pad').hidden = false;
   post.render(scene, cam, T);
-  flou(state === 'play' || state === 'pause' ? vit * (camMode() === 'pro' ? 1 : 0.55) : 0);
+  {
+    const vu = state === 'play' || state === 'pause',
+      souffle = 0.8 + 0.2 * Math.sin(T * 3.5);
+    flou(vu ? vit * (camMode() === 'pro' ? 1 : 0.75) : 0, vu ? epuise * souffle : 0, ql <= 2 && C.rendu !== '0');
+    st($('fat'), 'opacity', vu ? (epuise * souffle * 0.75).toFixed(2) : '0');
+  }
 }
 /* Qualité automatique : cinq niveaux. On baisse si les images sont en retard, de préférence quand le ballon est arrêté ;
    on ne remonte jamais pendant un match (chaque changement coûte un à-coup). Le niveau est retenu pour le match suivant. */
@@ -3403,6 +3406,9 @@ function rendu() {
   if (state === 'menu') pleine();
 }
 rendu();
+let renduBaisse = false; // annoncé à la pause ou à la fin du match, jamais en pleine action
+const avisRendu = () =>
+  renduBaisse ? '<p>Le rendu réaliste ralentissait le jeu sur ce téléphone : rendu standard activé.</p>' : '';
 function quality(raw) {
   const cap = capMs || 33.33;
   if (raw > 300) return;
@@ -3421,7 +3427,7 @@ function quality(raw) {
       save();
       rendu();
       fillMenu();
-      banner('Rendu standard', 'Le rendu réaliste ralentissait le jeu sur ce téléphone', 3);
+      renduBaisse = true;
       qT = qN = qL = 0;
       return;
     }

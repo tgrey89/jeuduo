@@ -10,14 +10,23 @@ const COURSE_S = 1.2; // joystick tenu ce temps : le déplacement est compris
 
 /* quand : situation où le conseil a un sens ; bouton : celui qui s'allume et qui valide le conseil */
 const CONSEILS = [
-  { cle: 'bouge', texte: 'Pouce gauche : courir. Tirez plus loin pour sprinter.', quand: () => true },
+  {
+    cle: 'bouge',
+    texte: 'Pouce gauche : courir. Tirez plus loin pour sprinter.',
+    quand: (s) => !s.gardien && !s.seance,
+  },
   {
     cle: 'tir',
     bouton: 'bShoot',
     texte: 'TIR : gardez appuyé, relâchez dans le vert.',
-    quand: (s) => s.ballon && s.but,
+    quand: (s) => s.ballon && (s.but || s.seance), // à la séance de tirs, c'est le seul conseil utile
   },
-  { cle: 'passe', bouton: 'bPass', texte: 'PASSE : plus vous appuyez, plus elle va loin.', quand: (s) => s.ballon },
+  {
+    cle: 'passe',
+    bouton: 'bPass',
+    texte: 'PASSE : plus vous appuyez, plus elle va loin.',
+    quand: (s) => s.ballon && !s.seance,
+  },
   { cle: 'geste', bouton: 'bSkill', texte: 'GESTE + joystick de côté : crochet.', quand: (s) => s.ballon && s.presse },
   {
     cle: 'appel',
@@ -88,7 +97,7 @@ export function creerAide({ bulle, garder }) {
     reussi = REUSSI_S;
   }
 
-  /* s : { mode, ballon, but, presse, court } décrit la situation du joueur */
+  /* s : { mode, gardien, seance, ballon, but, presse, court } décrit la situation du joueur */
   function image(dt, vus, s) {
     if (reussi > 0) {
       reussi -= dt;

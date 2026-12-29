@@ -207,7 +207,7 @@
       t: "Mettre l'équipe en feu",
       n: 1,
       f: (s, w) => w.feux || 0,
-      p: 'finisseur ailier meneur recuperateur central lateral gardien',
+      p: 'finisseur ailier meneur recuperateur central lateral',
     },
     {
       id: 'chaine',
@@ -216,8 +216,8 @@
       f: (s, w) => w.serie || 0,
       p: 'meneur recuperateur central lateral',
     },
-    { id: 'arrets', t: 'Faire 3 arrêts', n: 3, f: (s) => s.saves, p: 'gardien' },
-    { id: 'zero', t: 'Capter 2 ballons', n: 2, f: (s) => s.catches, p: 'gardien' },
+    { id: 'arrets', t: 'Faire 2 arrêts', n: 2, f: (s) => s.saves, p: 'gardien' },
+    { id: 'zero', t: 'Capter un ballon', n: 1, f: (s) => s.catches, p: 'gardien' },
   ];
   const defi = (p, r, av) => {
     const l = DEFIS.filter((d) => d.p.split(' ').includes(p) && d.id !== av);

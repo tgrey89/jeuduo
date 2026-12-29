@@ -21,6 +21,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `index.html` | écrans, réglages, aide |
 | `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
 | `game.js` | commandes, caméra, rendu, menus |
+| `effort.js` | balancement de caméra, flou de sprint et de fatigue |
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
@@ -234,7 +235,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mesures, 100 matchs de bots en Normal : 247 buts contre 109, 933 tirs contre 658. Appels servis : 51 % contre 21 %, vers l'arrière 19 % contre 42 %. Tirs armés qui partent en Normal : 78 % contre 69 %.
 - Piège : `game.js` range aussi des valeurs dans `w` (`serie`, `feux`, `retroDit`) ; vérifier avant de créer un champ du même nom.
 - Contrôles : `appel.js` (node), `jauge.mjs` (jauge et match entier).
-- Reste faible : appel en courant vers l'avant (servi 37 %) ; le tacle debout réussit trop (87 %) et le glissé trop peu ; l'anneau de cible ignore la jauge ; la tête ignore le joystick.
+- Reste faible (en v58) : appel en courant vers l'avant (servi 37 %) ; le tacle debout réussit trop (87 %) et le glissé trop peu ; l'anneau de cible ignore la jauge ; la tête ignore le joystick.
 
 ## v59 : boutons resserrés
 
@@ -258,6 +259,19 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Joueuses : épaules élargies (`carrure`, `silhouette.js`), elles n'avaient que 27 cm entre les articulations pour 1,71 m ; taille moins pincée.
 - Mesuré avec `mensurations.mjs`, homme moyen : biceps 24 vers 31 cm, cuisse au-dessus du genou 58 vers 50, mollet avec chaussette 52 vers 41. Régler sur ces tours, pas à l'œil : un premier essai trop musclé a été refusé par Thibaut.
 - Contrôle : `ecarte.mjs` (bras et jambes écartés), `corps.mjs`.
+
+## v62 : corrections du testeur, jambes croisées, sprint et fatigue
+
+- Jambes (`joueurs/ecartement.js`) : les captures croisent les pieds en pivot et à petite vitesse. Chaque pied reste de son côté (16 cm entre les chevilles jusqu'à 3,2 m/s, presque rien en course) ; un appui croisé refait un petit pas. Pieds croisés entre 0,4 et 1,5 m/s : 14 % des images avant, moins de 1 % après (`croise.mjs`).
+- Souffle (`match/humain.js`) : vide, le joueur est « à bout » (`aBout`) jusqu'à 14 % de souffle : plus de sprint, et la course normale perd jusqu'à 24 %. Barre rouge. Joueur humain seulement ; les bots ralentissaient déjà.
+- Image (`jeu/effort.js`) : en sprint, caméra rapprochée, léger balancement au rythme des pas, flou des bords plus fort ; à bout de souffle, image brouillée et bords sombres qui respirent. Dans les trois vues. Rien si les effets sont coupés ; pas de balancement si le téléphone demande moins d'animations.
+- Coup franc, corner, touche pour le joueur : la consigne « À vous » reste affichée, ÉPAULE disparaît, le chronomètre attend.
+- Gardien : barre et filets cachés dans sa vue (`stadium.ouvrirCage`), il reste cadré en vertical. Défis ramenés à 2 arrêts ou un ballon capté.
+- Vue tactique en vertical : le joueur reste dans l'image au coup d'envoi.
+- Appels : servis 60 % contre 51 et 56 %, ballon perdu 24 à 26 % contre 21 à 22 %. Sans réponse, le jeu dit pourquoi (`w.appel.echec`).
+- Textes : conseils adaptés au gardien et à la séance de tirs, SORTIE devient GARDIEN, commandes en rubriques, confirmation avant de quitter, passage en rendu standard annoncé à la pause.
+- 100 matchs de bots : 246 buts avant, 246 après ; 932 tirs contre 932.
+- Contrôles : `croise.mjs`, `effort.mjs` (`m` ou `g`). `aide.mjs` joue un vrai match : un coup de sifflet au mauvais moment peut le faire rater, le relancer.
 
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

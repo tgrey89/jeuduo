@@ -13,6 +13,7 @@ import { ballonPour } from './match/possession.js';
 import { MV, move, suisBallon } from './match/deplacement.js';
 import { passSpeed, pickMate } from './match/passes.js';
 import { enAttente, shotPlan } from './match/frappes.js';
+import { fatigueDe } from './match/humain.js';
 import { ACRO } from './match/acrobaties.js';
 import { SK, skillKind } from './match/dribbles.js';
 import { analyse, choosePass, passP, worth, xgAt } from './match/lecture.js';
@@ -61,6 +62,7 @@ globalThis.SIM = {
   pickMate,
   ballonPour,
   enAttente,
+  fatigueDe,
   rating,
   zOf,
   xOf,
