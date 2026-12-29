@@ -8,7 +8,7 @@ import { isOffside } from './arrets.js';
 import { skill } from './dribbles.js';
 import { botKick } from './bots.js';
 import { startDive } from './gardien.js';
-import { DUREE, entendAppel } from './appel.js';
+import { DUREE, detourneAppel, entendAppel } from './appel.js';
 
 /* ---------- Trajectoires calculées ---------- */
 let _tp = 0;
@@ -117,16 +117,17 @@ function processCmd(w, dt) {
     S.cut++;
     return;
   }
+  if (c.type === 'skill' && c.coupe) {
+    // feinte : la frappe déjà armée est retenue tant que le ballon n'est pas parti
+    if (h.wind && h.wind.kind === 'shot') h.wind = null;
+    h.skT = 0;
+  }
   if (h.wind || h.commitT > 0 || h.recoverT > 0 || h.acro) return;
   if (c.type === 'dive') {
     w.cmd = null;
     S.done++;
     startDive(w, h, c);
     return;
-  }
-  if (c.type === 'skill' && h.wind && c.coupe) {
-    h.wind = null;
-    h.skT = 0;
   }
   if (c.type === 'skill') {
     w.cmd = null;
@@ -175,6 +176,8 @@ function processCmd(w, dt) {
   if (o && o !== h && o.team === h.team) {
     w.callT = DUREE;
     w.callKind = c.type;
+    w.callHaut = !!c.lob;
+    if (c.type === 'pass' || c.type === 'through') detourneAppel(w, o);
     entendAppel(w, o);
     w.prevu = { c: { ...c, age: 0 }, t: w.t };
     w.cmd = null;

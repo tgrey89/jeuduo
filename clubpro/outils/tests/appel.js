@@ -1,9 +1,9 @@
 /* Appels de balle du joueur humain : qui est servi, dans quel sens, et le ballon arrive-t-il devant lui ?
-   node appel.js <sim.js> [matchs par cas] [niveau 0-2]
+   node appel.js <sim.js> [matchs par cas] [niveau 0-2] [boutons séparés par des virgules]
    Chaque cas croise un bouton (APPEL, APPEL PROF.) et une situation du joueur. */
 const path = require('node:path');
 
-const [fichier, nombre = '12', niveau = '1'] = process.argv.slice(2);
+const [fichier, nombre = '12', niveau = '1', seul = ''] = process.argv.slice(2);
 require(path.resolve(fichier));
 const S = globalThis.SIM;
 const DT = 1 / 120;
@@ -17,7 +17,7 @@ const SITUATIONS = {
   'court sur le côté': { place: 5, avant: 0, cote: 1 },
   'placé derrière': { place: -9, avant: 0, cote: 0 },
 };
-const BOUTONS = { APPEL: 'pass', 'APPEL PROF.': 'through' };
+const BOUTONS = { APPEL: 'pass', 'APPEL PROF.': 'through', 'APPEL x2': 'pass', 'PROF. x2': 'through' };
 
 const vers = (h, x, z) => {
   const dx = x - h.x;
@@ -100,7 +100,7 @@ function ouvrir(w, h) {
   return d > 7 && d < 24;
 }
 
-function match(graine, type, cas, r) {
+function match(graine, type, cas, r, lob) {
   const w = S.create(graine, { humanSlot: 7, half: 120, level: +niveau, offside: true });
   const h = w.human;
   let appel = null;
@@ -120,7 +120,7 @@ function match(graine, type, cas, r) {
       repos = w.t + PAUSE;
       bord = -bord;
       r.appels++;
-      if (type) w.cmd = { type, power: 0.05, ax: h.fx, az: h.fz, ttl: 0.6 };
+      if (type) w.cmd = { type, power: 0.05, ax: h.fx, az: h.fz, ttl: 0.6, lob };
     } else if (w.restart && w.restart.taker === h && w.restart.t > 1.5 && !w.cmd && !h.wind) {
       w.cmd = { type: 'pass', power: 0.05, ax: -Math.sign(h.x || 1), az: 0, ttl: 0.6 };
     }
@@ -156,10 +156,11 @@ function match(graine, type, cas, r) {
 const pour = (n, sur) => `${Math.round((100 * n) / Math.max(1, sur))} %`.padStart(5);
 const total = {};
 for (const [bouton, type] of [...Object.entries(BOUTONS), ['sans appel', null]]) {
+  if (seul && !seul.split(',').includes(bouton)) continue;
   for (const [nom, cas] of Object.entries(SITUATIONS)) {
     const r = { appels: 0, servis: 0, recus: 0, devant: 0, serviArriere: 0, pertes: 0, garde: 0, tirs: 0, delais: [] };
     Object.assign(r, { avant: 0, côté: 0, arrière: 0 });
-    for (let g = 0; g < +nombre; g++) match(g * 13 + 3, type, cas, r);
+    for (let g = 0; g < +nombre; g++) match(g * 13 + 3, type, cas, r, bouton.endsWith('x2') ? 1 : 0);
     r.delais.sort((a, b) => a - b);
     const delai = (r.delais[r.delais.length >> 1] || 0).toFixed(2);
     console.log(
@@ -168,13 +169,13 @@ for (const [bouton, type] of [...Object.entries(BOUTONS), ['sans appel', null]])
       `| devant lui ${pour(r.devant, r.servis)} des servis | ballon perdu ${pour(r.pertes, r.appels)}`,
       `| gardé ${pour(r.garde, r.appels)} | délai ${delai} s`,
     );
-    const t = (total[bouton] = total[bouton] || { appels: 0, servis: 0, devant: 0, arrière: 0, pertes: 0 });
+    const t = (total[bouton] = total[bouton] || { appels: 0, servis: 0, recus: 0, devant: 0, arrière: 0, pertes: 0 });
     for (const k in t) t[k] += r[k];
   }
 }
 for (const [bouton, t] of Object.entries(total)) {
   console.log(
-    `TOTAL ${bouton} : servi ${pour(t.servis, t.appels)}, vers l'arrière ${pour(t.arrière, t.appels)},`,
+    `TOTAL ${bouton} : servi ${pour(t.servis, t.appels)}, reçu ${pour(t.recus, t.appels)}, vers l'arrière ${pour(t.arrière, t.appels)},`,
     `devant lui ${pour(t.devant, t.servis)}, ballon perdu ${pour(t.pertes, t.appels)}`,
   );
 }

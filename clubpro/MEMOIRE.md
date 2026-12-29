@@ -280,6 +280,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Gardien, coups de pied arrêtés du joueur et paysage : inchangés.
 - Contrôle : `touches.mjs`.
 
+## v64 : appels variés et feinte de frappe
+
+- Double appui sur APPEL : ballon levé vers le joueur ; sur APPEL PROF. : ballon lobé dans sa course (`w.callHaut`). Pas d'attente au premier appui : si la passe est déjà armée, elle change en route (`detourneAppel`, `match/appel.js`).
+- Un porteur qui armait une passe pour un autre peut changer d'avis pour servir celui qui appelle.
+- Seul et couloir dégagé (`estLibre`) : la passe part tout de suite. C'est ce qui a compté ; baisser les seuils ne changeait rien. Sur environ 330 appels par bouton, passe vers lui dans les 3,2 s : APPEL 64 vers 73 %, APPEL PROF. 65 vers 66 % ; libre et démarqué, 80 vers 93 % et 78 vers 81 %.
+- Ballon arrivant devant lui : environ deux fois sur trois, inchangé malgré `COURSE` et `AVANTAGE_COURSE`. Reste à améliorer. Double PROF. : servi 58 %, reçu 27 %, c'est le plus risqué.
+- Feinte de frappe (TIR puis PASSE) : elle ne marchait plus une fois la frappe armée ; corrigé, essayé jusqu'à 0,3 s après un appui bref.
+- 100 matchs de bots : mêmes chiffres qu'en v63 (246 buts), seuls les appels du joueur changent.
+- Contrôle : `appel.js` (4e argument : boutons). Écart dû au hasard : 3 à 4 points sur 300 appels, ne pas conclure sur moins.
+
 ## À améliorer
 Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

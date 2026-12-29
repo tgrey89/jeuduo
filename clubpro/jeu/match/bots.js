@@ -9,12 +9,14 @@ import { startWind } from './frappes.js';
 import { skill } from './dribbles.js';
 import { JIT, blocked, choosePass, part, passP, spaceAt, suite, worth, xgAt } from './lecture.js';
 import { DROIT_DEVANT, choixGeste, fragile, humeur, passeLevee, passeRatee, temper } from './variete.js';
-import { PRESSE, enAppel, passeAppel, repondAppel } from './appel.js';
+import { PRESSE_APPEL, enAppel, passeAppel, repondAppel } from './appel.js';
 
 /* ---------- Bots de champ ---------- */
 /* Quand le ballon s'éloigne du pied, la course revient vers lui (k = part de correction). */
 const _s = [0, 0];
-const OUVRE = 0.18; // appelé, combien il tient à se décaler pour voir celui qui demande
+const SOIN = 0.5; // une passe demandée est soignée : part de l'erreur habituelle
+const TIR_FRANC = 15; // mètres du but : plus près, il tire même si on l'appelle
+const OUVRE = 0.3; // appelé, combien il tient à se décaler pour voir celui qui demande
 
 function steerBall(w, p, dx, dz, k) {
   const bx = w.ball.x - p.x,
@@ -139,7 +141,7 @@ function carrier(w, p, dt) {
         p.intent = { t: 'cross' };
       else if (
         pass &&
-        !(appele && press > PRESSE) && // il garde le ballon pour celui qui appelle
+        !(appele && press > PRESSE_APPEL) && // il garde le ballon pour celui qui appelle
         sPass > bd + (p.perce > 0 ? 0.02 : 0) + (p.holdT < 0.35 && press > 2.5 ? 0.02 : 0.002) &&
         (pass.pr > 0.55 || pass.lead || press < 1.6)
       )
@@ -147,8 +149,8 @@ function carrier(w, p, dt) {
       else if (press < 1.8 && vOf(T, p.z) < 20 && keep < 0.6 && (!pass || pass.pr < (pass.haut ? 0.42 : 0.6)))
         p.intent = { t: 'clear' };
     }
-    if (appele && !(p.intent && p.intent.t === 'shoot')) {
-      const reponse = p.holdT > 0.2 ? repondAppel(w, p, press, p.intent) : null;
+    if (appele && !(p.intent && p.intent.t === 'shoot' && dg < TIR_FRANC)) {
+      const reponse = p.holdT > 0.1 ? repondAppel(w, p, press, p.intent) : null;
       if (reponse) p.intent = reponse;
     }
   }
@@ -340,7 +342,7 @@ function botKick(w, p, it) {
   } else if (it.t === 'pass') {
     const presse = clamp((3 - nearestOppDist(w, p)) / 2.2, 0, 1),
       base = (T === 1 ? [3.4, 1.7, 0.9][w.lv] : 1.7) * (1 - 0.2 * w.q[T]),
-      sigma = base * (1 + 0.7 * presse * fragile(w, p)),
+      sigma = base * (1 + 0.7 * presse * fragile(w, p)) * (it.appel ? SOIN : 1),
       courte = !it.lob && Math.hypot(it.m.x - p.x, it.m.z - p.z) < 15;
     if (it.lob) {
       const but = { ...it, x: it.m.x + it.m.vx * 0.1 + it.dx, z: it.m.z + it.m.vz * 0.1 + it.dz };
@@ -348,7 +350,7 @@ function botKick(w, p, it) {
     } else if (it.appel) passeAppel(w, p, it, sigma);
     else passTo(w, p, it.m, it.lead || 0, sigma);
     if (it.appel) w.prevu = null; // c'est la réponse à l'appel : le joueur garde le ballon, il ne le remet pas aussitôt
-    passeRatee(w, p);
+    if (!it.appel) passeRatee(w, p);
     w.courtes[T] = courte ? w.courtes[T] + 1 : 0;
     if (it.m.isHuman) w.callT = 0;
     if (p.line !== 'D' && nearestOppDist(w, p) < 5 && w.rnd() < 0.55) p.gg = 1.8;

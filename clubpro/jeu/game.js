@@ -772,6 +772,23 @@ function press(k) {
       return;
     }
   }
+  /* deuxième appui sur APPEL ou APPEL PROF. : le partenaire doit lever le ballon */
+  if (
+    (k === 'pass' || k === 'through') &&
+    state === 'play' &&
+    w &&
+    appelA.k === k &&
+    performance.now() - appelA.t < 330 &&
+    w.owner &&
+    w.owner !== w.human &&
+    w.owner.team === 0
+  ) {
+    const a = aim();
+    appelA = { k: '', t: -1e9 };
+    w.cmd = { type: k, power: 0, ax: a[0], az: a[1], ttl: 0.6, style: null, lob: 1 };
+    mot(k === 'pass' ? 'APPEL EN L’AIR' : 'APPEL LOBÉ');
+    return;
+  }
   /* TIR puis PASSE avant que le ballon parte : feinte de frappe, sortie vers le joystick */
   if (
     k === 'pass' &&
@@ -824,7 +841,8 @@ const FULL = 850,
 let eplonge = 0,
   ras = false,
   lob = '',
-  passA = { k: '', t: -1e9 };
+  passA = { k: '', t: -1e9 }, // dernière passe brève, dernier appel : un second appui les change en ballon levé
+  appelA = { k: '', t: -1e9 };
 function release(k) {
   if (held[k] < 0) return;
   const p = powOf(k);
@@ -856,6 +874,7 @@ function release(k) {
   const lv = lob === k;
   lob = '';
   w.cmd = { type: k, power: p, ax: a[0], az: a[1], ttl: 0.6, style: null };
+  if (mode0[k] === 'dem') appelA = { k, t: performance.now() };
   if (lv) w.cmd.lob = 1;
   else if ((k === 'pass' || k === 'through') && p < 0.17 && w.owner === w.human) {
     w.cmd.court = 0.1;

@@ -7,12 +7,15 @@ import { passSpeed, passTo } from './passes.js';
 
 const DUREE = 2.8; // secondes pendant lesquelles l'appel reste valable
 const REFUS = 0.02; // part des appels qu'un porteur moyen n'entend pas
-const EXIGENCE = [0.7, 0.46]; // chance de réussite demandée au début, puis à la fin de l'appel
-const EXIGENCE_LEVE = 0.15; // un ballon levé est plus dur à prendre : il faut une chance plus nette
-const FAVEUR = 0.3; // chance de réussite qu'il sacrifie pour servir celui qui appelle plutôt qu'un autre
-const PLANCHER = 0.4; // au-dessous, même pressé, il ne tente pas la passe
+const EXIGENCE = [0.68, 0.46]; // chance de réussite demandée au début, puis à la fin de l'appel
+const EXIGENCE_LEVE = { pass: 0.08, through: 0.15 }; // un ballon levé est plus dur à prendre : il faut une chance plus nette
+const FAVEUR = { pass: 0.38, through: 0.3 }; // chance de réussite qu'il sacrifie pour servir celui qui appelle plutôt qu'un autre
+const PLANCHER = 0.42; // au-dessous, même pressé, il ne tente pas la passe
 const PATIENCE = 0.7; // secondes d'attente avant de servir un joueur placé derrière
 const PRESSE = 1.6; // mètres : au-dessous, le porteur doit se débarrasser du ballon
+const PRESSE_APPEL = 1.2; // mètres : tant que personne n'est plus près, il ne donne pas à un autre
+const BORD_X = P.HW - 2.5; // une passe demandée ne vise pas la ligne de touche
+const HAUT_MINI = 6.5; // mètres : plus près, un ballon levé n'a pas de sens
 const HORS_JEU = 0.05; // mètres de tolérance, comme pour les autres passes
 
 /* L'appel vient d'être lancé : le porteur lève la tête tout de suite, ou ne l'entend pas. */
@@ -43,8 +46,14 @@ function coutRecul(w, p, m) {
 
 /* Points de chute essayés : dans les pieds et juste devant pour APPEL, dans l'espace devant lui pour APPEL PROF. */
 const DEVANT = { pass: [1, 0], through: [7, 5, 3, 1] };
-const ECART = [0, 2.2, -2.2]; // mètres à côté de lui : un angle un peu différent suffit souvent à éviter une jambe
-const LEVE = { pass: 0, through: 7 };
+const COURSE = [0, 0.3, 0.6]; // secondes de course de plus : le ballon l'attend devant lui, sur sa trajectoire
+const AVANTAGE_COURSE = 0.14; // préférence, en chance de réussite, pour un ballon devant lui plutôt que dans les pieds
+const EN_COURSE = 2; // m/s : au-dessous, il n'est pas lancé
+const ECART = [0, 2, -2]; // mètres à côté de lui : un angle un peu différent suffit souvent à éviter une jambe
+const LEVE = { pass: [0, 2], through: [7, 4] };
+
+const SANS_COURSE = ECART.map((e) => [0, e]);
+const AVEC_COURSE = COURSE.flatMap((c) => ECART.map((e) => [c, e]));
 
 /* Sa course dans la seconde qui vient : la vitesse actuelle, et surtout celle qu'il demande au joystick. */
 const lancee = (h) => ({ x: 0.35 * h.vx + 0.65 * h.ix, z: 0.35 * h.vz + 0.65 * h.iz });
@@ -64,8 +73,8 @@ function passeAppel(w, p, it, erreur) {
   let z = h.z;
   for (let i = 0; i < 3; i++) {
     const d = Math.hypot(x - w.ball.x, z - w.ball.z);
-    const vol = d / (passSpeed(d) * 0.8);
-    x = clamp(h.x + course.x * vol + n.x * it.ecart, -P.HW + 1.5, P.HW - 1.5);
+    const vol = d / (passSpeed(d) * 0.8) + (it.plus || 0);
+    x = clamp(h.x + course.x * vol + n.x * it.ecart, -BORD_X, BORD_X);
     z = clamp(h.z + course.z * vol + n.z * it.ecart + ATT[p.team] * it.lead, -P.HL + 3, P.HL - 3);
   }
   passTo(w, p, { x, z, vx: 0, vz: 0 }, 0, erreur);
@@ -97,32 +106,55 @@ function meilleurBallon(w, p) {
   const d = Math.hypot(h.x - p.x, h.z - p.z);
   const course = lancee(h);
   const avance = course.z * att;
+  const lance = Math.hypot(course.x, course.z) > EN_COURSE;
   const n = normale(p, h);
   let mieux = null;
   const garde = (it, pr, x, z) => {
     if (gene(w, T, x, z, it.lob)) return;
     const place = 0.02 * Math.min(4, spaceAt(w, T, x, z));
-    const note = pr + place + (it.lead ? 0.04 : 0) - (it.ecart ? 0.05 : 0) - (it.lob ? 0.12 : 0);
+    const note = pr + place + (it.lead || it.plus ? AVANTAGE_COURSE : 0) - 0.025 * Math.abs(it.ecart || 0) - (it.lob ? 0.12 : 0);
     if (!mieux || note > mieux.note) mieux = { it, pr, note };
   };
-  for (const L of DEVANT[w.callKind]) {
+  const haut = w.callHaut;
+  for (const L of haut ? [] : DEVANT[w.callKind]) {
     if (w.callKind === 'pass' && L && avance < 1.5) continue;
-    const vol = d / (passSpeed(d) * 0.8);
-    for (const ecart of ECART) {
-      const x = clamp(h.x + course.x * vol + n.x * ecart, -P.HW + 1.5, P.HW - 1.5);
+    for (const [plus, ecart] of lance && w.callKind === 'pass' ? AVEC_COURSE : SANS_COURSE) {
+      const vol = d / (passSpeed(d) * 0.8) + plus;
+      const x = clamp(h.x + course.x * vol + n.x * ecart, -BORD_X, BORD_X);
       const z = clamp(h.z + course.z * vol + n.z * ecart + att * L, -P.HL + 3, P.HL - 3);
-      garde({ t: 'pass', m: h, lead: L, through: L, ecart }, passP(w, T, b.x, b.z, x, z, h), x, z);
+      garde({ t: 'pass', m: h, lead: L, through: L, ecart, plus }, passP(w, T, b.x, b.z, x, z, h), x, z);
     }
   }
-  if (d > (w.callKind === 'through' ? 8 : 10)) {
+  if (d > (haut ? HAUT_MINI : w.callKind === 'through' ? 8 : 9)) {
     const vol = dureeVol(d);
-    const x = clamp(h.x + course.x * vol * 0.9, -P.HW + 3.5, P.HW - 3.5);
-    const z = clamp(h.z + course.z * vol * 0.9 + att * LEVE[w.callKind], -P.HL + 3, P.HL - 5);
-    const pr = chanceLevee(w, T, b.x, b.z, x, z, h, vol);
-    const it = { t: 'pass', m: h, lead: 0, lob: w.callKind === 'through' ? 'dos' : 'dessus', el: 33 };
-    garde({ ...it, dx: x - h.x - course.x * 0.1, dz: z - h.z - course.z * 0.1 }, pr, x, z);
+    for (const leve of haut ? LEVE[w.callKind] : LEVE[w.callKind].slice(0, 1)) {
+      const x = clamp(h.x + course.x * vol * 0.9, -P.HW + 3.5, P.HW - 3.5);
+      const z = clamp(h.z + course.z * vol * 0.9 + att * leve, -P.HL + 3, P.HL - 5);
+      const pr = chanceLevee(w, T, b.x, b.z, x, z, h, vol);
+      const it = { t: 'pass', m: h, lead: 0, lob: w.callKind === 'through' ? 'dos' : 'dessus', el: 33 };
+      garde({ ...it, dx: x - h.x - course.x * 0.1, dz: z - h.z - course.z * 0.1 }, pr, x, z);
+    }
   }
   return mieux;
+}
+
+/* Seul et bien visible : personne près de lui, ni sur le trajet. */
+const SEUL = 3; // mètres sans adversaire autour de celui qui appelle
+const COULOIR = 1.6; // mètres sans adversaire de chaque côté du trajet
+const EXIGENCE_LIBRE = 0.3; // chance demandée dans ce cas : il la donne tout de suite
+function estLibre(w, p) {
+  const h = w.human;
+  const D = Math.hypot(h.x - p.x, h.z - p.z) || 1;
+  const ux = (h.x - p.x) / D;
+  const uz = (h.z - p.z) / D;
+  for (const q of w.teams[1 - p.team]) {
+    const dx = q.x - p.x;
+    const dz = q.z - p.z;
+    const le = dx * ux + dz * uz;
+    if (Math.hypot(q.x - h.x, q.z - h.z) < SEUL) return false;
+    if (le > 0 && le < D && Math.abs(dx * uz - dz * ux) < COULOIR) return false;
+  }
+  return true;
 }
 
 /* autre : la passe qu'il ferait sans l'appel. Renvoie la passe à faire, ou null : il garde alors le ballon en
@@ -143,12 +175,31 @@ function repondAppel(w, p, presse, autre) {
   }
   w.appel.motif = 'bouche';
   const derriere = (p.z - h.z) * ATT[T] > 3;
-  if (derriere && age < PATIENCE && presse > PRESSE) return null;
+  const libre = estLibre(w, p);
+  if (derriere && !libre && age < PATIENCE && presse > PRESSE) return null;
   const choix = meilleurBallon(w, p);
   const u = clamp(age / DUREE + (presse < 2.5 ? 0.4 : 0), 0, 1);
   let exige = EXIGENCE[0] + (EXIGENCE[1] - EXIGENCE[0]) * u;
-  if (autre && autre.t === 'pass' && autre.m !== h) exige = Math.min(exige, Math.max(PLANCHER, autre.pr - FAVEUR));
-  return choix && choix.pr > exige + (choix.it.lob ? EXIGENCE_LEVE : 0) ? { ...choix.it, appel: true } : null;
+  if (autre && autre.t === 'pass' && autre.m !== h)
+    exige = Math.min(exige, Math.max(PLANCHER, autre.pr - FAVEUR[w.callKind]));
+  if (libre) exige = Math.min(exige, EXIGENCE_LIBRE);
+  return choix && choix.pr > exige + (choix.it.lob && !w.callHaut ? EXIGENCE_LEVE[w.callKind] : 0)
+    ? { ...choix.it, appel: true }
+    : null;
+}
+
+/* La passe est déjà armée quand l'appel arrive : si elle allait à un autre, il change d'avis pour servir celui qui
+   appelle ; au second appui, elle part levée. Seulement si le ballon a une chance d'arriver. */
+const VIREMENT = 0.5; // chance de réussite demandée pour changer de partenaire en plein geste
+function detourneAppel(w, p) {
+  const passe = p.wind && p.wind.data;
+  const h = w.human;
+  if (!passe || passe.t !== 'pass' || (passe.appel && (!w.callHaut || passe.lob))) return;
+  if (w.offside && vOf(p.team, h.z) > offsideLine(w, p.team) + HORS_JEU) return;
+  const d = Math.hypot(h.x - p.x, h.z - p.z);
+  if (d < 3.5 || d > 40) return;
+  const choix = meilleurBallon(w, p);
+  if (choix && choix.pr > (passe.appel ? PLANCHER : VIREMENT)) p.wind.data = { ...choix.it, appel: true };
 }
 
 /* L'appel se termine sans passe : on garde la raison. */
@@ -157,4 +208,4 @@ function finAppel(w) {
   if (a && !a.sourd && w.owner && !w.owner.isHuman && w.human && w.owner.team === w.human.team) a.echec = a.motif || '';
 }
 
-export { DUREE, PRESSE, coutRecul, enAppel, entendAppel, finAppel, passeAppel, repondAppel };
+export { DUREE, PRESSE_APPEL, coutRecul, enAppel, entendAppel, detourneAppel, finAppel, passeAppel, repondAppel };

@@ -156,6 +156,7 @@ function create(seed, opts) {
     passFrom: null,
     cmd: null,
     callT: 0,
+    callHaut: false,
     appuiT: 0,
     mode: 'restart',
     modeT: 0,
