@@ -149,6 +149,7 @@ function stepRestart(w, inp, dt) {
     } else move(p, 0, 0, 3, dt);
     if (
       p !== r.taker &&
+      p !== r.partenaire &&
       (p.team !== r.team || r.type === 'kickoff') &&
       !(r.wall && r.t < 3 && r.wall.indexOf(p) >= 0)
     ) {

@@ -158,6 +158,32 @@ function stepArret(w, dt) {
   }
 }
 
+/* Au coup d'envoi, tout le monde sort du rond central sauf le tireur et son partenaire : sans correction, deux joueurs
+   d'axe finiraient collés au même endroit. On les écarte en largeur, chacun hors du rond et dans sa moitié. */
+const ROND_M = 6;
+const ECART_ENVOI_M = 5;
+const PARTENAIRE_M = 4; // côté où se tient le partenaire du tireur
+const PASSES_ENVOI = 40; // allers-retours pour satisfaire les deux règles
+function ecarteEnvoi(joueurs, fixe) {
+  for (let n = 0; n < PASSES_ENVOI; n++) {
+    for (const p of joueurs) {
+      const d = Math.hypot(p.x, p.z);
+      if (p === fixe || d >= ROND_M) continue;
+      p.x *= ROND_M / (d || 1);
+      p.z *= ROND_M / (d || 1);
+    }
+    for (const p of joueurs) {
+      for (const q of joueurs) {
+        const manque = ECART_ENVOI_M - Math.hypot(p.x - q.x, p.z - q.z);
+        if (p.slot >= q.slot || manque <= 0) continue;
+        const sens = p.x === q.x ? 1 : Math.sign(p.x - q.x);
+        p.x += p === fixe ? 0 : sens * manque * (q === fixe ? 1 : 0.5);
+        q.x -= q === fixe ? 0 : sens * manque * (p === fixe ? 1 : 0.5);
+      }
+    }
+  }
+}
+
 function kickoff(w, team) {
   for (const p of w.players) {
     const T = p.team;
@@ -169,7 +195,14 @@ function kickoff(w, team) {
   const tk = w.restart.taker;
   place(tk, 0.2, -ATT[team] * 0.7);
   const mate = w.teams[team][tk.slot === 6 ? 7 : 6];
-  if (mate !== tk) place(mate, xOf(team, 4), -ATT[team] * 0.8);
+  place(mate, xOf(team, (mate.bu < 0 ? -1 : 1) * PARTENAIRE_M), -ATT[team] * 0.8);
+  w.restart.partenaire = mate;
+  for (const equipe of w.teams) {
+    ecarteEnvoi(
+      equipe.filter((p) => p !== tk && p.line !== 'G'),
+      mate,
+    );
+  }
   w.pbx = 0;
   w.pby = P.R;
   w.pbz = 0;

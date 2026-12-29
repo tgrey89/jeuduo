@@ -220,6 +220,12 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - La liste des commandes s'ouvre aussi depuis la pause (copie de `#cmd`).
 - Contrôle : `aide.mjs`.
 
+## v57 : coup d'envoi
+
+- Avant, les deux attaquants étaient à 0,83 m l'un de l'autre à 3 coups d'envoi sur 4 : le partenaire du tireur était placé du côté de l'autre attaquant, puis chassé du rond central.
+- Il se place maintenant de son côté et reste dans le rond (`restart.partenaire`) ; les autres s'écartent d'au moins 5 m (`ecarteEnvoi`, `match/arrets.js`).
+- Contrôle : `envoi.js`, 175 positions (tous les systèmes, tous les postes). 100 matchs : 109 buts et 658 tirs, contre 108 et 631 en v56.
+
 ## À améliorer
 Dans l'ordre du plan : jeu des bots, plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
