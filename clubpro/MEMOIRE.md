@@ -27,7 +27,8 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, mains (`doigts.js`), visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
-| `stadium.js`, `post.js` | stade, effets d'image |
+| `stadium.js`, `tribunes.js`, `decor.js` | terrain, buts et panneaux ; gradins, toits et public ; mâts et ciel |
+| `post.js` | effets d'image |
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `clubs.js`, `blasons.js` | les sept clubs adverses (nom, devise, tenues, joueurs, vedette, style) ; dessin des blasons |
