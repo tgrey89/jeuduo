@@ -1,7 +1,7 @@
 /* Courses : film de trajets imposés (vue de côté qui suit le joueur) et mesures.
-   node vue.mjs courses.mjs <sortie> [trajets séparés par des virgules] [f : femmes]
+   node vue.mjs courses.mjs <sortie> [trajets séparés par des virgules] [f : femmes] [taille des images]
    Mesures : changements de prise par seconde, à-coups des jambes, écart entre vitesse de la prise et vitesse du joueur, pieds qui glissent. */
-function filme(noms, sexe) {
+function filme(noms, sexe, cote) {
   const G = window.__g;
   const R = G.R;
   const toile = R.domElement;
@@ -10,7 +10,6 @@ function filme(noms, sexe) {
   R.render = () => {};
   G.start(null);
   for (let i = 0; i < 20; i++) G.tick(1 / 60);
-  const cote = 200;
   const colonnes = 12;
   R.setPixelRatio(1);
   R.setSize(cote, cote, false);
@@ -55,7 +54,7 @@ function filme(noms, sexe) {
     if (f.mm) f.mm.i = -1;
     const dt = 1 / 60;
     const duree = 2.4;
-    const m = { sauts: 0, acoup: [], ecart: [], glisse: [] };
+    const m = { sauts: 0, acoup: [], ecart: [], glisse: [], tire: [], rompu: 0 };
     const prises = {};
     let avant = null;
     let vAvant = null;
@@ -86,7 +85,14 @@ function filme(noms, sexe) {
         const c = M.B.clips[M.B.cd[M.i]].f;
         prises[c] = (prises[c] || 0) + 1;
       }
-      const os = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'Spine1'].map((b) => f.bn[b].quaternion.clone());
+      for (const q of f.ft) {
+        if (q.on) m.tire.push(Math.hypot(q.ox, q.oz) * 100);
+        if (q.sw > 0.12 && !(q.vu > 0.12)) m.rompu++;
+        q.vu = q.sw;
+      }
+      const os = ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'Spine1'].map((b) =>
+        f.bn[b].quaternion.clone(),
+      );
       if (avant) {
         const vit = os.map((q, k) => q.angleTo(avant[k]) / dt);
         if (vAvant) m.acoup.push(Math.max(...vit.map((q, k) => Math.abs(q - vAvant[k]) / dt)));
@@ -119,16 +125,16 @@ function filme(noms, sexe) {
       .slice(0, 4)
       .map(([k, q]) => k.split('/').pop() + ':' + q);
     lignes.push(
-      `${nom.padEnd(9)} prises/s ${m.sauts.toFixed(1)} | à-coup p95 ${tri(m.acoup, 0.95).toFixed(0)} | écart vitesse ${tri(m.ecart, 0.5).toFixed(2)} p90 ${tri(m.ecart, 0.9).toFixed(2)} | glisse p90 ${tri(m.glisse, 0.9).toFixed(2)} | ${top.join(' ')}`,
+      `${nom.padEnd(9)} prises/s ${m.sauts.toFixed(1)} | à-coup p95 ${tri(m.acoup, 0.95).toFixed(0)} | écart vitesse ${tri(m.ecart, 0.5).toFixed(2)} p90 ${tri(m.ecart, 0.9).toFixed(2)} | glisse p90 ${tri(m.glisse, 0.9).toFixed(2)} | pied retenu cm ${tri(m.tire, 0.5).toFixed(0)} p90 ${tri(m.tire, 0.9).toFixed(0)} rompu ${m.rompu} | ${top.join(' ')}`,
     );
   });
   R.render = rendu;
   return [planche.toDataURL('image/jpeg', 0.86), lignes.join('\n')];
 }
 export default async ({ page, ecrire, args }) => {
-  const [noms = '', sexe = 'm'] = args;
+  const [noms = '', sexe = 'm', cote = 200] = args;
   const p = await page(600, 600, sexe === 'f' ? { mix: 'f' } : null);
-  const [image, texte] = await p.ev(`(${filme})(${JSON.stringify(noms)}, ${JSON.stringify(sexe)})`);
+  const [image, texte] = await p.ev(`(${filme})(${JSON.stringify(noms)}, ${JSON.stringify(sexe)}, ${+cote})`);
   ecrire('courses.jpg', image);
   ecrire('courses.txt', texte);
   console.log(texte, '\nerreurs', JSON.stringify(p.err));

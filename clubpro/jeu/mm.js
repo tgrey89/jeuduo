@@ -368,7 +368,7 @@ export class Marche {
         vd = Math.hypot(d.vx, d.vz),
         r = vc > 0.5 && vd > 0.4 ? cl(vd / vc, 0.72, 1.35) : vd < 0.4 && vc > 0.6 ? 0.8 : 1;
       this.rate += (r - this.rate) * (1 - Math.exp(-10 * dt));
-      this.u += dt * 30 * this.rate;
+      this.u += dt * 30 * this.rate * (d.cad || 1);
       while (this.u >= 1) {
         if (this.i < B.fin[this.i]) {
           this.i++;

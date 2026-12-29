@@ -4,7 +4,7 @@ Match de football 3D à 8 contre 8 : on contrôle un seul joueur, les
 autres sont des bots. Cible : iPhone, au pouce, en vertical ou en
 paysage ; clavier ou manette sur PC.
 
-- **Version** : `Club Pro, version 41`, en tête des mesures que l’on copie depuis les réglages.
+- **Version** : `Club Pro, version 42`, en tête des mesures que l’on copie depuis les réglages.
   À incrémenter à chaque livraison (`game.js`).
 - **Adresse** : `…/jeuduo/clubpro/`
 - **Indépendant** de DUO et de Callaghan : aucun fichier partagé.
@@ -84,7 +84,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - cheveux.js : mèches (lames portant des brins) pour toutes les coupes sauf afro et rasé.
 - visages/ : huit visages générés (SFHQ, MIT) pour les autres joueurs, sans vraie personne. Ne jamais ajouter la photo d'un joueur au dépôt.
 ## v38 : déplacements capturés et profils
-- mm.js + pas.json : motion matching sur 300 s de captures CMU (départs, freinages, virages, arrière, pas chassés) et les foulées construites ; branché dans Figure.update (poids `wm`). Base produite par build/mm2.py.
+- mm.js + pas.json : motion matching sur 300 s de captures CMU (départs, freinages, virages, arrière, pas chassés) et les foulées construites ; branché dans Figure.update (poids `wm`). Base remplacée en v42.
 - scan/stock.js : visages gardés dans IndexedDB (12 au plus), chacun avec nom, numéro et rôle (moi, avec moi, contre moi, au repos) ; ils remplacent les bots au match suivant.
 ## v39 : femmes et coiffures
 - players.json : gabarit `f` (MakeHuman, CC0) en trois tailles ; `taille()` affine la silhouette. Fiches : `sexe` m ou f.
@@ -105,6 +105,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Preuve : `outils/tests/empreinte.js` (40 matchs) et `empreinte_vue.mjs` (os, corps, caméra, textes) donnent les mêmes valeurs qu'en v40. À relancer à chaque rangement.
 - `import` : une variable partagée se modifie seulement dans son fichier (exemple : `suisBallon` dans `match/deplacement.js`).
 - Reste à ranger : `game.js`, la fonction `update` de `joueurs/figure.js`, `index.html`.
+
+## v42 : courses, tir et ordres
+- `pas.json` refait par `outils/corps/courses.py` : pas de Gameplay Football (domaine public) pour courir, freiner, tourner ; captures CMU gardées seulement à petite vitesse. Course arrière = trot joué à l'envers.
+- `joueurs/allures.js` : une façon de courir par profil (`PROFILS`), puis un écart propre à chaque joueur (`ECART`). Purement visuel : la vitesse réelle ne change pas.
+- `plant` (`figure.js`) : un pied ne se fixe au sol que s'il a ralenti ; avant, il s'accrochait en plein élan.
+- TIR : `ballonPour` (`match/possession.js`) dit si le ballon est à nous, même libre. Sinon le bouton passe en défense et aucune frappe ne part.
+- Ordre donné avant de recevoir : `enAttente` et `AVANCE` (`match/frappes.js`). Gardé 6 s au plus ; un autre bouton le remplace, GESTE ou ÉPAULE l'annule, un adversaire qui touche le ballon aussi.
+- Contrôles : `tir.mjs`, `ordre.mjs`, `courses.mjs`, `profils.mjs`, `fichiers.mjs`. 104 matchs de bots : mêmes résultats qu'en v40.
+- Limite : les pieds glissent encore un peu, surtout en pas chassés.
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.

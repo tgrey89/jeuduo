@@ -1,6 +1,7 @@
 /* Le joueur animé : squelette, gestes, appuis. */
 import * as THREE from 'three';
 import { Marche } from '../mm.js';
+import { Allure } from './allures.js';
 import { AN, BI, D, PAS, TX } from './donnees.js';
 import {
   PRO,
@@ -202,6 +203,7 @@ export class Figure {
     {
       const m = o.mv || { cad: 1, arm: 1, lean: 0 };
       this.legK = (c.joints[0][1] / D.h.chars.a_s.joints[0][1]) * (o.scale || 1);
+      this.allure = new Allure(o.profil);
       this.indiv = {
         cad: m.cad * (0.975 + Math.random() * 0.05),
         arm: m.arm * (0.94 + Math.random() * 0.12),
@@ -471,11 +473,13 @@ export class Figure {
     if (PAS) {
       const c = Math.cos(this.yaw),
         z = Math.sin(this.yaw),
-        k = 1 / (this.scale * this.hipK),
+        cad = 1 + (this.allure.cadence - 1) * clamp((spd - 2.5) / 2, 0, 1),
+        k = 1 / (this.scale * this.hipK * cad),
         ix = s.ix ?? s.vx,
         iz = s.iz ?? s.vz,
         wv = Math.hypot(ix, iz),
         dm = (this.dm = this.dm || {});
+      dm.cad = cad;
       dm.vx = (s.vx * c - s.vz * z) * k;
       dm.vz = (s.vx * z + s.vz * c) * k;
       dm.wx = (ix * c - iz * z) * k;
@@ -561,8 +565,6 @@ export class Figure {
       this.hx = this.hx * o + M.ab[0] * wm;
       this.hz = this.hz * o + M.ab[2] * wm;
       this.dbg = PAS.clips[PAS.cd[M.i]].f;
-      this.bas = damp(this.bas || 0, !s.gk && /^102_2/.test(PAS.clips[PAS.cd[M.i]].f) ? wm : 0, 8, dt);
-      this.cst = damp(this.cst ?? 1, /^\*[^w]/.test(PAS.clips[PAS.cd[M.i]].f) ? 0.05 : 1, 10, dt);
     }
     /* frappe */
     let a = this.act;
@@ -585,8 +587,9 @@ export class Figure {
       this.bones[b].quaternion.set(A[d], A[d + 1], A[d + 2], A[d + 3]).normalize();
     }
     const B = this.bn;
+    if (wm > 0.01) hip += this.allure.applique(B, hip, spd, wm * (a ? 1 - a.w : 1), dt);
     {
-      const r = (1 - 0.95 * clamp((v - 1.6) / 1.4, 0, 1) * (1 - sh)) * (1 - wm) + (this.cst ?? 1) * wm;
+      const r = (1 - 0.95 * clamp((v - 1.6) / 1.4, 0, 1) * (1 - sh)) * (1 - wm) + wm;
       for (let n = 0; n < 4; n++) this.pro[n][0].quaternion.multiply(_q.identity().slerp(this.pro[n][1], r));
     } // pronation : paumes vers les cuisses
     const H = this.bones[0];
@@ -608,9 +611,9 @@ export class Figure {
     this.roll = damp(this.roll, clamp(-lat * (0.036 - 0.014 * wm), -0.36, 0.36), 6, dt);
     this.lean = damp(this.lean, clamp(lon * (lon > 0 ? 0.037 : 0.026) * (1 - 0.7 * wm), -0.2, 0.34), 6, dt);
     /* style propre à chaque joueur : tenue du buste, amplitude des bras */
-    this.rx('Spine1', this.indiv.post + this.al * 0.05);
+    this.rx('Spine1', this.indiv.post * (1 - wm) + this.al * 0.05);
     {
-      const q = (this.indiv.arm - 1) * 1.1 * Math.min(1, v / 4);
+      const q = (this.indiv.arm - 1) * 1.1 * Math.min(1, v / 4) * (1 - wm);
       if (!a) {
         this.rx('LeftArm', q * Math.sin(this.phase * 6.283));
         this.rx('RightArm', -q * Math.sin(this.phase * 6.283));
@@ -927,13 +930,6 @@ export class Figure {
         H.position.y -= (0.035 + 0.03 * pr) * G - 0.007 * b * G;
         this.rx('Spine', 0.05 * G);
         this.rx('Neck', -0.05 * G);
-      }
-      if (this.bas > 0.02 && !a) {
-        H.position.y += 0.075 * this.bas;
-        this.rx('Spine', -0.3 * this.bas);
-        this.rx('Spine1', -0.16 * this.bas);
-        this.rx('Neck', 0.26 * this.bas);
-        this.bas *= wm;
       }
       /* joueur de champ en pas chassés : fléchi, pas accroupi */
       if (!s.gk && sh > 0.02 && !a) {
@@ -1345,8 +1341,13 @@ export class Figure {
       _pt.copy(f.tv).applyQuaternion(_fq).multiplyScalar(S).add(_a0);
       _ph.copy(f.hv).applyQuaternion(_fq).multiplyScalar(S).add(_a0);
       f.sw = Math.max(0, f.sw - dt);
+      /* un pied qui file encore vers l'avant au ras de l'herbe n'est pas posé : on attend qu'il ralentisse */
+      const file = Math.hypot(_a0.x - (f.ax ?? _a0.x), _a0.z - (f.az ?? _a0.z)) / Math.max(dt, 1e-3);
+      f.ax = _a0.x;
+      f.az = _a0.z;
       const low = Math.min(_pt.y, _ph.y),
-        down = !free && f.sw <= 0 && low < ((f.on ? 0.05 + 0.02 * wq : 0.032 + 0.012 * wq) + tol) * S;
+        pose = f.on || file < 1.5 + 0.25 * this.sp,
+        down = !free && pose && f.sw <= 0 && low < ((f.on ? 0.05 + 0.02 * wq : 0.032 + 0.012 * wq) + tol) * S;
       let kd = f.kd;
       if (kd ? _ph.y < _pt.y - 0.015 : _pt.y < _ph.y - 0.015) kd = 1 - kd; // kd : 1 pointe, 0 talon
       if (free || jump) {

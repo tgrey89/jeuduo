@@ -387,6 +387,7 @@ function newFigs() {
           name: hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot],
         },
         mv: p.mv,
+        profil: p.prof,
         scale: hu ? 1 : 0.985 + ((i * 37) % 9) * 0.0045,
       });
     p.label = hu ? C.name : mo ? mo.nom : NAMES[p.team][p.slot];
@@ -564,7 +565,7 @@ function measLive(dt) {
 }
 async function measCopy(b) {
   const t =
-    'Club Pro, version 41\n' +
+    'Club Pro, version 42\n' +
     measData()
       .map((x) => x.join(' : '))
       .join('\n') +
