@@ -443,6 +443,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Flou de vitesse dès le départ du sprint (`pointe` dans `game.js`), puis de nouveau quand il dure. Le tremblement de caméra reste réservé au sprint qui dure. Image nette au trot.
 - Contrôles : `endurance.js`, `effort.mjs`. 10 matchs entre bots identiques à la v79.
 
+## v81 : allures réalistes et contrôle de balle
+
+- Demande de Thibaut : trot à 12 km/h ; 28 km/h pour les plus rapides en accélération, environ 20 quand le sprint dure ; ballon plus ou moins collé au pied selon le contrôle.
+- `match/allure.js`, tous les joueurs de champ, bots compris : `vmax` est une pointe (`POINTE_MAX` 7,78 m/s), `p.vif` les secondes de pointe restantes (2,6). Ensuite le sprint tient à 5,6 m/s environ. La pointe revient sous 4,4 m/s. Trot humain : `TROT` 3,35.
+- `match/maitrise.js` : distance du ballon, virage, vitesse ballon au pied et facilité à se le faire prendre, selon la note « Contrôle » (champ `drib`, affiché « Dribble » avant) et le sprint. Pour les bots, selon le profil, la difficulté et le club.
+- Le ballon part vite puis ralentit entre deux touches (parabole), une touche par foulée. Écart au plus en sprint : 1,39 m avec une note faible, 0,86 m avec une excellente ; au trot 0,80 et 0,56 m.
+- 200 traversées de 6 s au milieu des adversaires, ballon pris, trot / sprint. Avant : 39 / 47 %, presque sans effet de la note. Après : note faible 51 / 74, moyenne 41 / 67, excellente 14 / 39.
+- 100 matchs entre bots : 254 buts avant, 251 après. Délai de passe en plein sprint : 0,09 s avant, 0,12 s au plus en moyenne.
+- Contrôle : `maitrise.js`. `endurance.js` compare des façons de jouer : lui donner au moins 4 matchs, avec 2 le hasard peut le faire échouer.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

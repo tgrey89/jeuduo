@@ -19,6 +19,7 @@ import { startShootout, stepShootout } from './tirs_au_but.js';
 import { trainReset } from './entrainement.js';
 import { humeurs } from './variete.js';
 import { neuve, respire } from './endurance.js';
+import { POINTE_MAX, VIF_S, pointeBot, pointeHumain, useAllure } from './allure.js';
 import { donneGabarit, neutre } from './gabarit.js';
 
 function mkPlayer(team, slot, w) {
@@ -96,7 +97,8 @@ function mkPlayer(team, slot, w) {
     shotId: -1,
     ddx: 0,
     ddz: 0,
-    vmax: 7.2 + w.rnd() * 0.5,
+    vmax: pointeBot(w.rnd()),
+    vif: VIF_S,
     num: slot + 1,
   };
 }
@@ -277,7 +279,7 @@ function create(seed, opts) {
     w.human.prof = MV[opts.prof] ? opts.prof : BOTMV[hs];
     w.human.mv = MV[w.human.prof];
     if (opts.gab) donneGabarit(w.human, opts.gab[0][hs]);
-    w.human.vmax = 7.55 + 0.09 * w.attr.speed + w.human.mv.top;
+    w.human.vmax = pointeHumain(w.attr.speed, w.human.mv.top);
   }
   tactique(w, 0, { sys: (opts.nous || {}).sys || '2-3-2', sty: (opts.nous || {}).sty });
   tactique(w, 1, { sys: (opts.foe || {}).sys || '2-3-2', sty: (opts.foe || {}).sty });
@@ -287,6 +289,7 @@ function create(seed, opts) {
   for (const p of w.teams[1]) p.vmax += [-0.8, 0, 0.4][lv];
   for (const p of w.players) {
     if (!p.isHuman) p.vmax += p.mv.top * 0.7 + 0.4 * w.q[p.team];
+    p.vmax = Math.min(p.vmax, POINTE_MAX);
     p.v0 = p.vmax;
   }
   if (w.train) trainReset(w);
@@ -360,6 +363,7 @@ function step(w, inp, dt) {
       p.vmax = p.v0 * (0.87 + 0.13 * p.stamina);
     }
     if (p.isHuman) respire(w, p, dt);
+    useAllure(p, dt);
     if (p.kickAnim > 0) p.kickAnim = Math.max(0, p.kickAnim - dt * 3.2);
   }
   if (w.callT > 0) {

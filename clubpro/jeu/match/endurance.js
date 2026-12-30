@@ -27,7 +27,7 @@ const DEPART = 0.4; // accélération en plus, au premier instant
 const REPOS_S = 0.8; // sans sprint avant d'avoir droit à une nouvelle pointe
 const LONG_S = [1.6, 4.2]; // début et plein effet d'un sprint qui dure
 
-const TROT = 4.3; // m/s : course sans sprint, nettement plus lente que celle des bots pressés
+const TROT = 3.35; // m/s (12 km/h) : course sans sprint
 const REPRISE_TROT = 0.65; // part de l'accélération gardée sans sprint
 const LOURD = 0.24; // part de vitesse perdue, réserve du moment vide
 const POINTE = 0.08; // part de vitesse de pointe perdue, réserve du match à zéro

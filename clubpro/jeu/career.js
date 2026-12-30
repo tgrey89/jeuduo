@@ -12,7 +12,7 @@
     speed: 'Vitesse',
     pass: 'Passe',
     shot: 'Tir',
-    drib: 'Dribble',
+    drib: 'Contrôle',
     def: 'Défense',
     stam: 'Endurance',
     ref: 'Réflexes',

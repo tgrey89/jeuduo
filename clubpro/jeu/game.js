@@ -1501,7 +1501,7 @@ function camera(b, h, dt, t) {
   vit = damp(
     vit,
     state === 'play' && w && w.mode === 'play' && (h.sprinting || h !== w.human)
-      ? cl((Math.hypot(h.vx, h.vz) - 5.9) / 1.8, 0, 1) * (SPRINT_COURT + SPRINT_LONG * SIM.effortLong(h))
+      ? cl((Math.hypot(h.vx, h.vz) - 4.4) / 1.2, 0, 1) * (SPRINT_COURT + SPRINT_LONG * SIM.effortLong(h))
       : 0,
     2.6,
     dt,

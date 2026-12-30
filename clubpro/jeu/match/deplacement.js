@@ -1,5 +1,6 @@
 /* Course, appuis et placement des joueurs. */
 import { elanDepart, reprise } from './endurance.js';
+import { plafond } from './allure.js';
 import { P, clamp, vOf, xOf, zOf } from './base.js';
 import { VIF } from './dribbles.js';
 import { charge, contact } from './duels.js';
@@ -74,6 +75,7 @@ let _B = null; // ballon du match en cours, pour l'orientation des joueurs
 /* Course avec inertie : on démarre fort puis l'accélération s'éteint, on freine et on tourne avec une adhérence limitée. */
 function move(p, dx, dz, vmax, dt) {
   if (p.acro) return; // en l'air ou au sol : le geste se termine d'abord
+  vmax = Math.min(vmax, plafond(p));
   const f = 1 - Math.exp(-(p.isHuman ? 24 : 10) * dt);
   p.ix += (dx * vmax - p.ix) * f;
   p.iz += (dz * vmax - p.iz) * f;

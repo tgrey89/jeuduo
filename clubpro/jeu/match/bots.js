@@ -365,7 +365,7 @@ function botKick(w, p, it) {
   }
 }
 
-const pace = (d, top) => (d < 1.6 ? 1.7 : d < 4.5 ? 3.2 : d < 9 ? 4.6 : top); // marcher, trottiner, courir selon la distance à couvrir
+const pace = (d, top) => (d < 1.6 ? 1.7 : d < 4.5 ? 2.9 : d < 9 ? 4.1 : top); // marcher, trottiner, courir selon la distance à couvrir
 
 /* Allure du marquage adverse selon le niveau (écart en m/s). */
 const VIGILANCE = [-0.4, 0, 0.6];
@@ -397,7 +397,7 @@ function support(w, p, dt) {
     } // sur la ligne : on la longe en attendant la passe
     if (r.kind === 'dos' && w.passTarget !== p && v > OL - 0.4) r.t -= dt * 3; // pas servi à temps : on revient
     if (r.t <= 0 || (w.owner && w.owner.team !== T) || Math.hypot(x - p.x, z - p.z) < 0.8) p.run = null;
-    p.sprinting = sp > 6.4;
+    p.sprinting = sp > 5.9;
     goTo(p, x, z, sp, dt, false);
     return;
   }
@@ -465,7 +465,7 @@ function support(w, p, dt) {
   let tz = p.sz;
   if (w.offside && vOf(T, tz) > OL - 1.8) tz = zOf(T, OL - 1.8);
   const d = Math.hypot(p.sx - p.x, tz - p.z);
-  goTo(p, p.sx, tz, Math.max(pace(d, 5.8), tight ? 4.8 : 0, w.offside && vOf(T, p.z) > OL ? 5.5 : 0), dt, true);
+  goTo(p, p.sx, tz, Math.max(pace(d, 5), tight ? 4.8 : 0, w.offside && vOf(T, p.z) > OL ? 5.5 : 0), dt, true);
   p.sprinting = false;
 }
 
@@ -644,7 +644,7 @@ function defend(w, p, dt) {
       p,
       tx,
       tz,
-      near ? w.tw[T].suivi + (T === 1 ? VIGILANCE[w.lv] : 0) : pace(Math.hypot(tx - p.x, tz - p.z), 6.2),
+      near ? w.tw[T].suivi + (T === 1 ? VIGILANCE[w.lv] : 0) : pace(Math.hypot(tx - p.x, tz - p.z), 5.3),
       dt,
       true,
     );

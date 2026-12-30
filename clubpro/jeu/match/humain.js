@@ -5,12 +5,13 @@ import { face, goTo, move } from './deplacement.js';
 import { shieldMove } from './duels.js';
 import { steerBall } from './bots.js';
 import { humanKeeper } from './gardien.js';
+import { allureBalle } from './maitrise.js';
 import { depense, sprinte, vitesseMax } from './endurance.js';
 
 /* m/s sans sprint : contre un porteur, vers une passe qui arrive, vers son propre ballon trop loin du pied */
-const CONTENIR = 4.8;
-const RECEVOIR = 5;
-const RATTRAPER = 5.2;
+const CONTENIR = 4;
+const RECEVOIR = 4.3;
+const RATTRAPER = 4.3;
 
 /* ---------- Joueur humain ---------- */
 function controlHuman(w, inp, dt) {
@@ -120,7 +121,7 @@ function controlHuman(w, inp, dt) {
   }
   sprinte(h, !!inp.sprint && m > 0.5);
   let vmax = vitesseMax(h);
-  if (w.owner === h) vmax *= 0.93;
+  if (w.owner === h) vmax *= allureBalle(w, h);
   if (!w.owner && w.mode === 'play' && h.kickCd <= 0 && w.ball.y < 2) {
     // aide au contrôle : la course converge vers le ballon qui arrive
     const mineP = w.passTarget === h,

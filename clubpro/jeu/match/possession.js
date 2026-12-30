@@ -5,6 +5,7 @@ import { inArea } from './deplacement.js';
 import { bestPass, doKick, pickMate, shotAt } from './passes.js';
 import { KICK } from './frappes.js';
 import { DTB } from './conduite.js';
+import { allonge, sursis } from './maitrise.js';
 import { stagger } from './duels.js';
 import { TW } from './equipes.js';
 import { controleRate, regarde } from './variete.js';
@@ -166,7 +167,8 @@ function tientBon(w, o, q) {
   q.priseV = w.t;
   const arme = o.wind || (w.appuiT > 0 && w.appuiT < APPUI_MAX);
   const engage = q.line === 'G' || q.commitT > 0;
-  return w.t - q.priseD < (SURSIS[w.lv] + (arme ? SURSIS_APPUI : 0)) * (engage ? SURSIS_GARDIEN : 1);
+  const reaction = SURSIS[w.lv] * sursis(w, o) + (arme ? SURSIS_APPUI : 0);
+  return w.t - q.priseD < reaction * (engage ? SURSIS_GARDIEN : 1);
 }
 
 function ownership(w) {
@@ -214,7 +216,8 @@ function ownership(w) {
                     0.6 * Math.hypot(q.x - o.x, q.z - o.z) * Math.hypot(o.vx, o.vz)
                 ? [0.3, TW.mur, TW.mur + 0.06][w.lv] - 0.02 * (w.attr.drib - 3)
                 : 0.5;
-      if (d > lim * (1 + 0.45 * (w.q[q.team] - (o.isHuman ? 0 : w.q[o.team])))) continue;
+      const portee = lim + (o.isHuman ? allonge(w, o) : 0);
+      if (d > portee * (1 + 0.45 * (w.q[q.team] - (o.isHuman ? 0 : w.q[o.team])))) continue;
       if (q.commitT > 0 && (q.x - o.x) * o.fx + (q.z - o.z) * o.fz < -0.1 && d > 0.36) continue; // dans le dos : l'adversaire fait écran, c'est la faute qui guette
       if (o.holdT < (q.isHuman ? (q.commitT > 0 ? 0.15 : 0.4) : o.isHuman ? 0.7 : TW.gr)) continue; // le temps d'un contrôle
       if (b.y < 0.6 && d < Math.hypot(b.x - o.x, b.z - o.z) + (o.isHuman ? -0.05 : 0.04)) {

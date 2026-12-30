@@ -2,6 +2,9 @@
 import { P, clamp } from './base.js';
 import { FOUL } from './arrets.js';
 import { VIF } from './dribbles.js';
+import { distance, maitrise, virage } from './maitrise.js';
+
+const SUIVI = 30; // par seconde : vitesse à laquelle le ballon rejoint sa place devant le pied
 
 const DTB = 1 / 120;
 
@@ -25,7 +28,7 @@ function closeControl(w, p, dx, dz, dt) {
   const m = Math.hypot(dx, dz),
     sp = Math.hypot(p.vx, p.vz),
     run = p.sprinting && !(p.isHuman && w.cmd),
-    adr = p.isHuman ? w.attr.drib : p.team === 1 ? [1.5, 3, 4.2][w.lv] : 3;
+    k = maitrise(w, p);
   let ux = p.fx,
     uz = p.fz;
   if (m > 0.15) {
@@ -38,7 +41,7 @@ function closeControl(w, p, dx, dz, dt) {
     p.bdz = d > 0.1 ? rz / l : uz;
   }
   /* changement de direction : une touche qui coupe la trajectoire (le ballon file en ligne droite vers sa nouvelle place, il ne tourne pas autour du joueur) */
-  const rate = (run ? 4.8 + 0.4 * adr : 8.2 + 0.6 * adr) * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.4 : 1),
+  const rate = virage(k, run) * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.4 : 1),
     cx = ux - p.bdx,
     cz = uz - p.bdz,
     c = Math.hypot(cx, cz);
@@ -59,9 +62,9 @@ function closeControl(w, p, dx, dz, dt) {
   p.dph = p.gph !== undefined ? p.gph : (p.dph || 0) + (dt * sp) / foulee(sp); // une touche par foulée complète, calée sur la cadence de course : le pied arrive sur le ballon en l'air, pas en appui
   const n = Math.floor(p.dph),
     hz = Math.abs(Math.sin(n * 12.9898 + p.slot * 7.3 + p.team) * 43758.5453) % 1; // chaque touche est un peu différente
-  const k = 0.5 - 0.5 * Math.cos(p.dph * 2 * Math.PI),
-    mv = Math.min(1, sp / 4),
-    reach = 0.42 + mv * p.mv.touch * (run ? 0.18 + 0.5 * k : 0.06 + 0.2 * k) * (0.84 + 0.32 * hz);
+  const mv = Math.min(1, sp / 3),
+    avance = p.dph + sp / foulee(sp) / SUIVI, // rattrape le retard du suivi : le ballon revient au pied quand le pied le touche
+    reach = distance(k, p, run, avance - Math.floor(avance), hz, mv);
   const bl = Math.hypot(p.bdx, p.bdz),
     sv = 0.05 * mv + (p.cutS || 1) * Math.max(0, 0.55 - bl) * 0.45,
     px = -uz,
@@ -72,10 +75,10 @@ function closeControl(w, p, dx, dz, dt) {
     X = clamp(X, -P.HW + 0.3, P.HW - 0.3);
     Z = clamp(Z, -P.HL + 0.3, P.HL - 0.3);
   } // un bot garde le ballon du bon côté de la ligne
-  let ex = (X - b.x) * 13,
-    ez = (Z - b.z) * 13;
+  let ex = (X - b.x) * SUIVI,
+    ez = (Z - b.z) * SUIVI;
   const e = Math.hypot(ex, ez),
-    cap = run ? 5.5 : 7;
+    cap = 7;
   if (e > cap) {
     ex *= cap / e;
     ez *= cap / e;
