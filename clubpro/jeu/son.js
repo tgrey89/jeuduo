@@ -6,7 +6,6 @@ import { lireSuivi } from './chargement.js';
 export const BOUCLE = { amb: 28, tension: 22 };
 /* On saute le début du mp3 : son raccord n'est pas net. */
 const DEBUT_BOUCLE = 0.12;
-const NB_CHANTS = 6;
 /* Claquements qui accélèrent jusqu'à la clameur : joués une seule fois, et sur nos corners. */
 const CHANTS_CORNER = [1, 2];
 const FONDU_CHANT = 1.9;
@@ -24,6 +23,7 @@ let ac = null,
   ready = false,
   chant = null,
   nextC = 9,
+  style = { liste: [1, 2, 3, 4, 5, 6], pause: 1, vitesse: 1 }, // chants du stade
   last = -1,
   raw = null,
   clap = 0;
@@ -259,6 +259,11 @@ export const son = {
     this.foule('ooh', v, { d: 0.05 + ecart * 0.03, lp: ecart > 3 ? 3500 : undefined });
     if (ecart < 1 && part === 1) this.foule('appl', 0.35, { d: 1.8 });
   },
+  /* Chants du club qui reçoit : { liste, pause, vitesse }, voir stades.js. */
+  ambiance(s) {
+    style = s;
+    last = -1;
+  },
   corner() {
     if (!ready || this.mute) return;
     this.taireChant(0.4);
@@ -272,20 +277,20 @@ export const son = {
     last = i;
     const t = ac.currentTime,
       k = 'chant' + i,
-      L = B[k].duration - FONDU_CHANT,
+      L = B[k].duration / style.vitesse - FONDU_CHANT,
       n = CHANTS_CORNER.includes(i) ? 1 : 2,
       pan = rnd(-0.45, 0.45),
       v = rnd(0.42, 0.72);
     chant = ac.createGain();
     chant.connect(chG);
     for (let j = 0; j < n; j++) {
-      const c = this.play(k, { v: 0.001, d: j * L, pan, to: chant });
+      const c = this.play(k, { v: 0.001, d: j * L, pan, to: chant, r: style.vitesse });
       if (!c) break;
       const a = t + j * L;
       c.g.gain.setValueAtTime(j ? v : 0.001, a);
       if (!j) c.g.gain.linearRampToValueAtTime(v, a + 1.6);
     }
-    nextC = L * n + rnd(6, 17);
+    nextC = L * n + rnd(6, 17) * style.pause;
   },
   /* danger 0-1, fièvre 0-1 ; menu : rumeur lointaine */
   update(dt, s) {
@@ -303,10 +308,8 @@ export const son = {
     }
     nextC -= dt * (s.danger > 0.6 ? 0.25 : 1);
     if (nextC <= 0) {
-      let i;
-      do i = 1 + ((Math.random() * NB_CHANTS) | 0);
-      while (i === last);
-      this.lancerChant(i);
+      const libres = style.liste.filter((i) => i !== last);
+      this.lancerChant(libres[(Math.random() * libres.length) | 0]);
     }
   },
 };

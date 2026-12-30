@@ -2,8 +2,11 @@
 import * as THREE from 'three';
 import { canvas, clampU } from './atelier.js';
 import { creerPelouse } from './pelouse.js';
-import { creerTribunes } from './tribunes.js';
-import { creerDecor } from './decor.js';
+import { LOCAL, batirTribunes } from './tribunes.js';
+import { creerPublic } from './public.js';
+import { poserCouleurs } from './ferveur.js';
+import { poserHorizon } from './horizon.js';
+import { creerMats } from './decor.js';
 const P = window.SIM.P;
 /* Ballon actuel : blanc, larges virgules de couleur, coutures fines. */
 export function ballTexture() {
@@ -74,6 +77,55 @@ export function ballTexture() {
   t.anisotropy = 8;
   return t;
 }
+const IMAGES_AVANT_VIDER = 3; // l'ancien stade part après l'affichage du nouveau, sinon ses programmes seraient refaits
+
+function vider(arene) {
+  arene.traverse((o) => {
+    if (!o.geometry) return;
+    o.geometry.dispose();
+    const { map, uniforms } = o.material;
+    if (map) map.dispose();
+    if (uniforms && uniforms.map.value) uniforms.map.value.dispose();
+    o.material.dispose();
+    if (o.isInstancedMesh) o.dispose();
+  });
+}
+
+/* Ajoute à S : recevoir(...) bâtit le stade d'un match, setCrowd(...) habille son public. */
+function accueillir(scene, S, gens, banc) {
+  let arene = null;
+  let voile = null;
+  let ancienne = null;
+  let attente = 0;
+  S.toits = [];
+  /* plan : voir stades.js ; hote et visiteur : { name, devise, kit, ab, id } */
+  S.recevoir = (plan, hote, visiteur) => {
+    if (ancienne) vider(ancienne);
+    ancienne = arene;
+    attente = IMAGES_AVANT_VIDER;
+    if (arene) scene.remove(arene);
+    arene = new THREE.Group();
+    scene.add(arene);
+    const batie = batirTribunes(arene, plan, hote.kit.shirt);
+    poserHorizon(arene, plan, batie);
+    voile = poserCouleurs(arene, batie, hote, visiteur, S.u, plan.partage);
+    S.toits = batie.toits;
+    S.crowd = gens.asseoir([...banc, ...batie.places], plan.ferveur);
+    gens.visiteurs(visiteur.kit.shirt, visiteur.kit.mot);
+    scene.fog.color.set(plan.brume);
+    S.billetterie(hote.name);
+  };
+  S.setCrowd = gens.habiller;
+  S.deployer = () => voile.deployer();
+  S.vie = (dt) => {
+    if (voile) voile.anime(dt, S.u.t.value);
+    if (ancienne && --attente <= 0) {
+      vider(ancienne);
+      ancienne = null;
+    }
+  };
+}
+
 export function buildStadium(scene, ads, moteur) {
   const S = { u: { t: { value: 0 }, ex: { value: 0 } }, nets: [], cages: [] };
   creerPelouse(scene, S, moteur);
@@ -158,7 +210,7 @@ export function buildStadium(scene, ads, moteur) {
   /* LED */
   const [ac, ag] = canvas(4096, 72),
     nA = ads.length;
-  ads.forEach((a, i) => {
+  const peindreAnnonce = (a, i) => {
     // un annonceur tous les 10 m : fond sombre ou sobre, sigle et nom, comme de vrais bandeaux
     const w = 4096 / nA,
       x = i * w,
@@ -215,12 +267,22 @@ export function buildStadium(scene, ads, moteur) {
     }
     ag.fillText(a.t, x0 + (a.s ? 66 : 0), cy + 3);
     ag.restore();
-  });
-  ag.fillStyle = 'rgba(0,0,0,.16)';
-  for (let y = 0; y < 72; y += 4) ag.fillRect(0, y, 4096, 1);
-  for (let x = 0; x < 4096; x += 4) ag.fillRect(x, 0, 1, 72);
-  ag.fillStyle = 'rgba(0,0,0,.5)';
-  for (let x = 0; x < 4096; x += 136.5) ag.fillRect(x, 0, 2, 72); // trame des diodes, joints des dalles
+    trame(x, w);
+  };
+  /* trame des diodes, joints des dalles */
+  const trame = (x0, w) => {
+    ag.fillStyle = 'rgba(0,0,0,.16)';
+    for (let y = 0; y < 72; y += 4) ag.fillRect(x0, y, w, 1);
+    for (let x = Math.ceil(x0 / 4) * 4; x < x0 + w; x += 4) ag.fillRect(x, 0, 1, 72);
+    ag.fillStyle = 'rgba(0,0,0,.5)';
+    for (let x = Math.ceil(x0 / 136.5) * 136.5; x < x0 + w; x += 136.5) ag.fillRect(x, 0, 2, 72);
+  };
+  ads.forEach(peindreAnnonce);
+  /* Le premier annonceur est la billetterie du club qui reçoit. */
+  S.billetterie = (nom) => {
+    peindreAnnonce({ ...ads[0], t: nom + '  BILLETTERIE' }, 0);
+    for (const t of S.led) t.needsUpdate = true;
+  };
   const board = (L, x, z, ry) => {
     const t = new THREE.CanvasTexture(ac);
     t.colorSpace = THREE.SRGBColorSpace;
@@ -276,7 +338,10 @@ export function buildStadium(scene, ads, moteur) {
       assis.push([-24.1, 0.5, c + (c < 0 ? 2.2 : -2.2), Math.PI / 2]);
     }
   }
-  creerTribunes(scene, S, assis);
+  const banc = assis.map(([x, y, z, tour]) => ({ x, y, z, tour, camp: LOCAL }));
+  const gens = creerPublic(scene, S.u);
+  S.flashs = gens.flashs;
+  accueillir(scene, S, gens, banc);
   /* lueur des panneaux lumineux sur la pelouse */
   {
     const [c, g] = canvas(4, 64),
@@ -306,7 +371,7 @@ export function buildStadium(scene, ads, moteur) {
       scene.add(p);
     }
   }
-  creerDecor(scene);
+  creerMats(scene);
   S.hit = (z, x, y) => {
     const q = S.nets[z < 0 ? 0 : 1];
     q.k = 1;
@@ -330,6 +395,7 @@ export function buildStadium(scene, ads, moteur) {
   S.update = (dt, ex) => {
     S.u.t.value += dt;
     S.u.ex.value = ex;
+    S.vie(dt);
     {
       const T = S.u.t.value / 9,
         k = Math.floor(T),

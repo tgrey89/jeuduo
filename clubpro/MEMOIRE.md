@@ -27,7 +27,10 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `match/` | le détail de la simulation : ballon, passes, tirs, duels, bots, gardien, arrêts de jeu... |
 | `players.js`, `joueurs/` | joueurs 3D : entrée, puis corps, mains (`doigts.js`), visage, tenue, animation (`figure.js`) |
 | `players.json`, `anims.json`, `pas.json` | données des corps et des mouvements |
-| `stadium.js`, `tribunes.js`, `decor.js` | terrain, buts et panneaux ; gradins, toits et public ; mâts et ciel |
+| `stadium.js`, `decor.js` | terrain, buts, panneaux, changement de stade (`recevoir`) ; mâts |
+| `stades.js`, `lieu.js` | un plan par club, données seules ; où se joue le match |
+| `tribunes.js`, `virages.js`, `toits.js` | tribunes droites ; stades en anneau ; toits et murs du fond |
+| `public.js`, `ferveur.js`, `horizon.js` | spectateurs ; bâches, drapeaux et grand voile ; ciel et silhouettes |
 | `post.js` | effets d'image |
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
@@ -394,15 +397,27 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Équilibre : 100 matchs entre équipes neutres, résultats identiques à la v73. À leur vrai niveau, 20 matchs par club : 1,00 à 1,55 point par match, sauf Bastion 0,25 (peut-être trop faible, à revoir avec plus de matchs).
 - Contrôle nouveau : `identites.js` (node).
 
+## v76 : un stade et des supporters par club
+
+- Demande de Thibaut : supporters et stade propres à chaque club, et un stade « en mode vélodrome avec virages » pour les grosses équipes.
+- `stades.js` décrit tout (rangs, toit, sièges, horizon, ciel, ferveur, chants) : pour changer un stade, on ne touche que ce fichier. Noms inventés ; recherche rapide, non exhaustive, d'un stade réel du même nom.
+- En anneau (`anneau: true`, `virages.js`) : Regalia, toit blanc ondulé d'un seul tenant ; Scorpion, arène d'arcades sans toit ; finale. Mêmes rangs aux bouts et aux côtés, sinon les virages ne se raccordent pas.
+- Lieu (`lieu.js`) : le club cité en premier reçoit, en championnat et en coupe ; finale sur terrain neutre, public partagé ; match libre, une fois sur deux à l'extérieur. En championnat, le club fixe du calendrier reçoit une journée sur deux.
+- Public : couleurs du club qui reçoit, coin des visiteurs, grand voile au coup d'envoi (9 s). Il réagit pour son équipe : `chez(equipe)` dans `game.js`, jamais `team === 0`. Chants, rythme et silences différents par club.
+- Toits : effacés dès que la caméra est dans une tribune à plus de 6 m (`CAMERA_HAUTE`). L'ancienne limite, au-dessus du toit, laissait le toit bas de Forge Noire devant la caméra télé.
+- Mémoire : l'ancien stade est libéré 3 images après l'arrivée du nouveau. Les écharpes de `crowdAtlas` ne l'étaient jamais, sans effet tant que le public n'était fabriqué qu'une fois.
+- Mesures sur PC, 844 × 390 : 381 000 triangles et 16,5 à 20,2 ms par image en v75 ; 386 000 à 408 000 triangles et 17,3 à 22,5 ms en v76 (trois passages). Changer de stade : 0,3 à 0,6 s au début du match. Jamais mesuré sur iPhone.
+- Contrôles : `stades.mjs` (vues), `stades_cout.mjs` (coût), `toit.mjs` (tous les stades, caméras tactique et télé). `__g.visite('corons')` ouvre un stade.
+
 ## À améliorer
-Dans l'ordre du plan : plusieurs stades, ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
-- Clubs : supporters et stade propres à chacun (demandé par Thibaut), prochaine version. Bastion à renforcer si la faiblesse se confirme.
+- Clubs : Bastion à renforcer si la faiblesse se confirme.
 - Demandé par Thibaut, deux jauges d'endurance. Globale : baisse pendant tout le match. Instantanée : permet les accélérations, se vide et se recharge. Vide, le bouton sprint ne donne qu'un trot léger, sans mouvement de caméra. Début de sprint : pointe d'accélération, puis vitesse de pointe. Sprint long : flou et tremblement plus forts. Énergie basse : vue trouble, vision sur les côtés réduite, tirs moins bons.
 - Demandé par Thibaut : taille des joueurs réglable et tailles au hasard ; taille et poids jouent sur les qualités.
 - Joueuses : le texte du sponsor est serré sur le buste.

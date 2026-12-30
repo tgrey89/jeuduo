@@ -118,7 +118,11 @@ export function crowdAtlas(R, env, col, trim) {
       tous.forEach((m, j) => (m.material = vrais[j]));
     }
     sc.remove(f.root);
-    if (f.sc) sc.remove(f.sc);
+    if (f.sc) {
+      sc.remove(f.sc);
+      f.sc.geometry.dispose();
+      f.sc.material.dispose();
+    }
     f.meshes.forEach((m) => m.skeleton.dispose());
     f.kitMat.map.dispose();
     f.kitMat.dispose();

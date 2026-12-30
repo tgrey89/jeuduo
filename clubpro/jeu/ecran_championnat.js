@@ -1,6 +1,7 @@
 /* Écran du championnat : textes et tableaux à partir de la saison. Ne décide rien : les règles sont dans championnat.js. */
 import { DESCENDENT, JOURNEES, MONTENT, adversaire, affiches, classement, finie, rang } from './championnat.js';
 import { BLASON_LISTE, imageBlason } from './blasons.js';
+import { DOMICILE, lieuLigue } from './lieu.js';
 
 const DERNIERE_DIVISION = 5;
 const ISSUES = {
@@ -75,7 +76,7 @@ export function ecranChampionnat(saison, clubs, niveaux) {
   const rangSuivant = suivant && classement(saison).findIndex((l) => l.id === suivant) + 1;
   const texte = fini
     ? `<b>${ISSUES[saison.issue]}</b> Vous finissez ${place(moi)}.`
-    : `Prochain match : <b>${texteSeul(clubs[suivant].name)}</b>, niveau ${niveaux[suivant]}` +
+    : `Prochain match ${lieuLigue(saison) === DOMICILE ? 'à domicile' : 'à l’extérieur'} : <b>${texteSeul(clubs[suivant].name)}</b>, niveau ${niveaux[suivant]}` +
       (saison.resultats.length ? `, ${place(rangSuivant)} au classement.` : '.');
   return {
     titre: fini ? 'Saison terminée' : `Journée ${saison.resultats.length + 1} sur ${JOURNEES}`,

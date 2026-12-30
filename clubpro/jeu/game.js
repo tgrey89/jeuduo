@@ -16,6 +16,8 @@ import { creerEquipe } from './equipe.js';
 import { balance, creerFlou } from './effort.js';
 import { CADRE, cadreCote, degageBas } from './cadrage.js';
 import { buildStadium, ballTexture } from './stadium.js';
+import { MAISON, STADES } from './stades.js';
+import { DOMICILE, EXTERIEUR, NEUTRE, lieuCoupe, lieuLibre, lieuLigue } from './lieu.js';
 const SIM = window.SIM,
   P = SIM.P,
   $ = (i) => document.getElementById(i),
@@ -332,6 +334,11 @@ const cname = () => C.club.name.trim() || 'MON CLUB',
       .slice(0, 3) || 'CLB';
 /* Notre club, tel que le blason le demande. */
 const nous = () => ({ name: cname(), ab: abbr(), kit: C.club.kit });
+let lieu = DOMICILE;
+/* Le public est-il pour cette équipe ? En finale, il est partagé : chaque camp a les siens. */
+const chez = (equipe) => lieu === NEUTRE || (equipe === 0) === (lieu === DOMICILE);
+const annonceLieu = () =>
+  lieu === DOMICILE ? '' : (lieu === NEUTRE ? STADES.finale.nom : 'À l’extérieur : ' + STADES[foe.id].nom) + '\n';
 /* Contraste garanti : l'adversaire passe en tenue extérieure si les couleurs se ressemblent, les gardiens se distinguent des deux équipes. */
 function setKits() {
   const m = C.club.kit,
@@ -1848,14 +1855,14 @@ function events() {
           (e.assist ? ' (votre passe)' : ''),
         3,
       );
-      ex = e.team === 0 ? 1 : 0.35;
+      ex = chez(e.team) ? 1 : 0.35;
       shake = 1;
       stadium.hit(w.ball.z, w.ball.x, w.ball.y);
       whistle(1);
       if (HIST.length) HIST[HIST.length - 1].goal = 1;
       wantReplay = !w.train && (+C.len > 60 || e.team === 0);
       son.at('filet', w.ball.x, w.ball.z, 1.2);
-      if (e.team === 0) {
+      if (chez(e.team)) {
         son.foule('but', 1.05, { d: 0.05 });
         son.foule('appl', 0.5, { d: 4.2 });
       } else {
@@ -1871,7 +1878,7 @@ function events() {
         (e.team === 0 ? cname() : foe.name) + ' : ' + e.s[e.team] + ' sur ' + w.so.r[e.team].length,
         1.7,
       );
-      ex = (e.goal ? e.team === 0 : e.team === 1) ? 1 : 0.3;
+      ex = chez(e.goal ? e.team : 1 - e.team) ? 1 : 0.3;
       whistle(1);
       if (e.goal) son.at('filet', w.ball.x, w.ball.z, 1.1);
       if (ex === 1) son.foule('but', 0.95);
@@ -1891,11 +1898,12 @@ function events() {
         continue;
       }
       if (e.rtype !== 'kickoff' || w.clock < 1) whistle(1);
-      if (e.rtype === 'corner' && e.team === 0) son.corner();
+      if (e.rtype === 'corner' && chez(e.team)) son.corner();
       if (e.rtype === 'kickoff' && w.clock < 1) {
         banner(
           foe.name + ' (' + (foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0)) + ')',
-          K.CUP.STY[foe.sty] +
+          annonceLieu() +
+            K.CUP.STY[foe.sty] +
             '\nÀ surveiller : ' +
             w.teams[1][foe.vedette].label +
             (df ? '\nVotre défi : ' + df.t.charAt(0).toLowerCase() + df.t.slice(1) : ''),
@@ -1925,7 +1933,7 @@ function events() {
       note = (e.card ? 'Carton jaune, ' : 'Faute de ') + e.by.label;
       ex = Math.max(ex, 0.7);
       if (e.card) cardT = 2.2;
-      if (e.by.team === 1) son.foule('boo', 0.6, { d: 0.25 });
+      if (chez(1 - e.by.team)) son.foule('boo', 0.6, { d: 0.25 });
     } else if (e.type === 'horsjeu') {
       whistle(1);
       banner('Hors-jeu', '', 0.9);
@@ -1935,15 +1943,15 @@ function events() {
       ex = 0.8;
       son.at('gants', w.ball.x, w.ball.z, 1.3);
       son.foule('ooh', w.ball.z * w.dir > 0 ? 1 : 0.6, { d: 0.08 });
-      if (w.ball.z * w.dir < 0) son.foule('appl', 0.75, { d: 0.7 });
+      if (chez(w.ball.z * w.dir < 0 ? 0 : 1)) son.foule('appl', 0.75, { d: 0.7 });
     } else if (e.type === 'capte') {
       son.at('gants', w.ball.x, w.ball.z, 1);
-      if (e.team === 0) son.foule('appl', 0.35, { d: 0.3 });
+      if (chez(e.team)) son.foule('appl', 0.35, { d: 0.3 });
     } else if (e.type === 'arret') {
       banner('Arrêt', '', 0.8);
       ex = 0.5;
       son.at('gants', w.ball.x, w.ball.z, 1);
-      if (w.ball.z * w.dir < 0) son.foule('appl', 0.4, { d: 0.4 });
+      if (chez(w.ball.z * w.dir < 0 ? 0 : 1)) son.foule('appl', 0.4, { d: 0.4 });
     } else if (e.type === 'geste') {
       const i = w.players.indexOf(e.p),
         f = figs[i];
@@ -1951,7 +1959,7 @@ function events() {
         f.play('shot', 0.3, e.side > 0);
         setTimeout(() => f.cut(), 230);
       } else son.frappe(4, w.ball.x, w.ball.z);
-      if (e.won && e.p.team === 0 && Math.random() < 0.6) son.foule('ooh', 0.32, { lp: 3000, d: 0.1 });
+      if (e.won && chez(e.p.team) && Math.random() < 0.6) son.foule('ooh', 0.32, { lp: 3000, d: 0.1 });
       if (e.p.isHuman && !e.won) mot(e.rate ? 'GESTE RATÉ' : NOMG[e.kind].toUpperCase());
       if (e.won && e.p.isHuman) {
         banner(NOMG[e.kind] + ' !', (e.combo > 1 ? 'Enchaînement x' + e.combo + ', d' : 'D') + 'éfenseur éliminé', 0.7);
@@ -1977,11 +1985,11 @@ function events() {
       if (e.team === 0) {
         w.feux = (w.feux || 0) + 1;
         banner('En feu !', 'Dix secondes : duels, passes et souffle au maximum', 1.6);
-        son.foule('but', 0.5);
+        son.foule(chez(0) ? 'but' : 'boo', 0.5);
         ex = 1;
       } else {
         banner(foe.name + ' en feu', 'Cassez leur rythme : tacles et ballon gardé', 1.6);
-        son.foule('boo', 0.4);
+        son.foule(chez(1) ? 'but' : 'boo', 0.4);
       }
     } else if (e.type === 'chaine') {
       if (e.team === 0) {
@@ -2015,7 +2023,7 @@ function events() {
     } else if (e.type === 'sortie') {
       if (e.team === 0) ex = 0.6;
       const ecart = Math.hypot(Math.max(0, Math.abs(w.ball.x) - P.GW / 2), Math.max(0, w.ball.y - P.GH));
-      if (w.shotBy && w.shotBy.team === e.team) son.manque(ecart, e.team === 0 ? 1 : 0.4);
+      if (w.shotBy && w.shotBy.team === e.team) son.manque(ecart, chez(e.team) ? 1 : 0.4);
     } else if (e.type === 'tacle' && e.human) banner('Ballon récupéré', '', 0.8);
     else if (e.type === 'block') son.at('corps', w.ball.x, w.ball.z, 0.9, 1.2);
     if (e.type === 'tacle') {
@@ -2042,7 +2050,7 @@ function events() {
       }
     } else if (e.type === 'fin') {
       whistle(3);
-      son.foule(w.win === 0 ? 'but' : 'appl', w.win === 0 ? 0.9 : 0.6, { d: 1.6 });
+      son.foule(chez(w.win) ? 'but' : 'appl', chez(w.win) ? 0.9 : 0.6, { d: 1.6 });
       finish();
     }
   }
@@ -2638,7 +2646,15 @@ function start(ev, train, cup, lig) {
     offside: C.off && !train,
   });
   newFigs();
-  dressCrowd();
+  lieu = train
+    ? DOMICILE
+    : ligOn && C.lig.saison
+      ? lieuLigue(C.lig.saison)
+      : cupOn
+        ? lieuCoupe(C.cup)
+        : lieuLibre(Math.random);
+  installe();
+  stadium.deployer();
   equipe.vider();
   if (menuFig) {
     dispose(menuFig);
@@ -2667,6 +2683,8 @@ function toMenu() {
   figs.forEach(dispose);
   figs = [];
   buildMenuFig();
+  lieu = DOMICILE;
+  installe();
   sheet('menu');
   for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'aide', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;
   ring.visible = tring.visible = arrow.visible = disc.visible = bring.visible = false;
@@ -3709,14 +3727,28 @@ function loop(n) {
   }
 }
 let ready = false,
-  crowdK = '';
-function dressCrowd() {
-  const a = C.club.kit,
-    c = lum(a.shirt) < 0.13 && gap(a.shirt, '#17181f') < 60 ? a.mot : a.shirt,
+  stadeK = '',
+  publicK = '';
+/* Le stade du match et son public ; rien à refaire si l'on rejoue au même endroit contre le même club. */
+function installe() {
+  const chezNous = lieu !== EXTERIEUR;
+  const eux = { ...foe, kit: kitAdverse };
+  const [hote, visiteur] = chezNous ? [nous(), eux] : [foe, nous()];
+  const plan = lieu === NEUTRE ? STADES.finale : chezNous ? MAISON : STADES[foe.id];
+  const k = JSON.stringify([lieu, hote, visiteur]);
+  if (k !== stadeK) {
+    stadeK = k;
+    stadium.recevoir(plan, hote, visiteur);
+  }
+  son.ambiance(plan.chants);
+  dressCrowd(hote.kit);
+}
+function dressCrowd(a) {
+  const c = lum(a.shirt) < 0.13 && gap(a.shirt, '#17181f') < 60 ? a.mot : a.shirt,
     k = c + a.mot;
-  if (k === crowdK) return;
-  crowdK = k;
-  stadium.setCrowd(crowdAtlas(R, scene.environment, c, gap(c, a.mot) > 60 ? a.mot : '#f4f5f7'), c);
+  if (k === publicK) return;
+  publicK = k;
+  stadium.setCrowd(crowdAtlas(R, scene.environment, c, gap(c, a.mot) > 60 ? a.mot : '#f4f5f7'));
 }
 fillMenu();
 window.__g = {
@@ -3752,6 +3784,18 @@ window.__g = {
   R,
   inp,
   start,
+  /* contrôle des stades : match chez ce club, ou chez nous avec 'moi' ; rend la durée en ms et le nombre de spectateurs */
+  visite: (id) => {
+    start(null);
+    lieu = id === 'moi' ? DOMICILE : id === 'finale' ? NEUTRE : EXTERIEUR;
+    if (K.CUP.CLUBS[id]) foe = K.CUP.CLUBS[id];
+    setKits();
+    newFigs();
+    const debut = performance.now();
+    installe();
+    stadium.deployer();
+    return [performance.now() - debut, stadium.crowd];
+  },
   menu: toMenu,
   startReplay,
   HIST,
@@ -3768,7 +3812,7 @@ loadPlayers('')
     ready = true;
     fillMenu();
     buildMenuFig();
-    dressCrowd();
+    installe();
     chauffe();
     await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);
     montreTout();

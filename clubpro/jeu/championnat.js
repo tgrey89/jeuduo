@@ -28,7 +28,9 @@ export function affiches(saison, journee) {
   const [fixe, ...autres] = saison.ordre;
   const n = autres.length;
   const place = [fixe, ...autres.map((_, i) => autres[(i + journee) % n])];
-  return [0, 1, 2, 3].map((i) => [place[i], place[n - i]]);
+  const matchs = [0, 1, 2, 3].map((i) => [place[i], place[n - i]]);
+  if (journee % 2) matchs[0].reverse(); // le club fixe reçoit une fois sur deux
+  return matchs;
 }
 
 export const finie = (saison) => saison.resultats.length >= JOURNEES;

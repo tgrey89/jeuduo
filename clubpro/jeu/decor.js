@@ -1,8 +1,8 @@
-/* Autour du stade : mâts d'éclairage et ciel. */
+/* Mâts d'éclairage, les mêmes pour tous les stades. Le ciel et l'horizon sont dans horizon.js. */
 import * as THREE from 'three';
 import { canvas } from './atelier.js';
 
-export function creerDecor(scene) {
+export function creerMats(scene) {
   const dark = new THREE.MeshLambertMaterial({ color: 0x181c22, side: THREE.DoubleSide });
   /* projecteurs */
   const [fc, fg] = canvas(128, 128),
@@ -47,21 +47,4 @@ export function creerDecor(scene) {
       sp.position.set(x * 47, 32, z * 57);
       scene.add(sp);
     }
-  /* ciel */
-  const [kc, kg] = canvas(4, 256),
-    kr = kg.createLinearGradient(0, 0, 0, 256);
-  kr.addColorStop(0, '#04060d');
-  kr.addColorStop(0.3, '#0a1226');
-  kr.addColorStop(0.47, '#24324f');
-  kr.addColorStop(0.5, '#40506e');
-  kr.addColorStop(1, '#141c2c');
-  kg.fillStyle = kr;
-  kg.fillRect(0, 0, 4, 256);
-  const kt = new THREE.CanvasTexture(kc);
-  kt.colorSpace = THREE.SRGBColorSpace;
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(180, 20, 12),
-    new THREE.MeshBasicMaterial({ map: kt, side: THREE.BackSide, fog: false }),
-  );
-  scene.add(sky);
 }
