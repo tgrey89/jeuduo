@@ -1,6 +1,6 @@
 /* Jeu : rendu, caméras, entrées, son, ralentis, menus, progression. La règle du match est dans sim.js. */
 import { CADRES_MENU, EFFET_SPRINT, MENU_SEUL, VUES } from './reglages/camera.js';
-import { LUMIERE, QUALITES as QL } from './reglages/lumiere.js';
+import { LUMIERE, QUALITES as QL, REPOS_SCAN } from './reglages/lumiere.js';
 import { VUE } from './reglages/camera.js';
 import * as THREE from 'three';
 import { BLASON_LISTE, imageBlason } from './blasons.js';
@@ -624,6 +624,7 @@ const VIS = creerScan({
   save,
   portrait: vignette,
   profils: () => sheet('prof'),
+  repos,
   ouvre: () => sheet('scan'),
   ferme: () => {
     sheet('prof');
@@ -3735,6 +3736,23 @@ function pleine() {
     }
   }
   stadium.bladeOK = true;
+}
+/* Pendant un scan, le téléphone n'a pas la place pour le visage et pour le décor : l'équipe est retirée, l'image et les
+   ombres passent en petite définition, et rien n'est redessiné. */
+function repos(oui) {
+  if (!oui) {
+    if (state === 'menu') pleine();
+    return;
+  }
+  equipe.vider();
+  R.setPixelRatio(REPOS_SCAN.definition);
+  R.setSize(innerWidth, innerHeight, false);
+  key.shadow.mapSize.set(REPOS_SCAN.ombre, REPOS_SCAN.ombre);
+  if (key.shadow.map) {
+    key.shadow.map.dispose();
+    key.shadow.map = null;
+  }
+  tick(0.016, true);
 }
 function rendu() {
   post.on = C.rendu === '2' && post.ok;

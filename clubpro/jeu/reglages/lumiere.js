@@ -18,3 +18,6 @@ export const QUALITES = [
   { d: 1.75, s: 1024, b: 0, f: 0 },
   { d: 1.5, s: 512, b: 0, f: 0 },
 ];
+
+/* ---------- jeu/game.js, pendant un scan du visage ---------- */
+export const REPOS_SCAN = { definition: 0.5, ombre: 256 }; // pixels d'image par point d'écran ; côté de la carte des ombres

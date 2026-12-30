@@ -121,6 +121,8 @@ export const SCAN_SAISIE = {
   COTE_MAX: 1300, // pixels
   MARGE: 1.05, // de part et d'autre du centre, en hauteurs de visage : cheveux et cou compris
   /* Direct : `dit(texte, avancement 0-1, étape)` à chaque image ; rend la main dès que face + deux côtés sont bons. */
+  DIRECT_MAX: 960, // pixels de l'image où l'on cherche le visage ; la vue gardée est reprise en pleine définition
+  DIRECT_MS: 70, // au moins ce temps entre deux recherches, soit 14 par seconde au plus
   LOIN: 38, // degrés : le côté du visage est bien vu
   TENUE: 16, // images ; quelqu'un qui tourne peu la tête finit quand même
 };

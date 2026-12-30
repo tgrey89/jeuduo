@@ -3,23 +3,29 @@
 import { SCAN_SAISIE } from '../jeu/reglages/scan.js';
 import { ouvrir } from './repere.js';
 import { trieur } from './tri.js';
+import { nettete } from './visage.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
 export { trieur };
-const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, TENUE } = SCAN_SAISIE;
+const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, TENUE, DIRECT_MAX, DIRECT_MS } = SCAN_SAISIE;
 const grande = document.createElement('canvas'),
   gg = grande.getContext('2d', { willReadFrequently: true });
 const toile = document.createElement('canvas'),
   tg = toile.getContext('2d', { willReadFrequently: true });
+/* Donner une taille à un canvas, même la sienne, lui refait une mémoire neuve ; Safari tarde à rendre l'ancienne et finit
+   par relancer la page. On n'y touche que si elle change. */
+function taille(c, w, h) {
+  if (c.width !== w) c.width = w;
+  if (c.height !== h) c.height = h;
+}
 function image(src, w, h, max, vers = toile) {
   const k = Math.min(1, max / Math.max(w, h));
-  vers.width = Math.round(w * k);
-  vers.height = Math.round(h * k);
+  taille(vers, Math.round(w * k), Math.round(h * k));
   (vers === toile ? tg : gg).drawImage(src, 0, 0, vers.width, vers.height);
   return vers;
 }
 /* Images de travail remises à zéro : leur mémoire est rendue. */
 export function vider() {
-  for (const c of [grande, toile, coupe]) c.width = c.height = 0;
+  for (const c of [grande, toile, ...Object.values(gardees)]) c.width = c.height = 0;
 }
 /* Ouvre la photo, la réduit et la relâche aussitôt. Rend faux si elle est illisible. */
 async function reduire(f) {
@@ -38,10 +44,29 @@ async function reduire(f) {
     URL.revokeObjectURL(u);
   }
 }
-const pixels = () => tg.getImageData(0, 0, toile.width, toile.height);
-const coupe = document.createElement('canvas'),
-  cg = coupe.getContext('2d', { willReadFrequently: true });
-const plein = (src, w, h) => (v) => {
+/* Netteté et clarté du visage : on ne lit que lui, pas l'image entière. */
+function mesure(v) {
+  const x = [234, 454, 10, 152].map((i) => v.p[i * 3]);
+  const y = [234, 454, 10, 152].map((i) => v.p[i * 3 + 1]);
+  const x0 = Math.max(0, Math.floor(Math.min(...x)) - 2);
+  const y0 = Math.max(0, Math.floor(Math.min(...y)) - 2);
+  const l = Math.min(toile.width, Math.ceil(Math.max(...x)) + 3) - x0;
+  const h = Math.min(toile.height, Math.ceil(Math.max(...y)) + 3) - y0;
+  const vu = { width: toile.width, height: toile.height, net: 0, lum: 0 };
+  if (l < 4 || h < 4) return vu;
+  const p = [];
+  for (const i of [234, 454, 10, 152]) {
+    p[i * 3] = v.p[i * 3] - x0;
+    p[i * 3 + 1] = v.p[i * 3 + 1] - y0;
+  }
+  return Object.assign(vu, nettete(tg.getImageData(x0, y0, l, h), p));
+}
+/* Un canvas par angle, toujours le même : une meilleure image s'y dessine sur l'ancienne, sans mémoire neuve.
+   Les pixels ne sont lus qu'à la fin, par lit(). */
+const gardees = {};
+const plein = (src, w, h) => (v, nom) => {
+  const coupe = (gardees[nom] = gardees[nom] || document.createElement('canvas')),
+    cg = coupe.getContext('2d', { willReadFrequently: true });
   const k = v.img.width / w,
     cx = (v.p[10 * 3] + v.p[152 * 3]) / 2 / k,
     cy = (v.p[10 * 3 + 1] + v.p[152 * 3 + 1]) / 2 / k,
@@ -51,8 +76,7 @@ const plein = (src, w, h) => (v) => {
     l = Math.min(w, Math.ceil(cx + m)) - x0,
     e = Math.min(h, Math.ceil(cy + m)) - y0,
     z = Math.min(1, COTE_MAX / Math.max(l, e));
-  coupe.width = Math.round(l * z);
-  coupe.height = Math.round(e * z);
+  taille(coupe, Math.round(l * z), Math.round(e * z));
   cg.drawImage(src, x0, y0, l, e, 0, 0, coupe.width, coupe.height);
   const p = v.p.slice();
   for (let i = 0; i < p.length; i += 3) {
@@ -66,9 +90,20 @@ const plein = (src, w, h) => (v) => {
     w: coupe.width,
     h: coupe.height,
     taille: (v.taille * z) / k,
-    img: cg.getImageData(0, 0, coupe.width, coupe.height),
+    img: { width: coupe.width, height: coupe.height },
+    lit: () => cg.getImageData(0, 0, coupe.width, coupe.height),
   };
 };
+/* Fin de la saisie : chaque vue reçoit ses pixels, et son canvas est rendu. */
+function lisVues(tri) {
+  for (const [nom, v] of Object.entries(tri.c)) {
+    if (!v.lit) continue;
+    v.img = v.lit();
+    delete v.lit;
+    gardees[nom].width = gardees[nom].height = 0;
+  }
+  return tri;
+}
 export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
   const M = await ouvrir(suivi);
   let vu = 0;
@@ -78,12 +113,12 @@ export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
     const v = M.voir(toile);
     if (v) {
       vu++;
-      tri.ajoute(v, pixels(), plein(grande, grande.width, grande.height));
+      tri.ajoute(v, mesure(v), plein(grande, grande.width, grande.height));
     }
     await attend(PAUSE_MS);
   }
   if (!vu) throw Error('visage');
-  return tri;
+  return lisVues(tri);
 }
 export async function depuisVideo(f, suivi, avance) {
   const M = await ouvrir(suivi),
@@ -126,13 +161,13 @@ export async function depuisVideo(f, suivi, avance) {
       const r = M.voir(toile);
       if (r) {
         vu++;
-        tri.ajoute(r, pixels(), plein(v, v.videoWidth, v.videoHeight));
+        tri.ajoute(r, mesure(r), plein(v, v.videoWidth, v.videoHeight));
       }
       avance((i + 1) / n, tri);
       await attend(0);
     }
     if (!vu) throw Error('visage');
-    return tri;
+    return lisVues(tri);
   } finally {
     v.remove();
     URL.revokeObjectURL(u);
@@ -159,10 +194,11 @@ export async function enDirect(video, trait, dit, stop) {
     await video.play();
     const M = await ouvrir((p) => dit('Préparation… ' + Math.round(p * 100) + ' %', 0, 0));
     while (!stop.on) {
-      image(video, video.videoWidth, video.videoHeight, 1100);
+      const debut = performance.now();
+      image(video, video.videoWidth, video.videoHeight, DIRECT_MAX);
       const v = M.voir(toile);
-      trait.width = toile.width;
-      trait.height = toile.height;
+      taille(trait, toile.width, toile.height);
+      g.clearRect(0, 0, trait.width, trait.height);
       let m = "Placez votre visage dans l'ovale";
       if (v) {
         g.fillStyle = 'rgba(255,255,255,.75)';
@@ -170,8 +206,7 @@ export async function enDirect(video, trait, dit, stop) {
         for (let i = 0; i < 468; i += 2) g.fillRect(v.p[i * 3] - q / 2, v.p[i * 3 + 1] - q / 2, q * 1.3, q * 1.3);
         const a = Math.abs(v.lacet),
           t = v.taille / toile.height,
-          img = pixels(),
-          k = tri.ajoute(v, img, plein(video, video.videoWidth, video.videoHeight)),
+          k = tri.ajoute(v, mesure(v), plein(video, video.videoWidth, video.videoHeight)),
           cotes = k && k[0];
         if (t < 0.26) m = 'Approchez un peu';
         else if (t > 0.72) m = 'Reculez un peu';
@@ -198,15 +233,17 @@ export async function enDirect(video, trait, dit, stop) {
           m = bon ? 'Encore un peu, lentement' : "Parfait. Maintenant de l'autre côté";
           if (bon && (ok += a > LOIN ? 4 : 1) >= TENUE) {
             dit('Terminé', 1, 3);
-            return tri;
+            return lisVues(tri);
           }
         }
       }
       dit(m, ok / (pas ? TENUE : 8), pas);
+      await attend(Math.max(0, DIRECT_MS - (performance.now() - debut)));
       await new Promise((r) => requestAnimationFrame(r));
     }
-    return tri.c.face && stop.garde ? tri : null;
+    return tri.c.face && stop.garde ? lisVues(tri) : null;
   } finally {
+    trait.width = trait.height = 0;
     flux.getTracks().forEach((t) => t.stop());
     video.srcObject = null;
   }

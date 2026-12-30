@@ -547,7 +547,7 @@ export function peindre(M, C, F, G, vues, base) {
     doux = new Float32Array(vues.length > 1 ? nb * 3 : 0),
     wt = new Float32Array(nb),
     nor = new Float32Array(nb * 3),
-    haut = new Float32Array(nb).fill(-99),
+    peint = new Uint8Array(nb),
     pp = new Float32Array(nb * 3);
   for (let t = 0; t < idx.length; t += 3) {
     const T = [idx[t], idx[t + 1], idx[t + 2]],
@@ -566,14 +566,14 @@ export function peindre(M, C, F, G, vues, base) {
           u = 1 - a - b;
         if (u < -mg || a < -mg || b < -mg) continue;
         const o = y * S + x;
-        if (haut[o] > -90 && (u < 0 || a < 0 || b < 0)) continue;
+        if (peint[o] && (u < 0 || a < 0 || b < 0)) continue;
         const X = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
           X[k] = u * pos[T[0] * 3 + k] + a * pos[T[1] * 3 + k] + b * pos[T[2] * 3 + k];
           nor[o * 3 + k] = u * N[T[0] * 3 + k] + a * N[T[1] * 3 + k] + b * N[T[2] * 3 + k];
           pp[o * 3 + k] = X[k];
         }
-        haut[o] = X[1];
+        peint[o] = 1;
         let sw = 0,
           sp = 0,
           dr = 0,
@@ -631,7 +631,7 @@ export function peindre(M, C, F, G, vues, base) {
       }
   }
   if (doux.length) fondreVues(col, doux, wt, S, flou);
-  return { S, col, wt, nor, pp, haut, N };
+  return { S, col, wt, nor, pp, N };
 }
 /* Finition : lumière de la pièce retirée, raccord avec la peau de référence, barbe prolongée, cheveux séparés.
    fond : ImageData S×S, peau neutre en rapport à la teinte ; zones : ImageData S×S, R creux, V barbe, B cheveux. opt.cheveux : teinte lue ou null */
@@ -640,8 +640,8 @@ export function finir(M, C, P, fond, zones, opt = {}) {
     nb = S * S,
     D = fond.data,
     Zo = zones.data,
-    Bl = new Float32Array(nb * 3);
-  for (let o = 0; o < nb; o++) for (let k = 0; k < 3; k++) Bl[o * 3 + k] = lin(D[o * 4 + k]) * 1.6;
+    BASE = new Float32Array(256).map((_, i) => lin(i) * 1.6), // peau de référence : 256 valeurs suffisent, pas une image entière
+    base = (o, k) => BASE[D[o * 4 + k]];
   const med = (a) => {
       a.sort((x, y) => x - y);
       return a.length ? a[a.length >> 1] : 0;
@@ -889,7 +889,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
       w = m2[i] * (1 - m2[i]) * 4 * (A[i * 4 + 3] > 0.1 ? 1 : 0) * (1 - Zo[o * 4 + 1] / 300);
     if (w < 0.05) continue;
     for (let k = 0; k < 3; k++)
-      Rk[i * 4 + k] = w * cl(B[i * 3 + k] + Sy[i * 3 + k] - Math.log(Math.max(0.05, Bl[o * 3 + k])), -0.45, 0.45);
+      Rk[i * 4 + k] = w * cl(B[i * 3 + k] + Sy[i * 3 + k] - Math.log(Math.max(0.05, base(o, k))), -0.45, 0.45);
     Rk[i * 4 + 3] = w;
   }
   flou(Rk, g, g, 4, (S / 1024) * 16);
@@ -924,7 +924,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
         gr = 0.45 + 0.75 * h1((x * 0.9) | 0, (y * 0.5) | 0) * (0.6 + 0.8 * h1(x >> 3, y >> 3));
       for (let k = 0; k < 3; k++) {
         let b =
-          Bl[o * 3 + k] *
+          base(o, k) *
           Math.exp(rw > 1e-4 && x < 0.72 * S ? (bil(Rk, x, y, 4, k) / (rw + 0.02)) * ss(0.004 * S, 0.12 * S, y) : 0);
         if (bz) b *= Math.exp(((cl(bc[k], -0.8, 0) * bz) / Math.max(bs, 0.01)) * gr);
         {
@@ -1286,7 +1286,9 @@ const lit = (i, S) => {
   c.width = c.height = S;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(i, 0, 0, S, S);
-  return g.getImageData(0, 0, S, S);
+  const lu = g.getImageData(0, 0, S, S);
+  c.width = c.height = 0;
+  return lu;
 };
 const deB = (t, T) => {
     const s = atob(t),
@@ -1294,15 +1296,17 @@ const deB = (t, T) => {
     for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
     return new T(b.buffer);
   };
-/* vues -> fiche : forme (coefficients et points de la vue de face), peau dépliée sans cheveux, implantation */
+/* Les images des vues de côté sont rendues dès qu'elles sont peintes : ne pas réutiliser `vues` ensuite.
+   vues -> fiche : forme (coefficients et points de la vue de face), peau dépliée sans cheveux, implantation */
 export function construire(vues, cheveux, S = 1536, sexe = 'm') {
   const { M, C, fond, zones } = PRETE,
     { F, G, ecarts } = reconstruire(M, C, vues),
     f = rangFace(vues),
     v = vues[f],
     b = lit(fond, S),
-    P = peindre(M, C, F, G, vues, b),
-    X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f', gain: (ton) => gainPhoto(v, ton) }),
+    P = peindre(M, C, F, G, vues, b);
+  vues.forEach((w, k) => k !== f && (w.img = null));
+  const X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f', gain: (ton) => gainPhoto(v, ton) }),
     c = document.createElement('canvas');
   c.width = S;
   c.height = Math.round(S * 0.725);

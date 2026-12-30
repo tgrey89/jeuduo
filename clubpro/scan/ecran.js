@@ -8,6 +8,7 @@ import { BARBES } from './barbe.js';
 import { lire, ecrire, MAX } from './stock.js';
 import { COUPES_NOMS } from '../jeu/cheveux.js';
 import { carteVisage, chargeTete, preparer, jeter } from '../jeu/players.js';
+const REPOS_MS = 400;
 const CLAIR_SCAN = 0.4; // départ du réglage de peau : le stade éclaire moins le visage qu'un selfie
 const SEXES = { m: 'Homme', f: 'Femme' },
   ROLES = { moi: 'Moi', eq: 'Avec moi', adv: 'Contre moi', non: 'Au repos' },
@@ -88,7 +89,7 @@ const frange = (v, p, h) => {
     }).length >= 3
   );
 };
-export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profils }) {
+export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profils, repos }) {
   let sexe = 'm',
     L = [],
     prets = {},
@@ -194,7 +195,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     if (!V.length) throw Error('visage');
     if (Math.abs(V[0].lacet) > 20) throw Error('face');
     msg('Construction du visage…', 1);
-    await new Promise((r) => setTimeout(r, 150)); // affiche le message et laisse rendre la mémoire du repérage
+    await new Promise((r) => setTimeout(r, REPOS_MS)); // affiche le message et laisse rendre la mémoire du repérage
     const f = V[0],
       pe = peau(f),
       brut = cheveux(f, pe) || hautes(f, pe),
@@ -244,6 +245,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   async function lance(f) {
     if (occ) return;
     occ = true;
+    repos(true);
     etape('lecture des images');
     msg('Préparation du scanner…', 0);
     try {
@@ -261,6 +263,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       await rendMemoire();
       etape('');
       occ = false;
+      repos(false);
     }
   }
   const fichiers = (e) => {
@@ -292,6 +295,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   $('sLive').onclick = async () => {
     if (occ || direct) return;
     direct = true;
+    repos(true);
     stop = { on: false };
     $('live').hidden = false;
     etape('caméra en direct');
@@ -326,6 +330,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     if (!t) {
       await rendMemoire();
       etape('');
+      repos(false);
     }
   };
   $('lStop').onclick = () => {
@@ -609,7 +614,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     essai: () => essai,
     /* vrai pendant le réglage de la corpulence : la caméra recule pour montrer tout le buste */
     enPied: () => enPied,
-    occupe: () => direct,
+    occupe: () => direct || occ,
     actif() {
       if (vEssai) return vEssai;
       const p = prets[actifId()];

@@ -11,13 +11,14 @@ function rangement(lacet) {
   return { nom: t[0] === 'face' ? 'face' : cote + t[0], ecart: Math.abs(a - t[3]) };
 }
 
-/* ajoute(vue, image, plein) : `plein` refait la vue à sa meilleure finesse, appelé seulement si l'image est gardée. */
+/* ajoute(vue, image, plein) : `image` porte ses pixels, ou sa netteté déjà mesurée { width, height, net, lum } ;
+   `plein(vue, angle)` refait la vue à sa meilleure finesse, appelé seulement si l'image est gardée. */
 export function trieur() {
   const c = {};
   return {
     c,
     ajoute(v, img, plein) {
-      const { net, lum } = nettete(img, v.p);
+      const { net, lum } = img.data ? nettete(img, v.p) : img;
       v.lum = lum;
       v.net = net;
       const r = rangement(v.lacet);
@@ -27,7 +28,7 @@ export function trieur() {
       if (!c[r.nom] || note > c[r.nom].note) {
         v.note = note;
         v.img = img;
-        c[r.nom] = plein ? plein(v) : v;
+        c[r.nom] = plein ? plein(v, r.nom) : v;
       }
       return r.nom;
     },

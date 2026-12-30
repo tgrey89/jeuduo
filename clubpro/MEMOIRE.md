@@ -490,6 +490,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôles : `outils/tests/verifier.mjs` lance tout et échoue vraiment (vérifié en cassant le jeu exprès : hors-jeu, gabarits, vedette, styles, allures, code invalide, fichier absent). `pannes.mjs` provoque les pannes.
 
 
+## v86 : scan du visage, caméra en direct allégée
+- Signalé par Thibaut : le scan relance encore l'application, cette fois avec la caméra en direct. Toujours pas reproduit sur PC.
+- Direct (`scan/saisie.js`) : un canvas à qui l'on redonne sa taille refait sa mémoire, même taille identique ; c'était le cas de quatre canvas à chaque image. Ils ne changent plus que si la taille change. La netteté se lit sur le visage seul, pas sur l'image entière. 14 recherches par seconde au plus. Un canvas fixe par angle gardé, pixels lus une fois à la fin.
+- Pendant tout le scan (`repos`, `jeu/game.js`, `REPOS_SCAN`) : équipe d'accueil retirée, image et ombres en petite définition, plus rien n'est redessiné ; tout revient à la fin.
+- Fabrication (`scan/tete.js`) : deux grandes tables supprimées, vues de côté et canvas rendus aussitôt. Visage identique au pixel près (1536, homme et femme).
+- Mesuré sur PC, scan en direct simulé. Mémoire de la page pendant la capture : pic 818 → 675 à 688 Mo ; carte graphique à la fin de la capture : 1 699 → 1 480 Mo (Chrome compte large : l'inventaire des textures et tampons de l'accueil donne environ 500 Mo). Pendant la fabrication, aucun gain net mesuré : pic de la page 806 Mo avant, environ 890 après, avec un ramassage de mémoire que l'on ne maîtrise pas.
+- Si l'iPhone relance encore, le panneau de la v85 dit à quelle étape. Pistes : fabriquer le visage dans un « worker » que l'on ferme ensuite, ou patron de 1280 au lieu de 1536 ; rendre les cibles lissées de `crowdAtlas` après usage (environ 40 Mo).
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

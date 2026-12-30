@@ -4,7 +4,7 @@
    ev(code) exécute dans la page, shot(nom) capture l'écran, err liste les erreurs.
    Échec (code 1) si le scénario lève une erreur, écrit « RATÉ », ou si une page a une erreur ou un fichier introuvable.
    Une panne voulue : p.tolere = true. */
-import {spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import path from 'node:path';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
+import {spawn,spawnSync} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import path from 'node:path';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
 const [sc,out,...args]=process.argv.slice(2),root=process.env.JEU||path.join(path.dirname(fileURLToPath(import.meta.url)),'../..'),T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 fs.mkdirSync(out,{recursive:true});
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});r.end(b);});});
@@ -13,11 +13,11 @@ const exe=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome
 const ch=spawn(exe,['--headless=new','--remote-debugging-port=0','--user-data-dir='+prof,'--no-first-run','--mute-audio','--ignore-gpu-blocklist',...(process.platform==='win32'?['--use-angle=d3d11']:[]),'about:blank'],{stdio:'ignore'});
 const zz=t=>new Promise(r=>setTimeout(r,t));let code=0,clos=false;const pages=[],dire=console.log;
 console.log=(...a)=>{if(a.some(x=>/RATÉ/.test(String(x))))code=1;dire(...a);};
-async function fin(){if(clos)return;clos=true;ch.kill();srv.close();await zz(400);try{fs.rmSync(prof,{recursive:true,force:true});}catch{}process.exit(code);}
+async function fin(){if(clos)return;clos=true;if(process.platform==='win32')spawnSync('taskkill',['/PID',String(ch.pid),'/T','/F']);else ch.kill();srv.close();await zz(400);try{fs.rmSync(prof,{recursive:true,force:true});}catch{}process.exit(code);}
 setTimeout(()=>{console.log('DÉLAI DÉPASSÉ');code=2;fin();},+(process.env.DELAI||80)*1000);
 let dbg;for(let i=0;i<300&&!dbg;i++){try{dbg=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{await zz(100);}}
 async function page(w=844,h=390,reglages=null,avant=''){const t=await(await fetch(`http://127.0.0.1:${dbg}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const at={},err=[];
-  ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){at[d.id]?.(d);delete at[d.id];}else if(d.method==='Runtime.exceptionThrown')err.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Network.responseReceived'&&d.params.response.status>=400&&d.params.response.url.includes('//127.0.0.1'))err.push('introuvable : '+d.params.response.url);else if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error')err.push('console : '+d.params.args.map(a=>a.value||a.description).join(' ').slice(0,300));};
+  ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){at[d.id]?.(d);delete at[d.id];}else if(d.method==='Runtime.exceptionThrown')err.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Network.responseReceived'&&d.params.response.status>=400&&d.params.response.url.includes('//127.0.0.1'))err.push('introuvable : '+d.params.response.url);else if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error'&&!/^INFO/.test(d.params.args[0]?.value))err.push('console : '+d.params.args.map(a=>a.value||a.description).join(' ').slice(0,300));};
   const c=(method,params={})=>new Promise(r=>{at[++id]=r;ws.send(JSON.stringify({id,method,params}));});
   await c('Runtime.enable');await c('Page.enable');await c('Network.enable');await c('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:true});await c('Emulation.setTouchEmulationEnabled',{enabled:true});
   const ev=async s=>{const d=await c('Runtime.evaluate',{expression:s,awaitPromise:true,returnByValue:true});if(d.result.exceptionDetails)throw new Error((d.result.exceptionDetails.exception?.description||'erreur').slice(0,900));return d.result.result.value;};

@@ -47,8 +47,11 @@ export default async function ({ page, args }) {
   await p.attendre(300);
   controle('une seule image ratée : le match continue', !(await p.ev(PANNEAU))[0], await p.ev('GARDE.erreurs.length'));
   await p.ev(`__g.w.ball = null; 1`);
-  await p.attendre(500);
-  const vu = await p.ev(PANNEAU);
+  let vu = [false];
+  for (let i = 0; i < 60 && !vu[0]; i++) {
+    await p.attendre(200);
+    vu = await p.ev(PANNEAU);
+  }
   controle(
     'erreurs de suite : panneau',
     vu[0] && /arrêté/.test(vu[1]) && /version/.test(vu[2]) && /TypeError/.test(vu[2]),

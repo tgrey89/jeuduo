@@ -100,10 +100,11 @@ async function essai() {
     () => {},
     () => {},
   );
+  const vuesVideo = juge(video); // avant construire, qui rend les images
   const o = construire(video.vues(), [60, 46, 36], 1024, 'm');
   return JSON.stringify({
     photos: juge(photos),
-    video: juge(video),
+    video: vuesVideo,
     direct: direct && juge(direct),
     textes,
     fiche: Object.keys(o.forme),
@@ -115,8 +116,10 @@ export default async ({ page }) => {
   const r = JSON.parse(await p.ev(`(${essai})()`));
   console.table(r.photos);
   console.table(r.video);
-  console.table(r.direct);
+  if (r.direct) console.table(r.direct);
   console.log('messages :', r.textes.join(' | '));
+  if (r.photos.length < 5 || r.video.length < 5) console.log('RATÉ, angles manquants');
+  if (!r.direct || r.direct.length < 5) console.log('RATÉ, caméra en direct');
   console.log('fiche', r.fiche, r.octets, 'caractères');
   console.log('erreurs', JSON.stringify(p.err));
 };
