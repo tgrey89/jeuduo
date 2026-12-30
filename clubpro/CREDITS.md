@@ -6,7 +6,7 @@ Jeu de football pour téléphone, jouable dans le navigateur.
 
 | Élément | Source | Licence |
 |---|---|---|
-| Moteur 3D | three.js r170 (chargé depuis jsDelivr) | MIT |
+| Moteur 3D | three.js r170 (`jeu/tiers/three.module.min.js`, fichier d'origine du paquet npm `three@0.170.0`) | MIT |
 | Corps, mains, peaux, cheveux, vêtements | MakeHuman et sa communauté | CC0 |
 | Marche, attente, frappes, têtes | CMU Graphics Lab Motion Capture Database | usage libre, mention demandée |
 | Courses, freinages, virages, gardien, tacles, volée, retourné, tête plongeante | Gameplay Football (Bastiaan Konings Schuiling), par le dépôt google-research/football | Unlicense (domaine public) |

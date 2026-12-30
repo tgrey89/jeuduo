@@ -37,6 +37,7 @@ const COURTS = [
   regle('championnat', 'championnat.js'),
   vue('fichiers', 'fichiers.mjs'),
   vue('sons', 'sons.mjs'),
+  vue('pannes', 'pannes.mjs', 'portrait'),
   vue('rotation droitier', 'rotation.mjs', 'droitier'),
   vue('rotation gaucher', 'rotation.mjs', 'gaucher'),
   vue('aide portrait', 'aide.mjs', 'portrait'),
@@ -44,6 +45,7 @@ const COURTS = [
 const LONGS = [
   regle('gabarits', 'gabarits.js', SIM),
   vue('aide paysage', 'aide.mjs', 'paysage'),
+  vue('pannes paysage', 'pannes.mjs', 'paysage'),
   vue('effort paysage', 'effort.mjs', 'paysage'),
   vue('effort portrait', 'effort.mjs', 'portrait'),
   vue('reperes paysage', 'reperes.mjs', 'paysage'),

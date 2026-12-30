@@ -27,7 +27,7 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 | Dossier | Contenu |
 |---|---|
 | racine | `index.html`, manifeste, icônes, documents ; rien d'autre |
-| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation, `reglages/` pour toutes les valeurs à ajuster |
+| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation, `reglages/` pour toutes les valeurs à ajuster, `tiers/` pour les bibliothèques d'origine, jamais modifiées |
 | `donnees/` | corps, mouvements, sons, textures, visages générés |
 | `scan/` | scan du visage : son code et ses données, chargés seulement si on s'en sert ou pour les têtes |
 | `outils/` | fabrication et contrôles, jamais chargés par le jeu |

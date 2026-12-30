@@ -21,8 +21,8 @@ function fichiers(dossier) {
   });
 }
 
-const CLASSIQUES = ['jeu/clubs.js', 'jeu/career.js'];
-const FOURNIS = ['scan/vision.js'];
+const CLASSIQUES = ['jeu/clubs.js', 'jeu/career.js', 'jeu/garde.js'];
+const FOURNIS = ['scan/vision.js', 'jeu/tiers/three.module.min.js'];
 const INTERDIT_AUX_REGLES =
   /\b(document|window|localStorage|performance|requestAnimationFrame|setTimeout|navigator)\b|Math\.random|Date\.now|from 'three'/;
 const tous = [...fichiers('jeu'), ...fichiers('scan')].filter((f) => !FOURNIS.includes(f));

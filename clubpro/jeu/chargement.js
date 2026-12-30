@@ -94,4 +94,3 @@ export function echec() {
   $('introTxt').textContent = 'Le chargement a échoué. Vérifiez la connexion.';
   $('introRe').hidden = false;
 }
-$('introRe').onclick = () => location.reload();

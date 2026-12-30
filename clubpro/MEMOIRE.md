@@ -482,6 +482,14 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Écran de chargement : conseil « Tournez le téléphone », en portrait, aux quatre premiers lancements (clé `clubpro-tourne`).
 - Contrôles : `outils/tests/rotation.mjs` (droitier, gaucher), `outils/tests/allures.js`. 100 matchs de bots : 251 buts, comme avant. La rotation est reproduite par émulation sur PC, pas sur un iPhone.
 
+## v85 : une panne se voit et s'explique
+- `jeu/garde.js`, script classique chargé en premier : fichier absent, code invalide ou vieux fichier mêlé aux nouveaux, le chargement affiche un message et « Recharger ». Ce bouton relit tous les fichiers sur le réseau, sans le cache. Rien ne bouge depuis 25 s : le bouton est proposé, le chargement continue.
+- En match, trois images ratées de suite arrêtent la boucle et ouvrent un panneau : détail à copier, retour à l'accueil. Une seule image ratée est ignorée. Même panneau si la carte graphique ne revient pas en 5 s.
+- Page relancée par le téléphone faute de mémoire : aucune erreur n'existe. Les étapes du scan sont donc notées (`GARDE.etape`, clé `clubpro-etape`) et affichées au lancement suivant.
+- three.js est dans le dépôt (`jeu/tiers/`), fichier identique à celui de npm. Seules les polices viennent encore d'Internet, sans bloquer l'affichage.
+- Contrôles : `outils/tests/verifier.mjs` lance tout et échoue vraiment (vérifié en cassant le jeu exprès : hors-jeu, gabarits, vedette, styles, allures, code invalide, fichier absent). `pannes.mjs` provoque les pannes.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

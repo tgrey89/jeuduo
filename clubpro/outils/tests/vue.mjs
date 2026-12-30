@@ -15,7 +15,7 @@ const zz=t=>new Promise(r=>setTimeout(r,t));let code=0,clos=false;const pages=[]
 console.log=(...a)=>{if(a.some(x=>/RATÉ/.test(String(x))))code=1;dire(...a);};
 async function fin(){if(clos)return;clos=true;ch.kill();srv.close();await zz(400);try{fs.rmSync(prof,{recursive:true,force:true});}catch{}process.exit(code);}
 setTimeout(()=>{console.log('DÉLAI DÉPASSÉ');code=2;fin();},+(process.env.DELAI||80)*1000);
-let dbg;for(let i=0;i<100&&!dbg;i++){try{dbg=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{await zz(100);}}
+let dbg;for(let i=0;i<300&&!dbg;i++){try{dbg=fs.readFileSync(path.join(prof,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{await zz(100);}}
 async function page(w=844,h=390,reglages=null,avant=''){const t=await(await fetch(`http://127.0.0.1:${dbg}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const at={},err=[];
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){at[d.id]?.(d);delete at[d.id];}else if(d.method==='Runtime.exceptionThrown')err.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method==='Network.responseReceived'&&d.params.response.status>=400&&d.params.response.url.includes('//127.0.0.1'))err.push('introuvable : '+d.params.response.url);else if(d.method==='Runtime.consoleAPICalled'&&d.params.type==='error')err.push('console : '+d.params.args.map(a=>a.value||a.description).join(' ').slice(0,300));};
   const c=(method,params={})=>new Promise(r=>{at[++id]=r;ws.send(JSON.stringify({id,method,params}));});

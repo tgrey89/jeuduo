@@ -13,7 +13,7 @@ import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerZone } from './zone.js';
 import { creerAide, presDuBut } from './aide.js';
-import { BOUTONS_PLACE, JOYSTICK } from './reglages/interface.js';
+import { BOUTONS_PLACE, JOYSTICK, PANNE } from './reglages/interface.js';
 import { surveilleEcran } from './rotation.js';
 import { adversaire, cloture, creerSaison, finie, joueJournee, scoreForfait } from './championnat.js';
 import { bilanJournee, ecranChampionnat, resumeAccueil } from './ecran_championnat.js';
@@ -726,6 +726,7 @@ async function measCopy(b) {
       .map((x) => x.join(' : '))
       .join('\n') +
     '\n' +
+    window.GARDE.erreurs.map((e) => 'Erreur : ' + e + '\n').join('') +
     navigator.userAgent;
   try {
     await navigator.clipboard.writeText(t);
@@ -3794,8 +3795,21 @@ function qEnd() {
   }
   mN = mL = 0;
 }
+/* Une image ratée ne compte pas ; plusieurs de suite : le jeu est cassé, on le dit au lieu de rester figé. */
+let ratees = 0;
+function essaie(action) {
+  try {
+    action();
+    ratees = 0;
+  } catch (e) {
+    console.error(e);
+    window.GARDE.note(e);
+    if (++ratees >= PANNE.ERREURS_DE_SUITE) window.GARDE.arret(e, state === 'menu' && 'Le jeu s’est arrêté');
+  }
+}
 const pr = [];
 function loop(n) {
+  if (ratees >= PANNE.ERREURS_DE_SUITE) return;
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (n - last) / 1000);
   const raw = n - last;
@@ -3818,7 +3832,7 @@ function loop(n) {
     /* avant l'image : changer la définition efface l'écran, il doit être redessiné aussitôt */
     if (state === 'play') quality(raw);
     const t = performance.now();
-    tick(dt || 0.016, true);
+    essaie(() => tick(dt || 0.016, true));
     if (state === 'play') {
       measAdd(raw, performance.now() - t);
       measLive(dt);
@@ -3913,6 +3927,7 @@ loadPlayers('')
     chauffe();
     await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);
     montreTout();
+    window.GARDE.pret();
     await termine();
     $('go').disabled = $('bTrain').disabled = false;
     $('go').textContent = 'Jouer';

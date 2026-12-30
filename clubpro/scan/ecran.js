@@ -186,8 +186,11 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     refait();
     montre();
   }
+  /* trace pour comprendre une page relancée faute de mémoire */
+  const etape = (texte) => window.GARDE?.etape(texte && 'scan, ' + texte);
   async function construit(tri) {
     const V = tri.vues();
+    etape(`fabrication du visage, ${V.length} vues, ${V.map((v) => v.w + 'x' + v.h).join(' ')}`);
     if (!V.length) throw Error('visage');
     if (Math.abs(V[0].lacet) > 20) throw Error('face');
     msg('Construction du visage…', 1);
@@ -218,6 +221,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
           : L.some((f) => f.role === 'moi')
             ? { nom: '', num: libre(), role: 'eq' }
             : { nom: C.name, num: +C.num, role: 'moi' };
+    etape('pose du visage sur le joueur');
     essai = { m: 2, sexe, ...o, ...id0, lu, yeuxImg: !!o.ir, vues: V.length, ...garde };
     essai.teinte = essai.tk !== 'auto' ? TEINTES[essai.tk] : lu;
     edite = null;
@@ -240,6 +244,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   async function lance(f) {
     if (occ) return;
     occ = true;
+    etape('lecture des images');
     msg('Préparation du scanner…', 0);
     try {
       const q = chargeTete();
@@ -254,6 +259,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       msg(ERR[e.message] || 'Le scan a échoué. Vérifiez la connexion et réessayez.');
     } finally {
       await rendMemoire();
+      etape('');
       occ = false;
     }
   }
@@ -288,6 +294,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     direct = true;
     stop = { on: false };
     $('live').hidden = false;
+    etape('caméra en direct');
     $('lMsg').textContent = 'Autorisez la caméra…';
     B.forEach((b) => (b.style.width = '0'));
     let t = null,
@@ -297,7 +304,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
         $('lVid'),
         $('lTr'),
         (m, p, n) => {
-          if ($('lMsg').textContent !== m) $('lMsg').textContent = m;
+          if ($('lMsg').textContent !== m) {
+            $('lMsg').textContent = m;
+            etape('caméra en direct : ' + m);
+          }
           B.forEach((b, i) => (b.style.width = i < n ? '100%' : i === n ? Math.min(1, p) * 100 + '%' : '0'));
         },
         stop,
@@ -313,7 +323,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       if (er.message === 'camera') $('sLive').hidden = true;
     } else if (t) lance(async () => t);
     else msg('');
-    if (!t) await rendMemoire();
+    if (!t) {
+      await rendMemoire();
+      etape('');
+    }
   };
   $('lStop').onclick = () => {
     if (stop) stop.on = true;

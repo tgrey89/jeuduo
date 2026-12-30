@@ -40,7 +40,8 @@ async function releve() {
       window.horloge += 1000 / 60;
       G.inp.mx = Math.sin(i / 90);
       G.inp.mz = Math.cos(i / 70);
-      if (i % 97 === 50) G.w.cmd = { type: ['pass', 'shoot', 'through'][bloc % 3], power: 0.6, ax: 0, az: G.w.dir, ttl: 0.6 };
+      if (i % 97 === 50)
+        G.w.cmd = { type: ['pass', 'shoot', 'through'][bloc % 3], power: 0.6, ax: 0, az: G.w.dir, ttl: 0.6 };
       if (bloc === 6 && i === 100) G.startReplay();
       G.tick(1 / 60);
       if (G.state === 'replay') ralenti++;

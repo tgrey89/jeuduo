@@ -29,6 +29,11 @@ export const BOUTONS_PLACE = {
   bSkill: [150, 148, 60],
 };
 
+/* ---------- jeu/game.js, pannes ---------- */
+export const PANNE = {
+  ERREURS_DE_SUITE: 3, // images ratées d'affilée avant d'arrêter le match
+};
+
 /* ---------- jeu/rotation.js ---------- */
 export const ROTATION = {
   RELECTURES_MS: [60, 250, 600, 1200], // iOS annonce la rotation avant de donner la nouvelle taille
