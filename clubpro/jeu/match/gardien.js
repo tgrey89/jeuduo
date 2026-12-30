@@ -647,7 +647,7 @@ function startDive(w, h, c) {
     ev(w, 'retrait', { q: h });
     return;
   }
-  const V = DETENTE + 0.13 * A.dive + 0.06 * A.ref,
+  const V = DETENTE + 0.13 * A.dive + 0.06 * A.ref + h.plongeon,
     p = !w.owner && -b.vz * att > 5 && (b.z - h.z) * att > 0 ? lire(w, h) : null,
     st = c.raw && Math.abs(c.ax) > 0.45,
     pen = w.penK === w.kickId || (w.restart && w.restart.type === 'penalty');

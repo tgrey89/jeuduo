@@ -53,6 +53,7 @@ import { carrure } from './silhouette.js';
 import { ecarte } from './ecartement.js';
 import { tientBras } from './tenue_bras.js';
 import { geo } from './corps.js';
+import { deposer, porter, trierTetes } from './memoire_tetes.js';
 import { geoScan } from './tete.js';
 import { gabarit } from './corpulence.js';
 import { kitTexture } from './tenue.js';
@@ -91,6 +92,9 @@ const PAUME_PART = 0.8; // le reste vient de la capture
 const DEVIE = 0.8;
 const DEVIE_MAX = 1.3;
 const REPLACE = 0.08;
+const CRANE = 0.22; // m, de l'articulation de la tête au sommet du crâne
+
+export const trierLesTetes = () => trierTetes((corps) => geo(corps, 'skin'));
 
 export class Figure {
   constructor(o) {
@@ -98,7 +102,8 @@ export class Figure {
     this.char = o.char = V ? V.h : o.char;
     const base = o.char + '_' + ((o.mv && o.mv.build) || 's');
     carrure(base);
-    const bk = gabarit(base, V && V.f.poids, geo),
+    /* o.corpulence, de -1 à 1, passe avant celle du visage enregistré ; o.cm : taille debout voulue */
+    const bk = gabarit(base, o.corpulence ?? (V && V.f.poids), geo),
       c = D.h.chars[bk],
       N = D.h.bones.length;
     this.bones = D.h.bones.map((n) => {
@@ -106,6 +111,9 @@ export class Figure {
       b.name = n;
       return b;
     });
+    this.tete = V && { visage: V, corps: bk };
+    if (V) porter(V, bk);
+    if (o.cm) o.scale = o.cm / (100 * (c.joints[BI('Head')][1] + CRANE));
     const inv = [];
     D.h.parent.forEach((p, i) => {
       const j = c.joints[i];
@@ -289,6 +297,11 @@ export class Figure {
   }
   set(n, x, y, z, k) {
     this.bn[n].quaternion.slerp(_q.setFromEuler(_e.set(x, y, z)), k);
+  }
+  /* le joueur quitte l'écran pour de bon : sa tête pourra être jetée */
+  rendre() {
+    if (this.tete) deposer(this.tete.visage, this.tete.corps);
+    this.tete = null;
   }
   detail(on) {
     if (this.near === on) return;

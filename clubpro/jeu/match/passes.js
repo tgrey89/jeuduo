@@ -201,6 +201,7 @@ function speedFor(y0, el, D, ty) {
 function shotAt(w, p, tx, ty, speed, err, spin, chip) {
   const b = w.ball,
     gz = ATT[p.team] * P.HL;
+  if (!p.isHuman) speed += p.tirPlus; // le plan de tir du joueur humain l'a déjà compté
   let dx = tx - b.x,
     dz = gz - b.z;
   const D = Math.hypot(dx, dz) || 1;

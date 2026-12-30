@@ -1,7 +1,7 @@
 /* Jeu : rendu, caméras, entrées, son, ralentis, menus, progression. La règle du match est dans sim.js. */
 import * as THREE from 'three';
 import { BLASON_LISTE, imageBlason } from './blasons.js';
-import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages } from './players.js';
+import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages, trierLesTetes } from './players.js';
 import { creerScan } from '../scan/ecran.js';
 import { makePost, nightEnv } from './post.js';
 import { son } from './son.js';
@@ -17,6 +17,8 @@ import { balance, creerFlou } from './effort.js';
 import { CADRE, cadreCote, degageBas } from './cadrage.js';
 import { buildStadium, ballTexture } from './stadium.js';
 import { MAISON, STADES } from './stades.js';
+import { creerEcranGabarit } from './ecran_gabarit.js';
+import { tirage } from './atelier.js';
 import { DOMICILE, EXTERIEUR, NEUTRE, lieuCoupe, lieuLibre, lieuLigue } from './lieu.js';
 const SIM = window.SIM,
   P = SIM.P,
@@ -398,6 +400,7 @@ const dispose = (f) => {
   f.kitMat.dispose();
   if (f.kitFar) f.kitFar.dispose();
   f.meshes[0].skeleton.dispose();
+  f.rendre();
 };
 /* place du visage dans la liste, pour qu'aucun coéquipier n'ait la même tête que le joueur */
 function visageBot(p) {
@@ -407,8 +410,52 @@ function visageBot(p) {
   return autre(p.team === 0 && rang(p.slot) === mien ? rang(+C.pos) : rang(p.slot));
 }
 const OR_VEDETTE = '#e8b923'; // chaussures dorées : la vedette adverse se repère de loin
+/* ---------- Tailles et poids ---------- */
+const GAB = SIM.gabarit;
+const estFemme = (v) => !!v && String(v.h)[0] === 'f'; // rien tant que les visages se chargent
+/* Le poids réglé avec le visage enregistré vaut aussi pour le corps, tant qu'on n'a pas choisi mieux ici. */
+const partDuVisage = () => (VIS.actif() ? +VIS.actif().f.poids || 0 : 0);
+function gabaritMoi() {
+  const femme = estFemme(moi());
+  const f = partDuVisage();
+  if (C.gab && C.gab.f === f) return { cm: C.gab.cm, kg: C.gab.kg, femme };
+  const { cm } = C.gab || GAB.habituel(C.prof, femme);
+  return { cm, kg: GAB.poidsPour(C.prof, femme, cm, f), femme };
+}
+const graineDe = (texte) => [...texte].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 2147483647, 7);
+/* Tiré au hasard une fois pour toutes : le même joueur garde sa taille d'un match à l'autre. */
+function gabaritBot(p, ami) {
+  const femme = estFemme(ami ? ami.v : visageBot(p));
+  const g = GAB.tireGabarit(p.prof, femme, tirage(graineDe('place ' + p.slot + (p.team ? foe.id : 'moi')) + 1));
+  if (ami) g.kg = GAB.poidsPour(p.prof, femme, g.cm, +ami.v.f.poids || 0);
+  return { ...g, femme };
+}
+const CRANS_BOT = 1.6; // fin, moyen ou fort : chaque corps différent refabrique une tête, donc prend de la mémoire
+const corpsDe = (prof, g, crans) => {
+  const part = GAB.corpulence(prof, g.femme, g);
+  return { cm: g.cm, corpulence: crans ? Math.round(part * crans) / crans : part };
+};
+/* Visages enregistrés : joueurs de champ d'abord, gardien en dernier. Rend une table « équipe:place ». */
+function placeAmis() {
+  const places = new Map();
+  for (const t of [0, 1]) {
+    const libres = [7, 6, 5, 4, 3, 2, 1, 0].filter((s) => t || s !== +C.pos);
+    VIS.bots(t ? 'adv' : 'eq')
+      .slice(0, libres.length)
+      .forEach((ami, i) => places.set(t + ':' + libres[i], ami));
+  }
+  return places;
+}
+function gabaritsDuMatch() {
+  const amis = placeAmis();
+  return [0, 1].map((team) =>
+    SIM.BOTMV.map((prof, slot) =>
+      !team && slot === +C.pos ? gabaritMoi() : gabaritBot({ team, slot, prof }, amis.get(team + ':' + slot)),
+    ),
+  );
+}
 /* p : joueur du match, ou { team, slot, line, num, mv, prof } sur l'accueil ; ami : visage enregistré qui prend sa place */
-function figureBot(p, ami, scale) {
+function figureBot(p, ami, gab) {
   const chaussures = ['#15171b', '#f2f2ee', '#15171b', '#e9e23a', '#ff6b1c', '#1aa3d9', '#f2f2ee'];
   return new Figure({
     gant: p.line === 'G',
@@ -423,7 +470,7 @@ function figureBot(p, ami, scale) {
     },
     mv: p.mv,
     profil: p.prof,
-    scale,
+    ...corpsDe(p.prof, gab, CRANS_BOT),
   });
 }
 /* ---------- Équipe de l'écran d'accueil ---------- */
@@ -439,7 +486,8 @@ const equipe = creerEquipe(
     const slot = [7, 6, 5, 4, 3, 2, 1, 0].filter((s) => s !== +C.pos)[rang];
     const prof = SIM.BOTMV[slot];
     const p = { team: 0, slot, line: slot ? '' : 'G', num: slot + 1, mv: SIM.MV[prof], prof };
-    return sansOmbre(figureBot(p, VIS.bots('eq')[rang], 0.97 + ((slot * 5) % 9) * 0.0075));
+    const ami = VIS.bots('eq')[rang];
+    return sansOmbre(figureBot(p, ami, gabaritBot(p, ami)));
   },
   dispose,
 );
@@ -458,18 +506,10 @@ function montreEquipe(dt) {
 }
 function newFigs() {
   figs.forEach(dispose);
-  /* visages enregistrés : joueurs de champ d'abord, gardien en dernier */
-  const pr = new Map();
-  [0, 1].forEach((t) => {
-    const l = VIS.bots(t ? 'adv' : 'eq'),
-      q = w.players
-        .filter((p) => p.team === t && !p.isHuman)
-        .sort((a, b) => (a.line === 'G') - (b.line === 'G') || b.slot - a.slot);
-    l.slice(0, q.length).forEach((f, i) => pr.set(q[i], f));
-  });
+  const amis = placeAmis();
   figs = w.players.map((p, i) => {
     const hu = p.isHuman,
-      mo = pr.get(p),
+      mo = amis.get(p.team + ':' + p.slot),
       f = hu
         ? new Figure({
             gant: p.line === 'G',
@@ -484,14 +524,15 @@ function newFigs() {
             },
             mv: p.mv,
             profil: p.prof,
-            scale: 1,
+            ...corpsDe(p.prof, p.gab),
           })
-        : figureBot(p, mo, 0.97 + ((i * 5) % 9) * 0.0075);
+        : figureBot(p, mo, p.gab);
     p.label = hu ? C.name : mo ? mo.nom : nomJoueur(p);
     scene.add(f.root);
     f.fx = { dk: 0, ds: 1, hi: 0, sl: 0, hold: 0, thr: 0 };
     return f;
   });
+  trierLesTetes();
 }
 /* Tout ce qu'un match affiche est compilé et envoyé à la puce graphique pendant le chargement : pas de saccade au premier plan rapproché. */
 function chauffe() {
@@ -558,6 +599,7 @@ function vignette(v) {
   f.kitMat.map.dispose();
   f.kitMat.dispose();
   f.meshes[0].skeleton.dispose();
+  f.rendre();
   return k.toDataURL('image/jpeg', 0.85);
 }
 const VIS = creerScan({
@@ -588,6 +630,7 @@ function buildMenuFig() {
     visage: moi(),
     kit: { ...(isGK() ? GK : KIT)[0], boots: '#f2b705', number: C.num, name: C.name },
     mv: SIM.MV[C.prof],
+    ...corpsDe(C.prof, gabaritMoi()),
   });
   scene.add(sansOmbre(menuFig).root);
 }
@@ -1465,7 +1508,13 @@ function camera(b, h, dt, t) {
     const V =
       {
         menu: po ? [6.9, 1.4, 1.0, 31, nombreEquipe() === 1 ? 0.26 : 0, 0.12] : [5.3, 1.2, 1.0, 27, 0.31, 0],
-        moi: po ? [4.2, 1.5, 1.38, 30, 0, 0.46] : [2.75, 1.5, 1.33, 27, 0.52, 0],
+        moi: $('moi').classList.contains('gabarit')
+          ? po
+            ? [11.6, 3.3, 0.95, 30, 0, 0.63]
+            : [5.2, 1.25, 1.02, 27, 0.17, 0]
+          : po
+            ? [4.2, 1.5, 1.38, 30, 0, 0.46]
+            : [2.75, 1.5, 1.33, 27, 0.52, 0],
         scan: VIS.enPied()
           ? po
             ? [6, 1.3, 1.04, 30, 0, 0.44]
@@ -2268,7 +2317,7 @@ function hud(dt) {
     }
     pe.classList.toggle('tir', pk === 'shoot');
   }
-  v3.set(h.x, 2.15, h.z).project(cam);
+  v3.set(h.x, 2.15 + h.saut, h.z).project(cam);
   st(
     tag,
     'transform',
@@ -2651,6 +2700,7 @@ function start(ev, train, cup, lig) {
     foe: { r: foe.r + (ligOn ? K.LIGUE.AJ[C.lig.d] : 0), sty: foe.sty, sys: foe.sys, vedette: foe.vedette },
     nous: { sys: C.sys, sty: C.sty },
     train,
+    gab: gabaritsDuMatch(),
     offside: C.off && !train,
   });
   newFigs();
@@ -2930,7 +2980,17 @@ function fillMenu() {
       .querySelectorAll('button')
       .forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(C[k])));
   attrs('attrs');
+  montrerGabarit();
 }
+const montrerGabarit = creerEcranGabarit(
+  $,
+  () => ({ profil: C.prof, femme: estFemme(moi()), gab: gabaritMoi(), mv: SIM.MV[C.prof], notes: P0().r }),
+  (gab, fini) => {
+    C.gab = gab && { ...gab, f: partDuVisage() };
+    if (fini) save();
+    if (ready) buildMenuFig();
+  },
+);
 $('iName').oninput = (e) => {
   C.name = e.target.value.toUpperCase().slice(0, 12);
   save();

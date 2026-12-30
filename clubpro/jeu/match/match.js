@@ -19,6 +19,7 @@ import { startShootout, stepShootout } from './tirs_au_but.js';
 import { trainReset } from './entrainement.js';
 import { humeurs } from './variete.js';
 import { neuve, respire } from './endurance.js';
+import { donneGabarit, neutre } from './gabarit.js';
 
 function mkPlayer(team, slot, w) {
   const f = FORM[slot];
@@ -41,6 +42,7 @@ function mkPlayer(team, slot, w) {
     kickCd: 0,
     stamina: 1,
     ...neuve(),
+    ...neutre(),
     beat: 0,
     burst: 0,
     stag: 0,
@@ -259,6 +261,7 @@ function create(seed, opts) {
       const p = mkPlayer(T, s, w);
       p.prof = BOTMV[s];
       p.mv = BMV[p.prof];
+      if (opts.gab) donneGabarit(p, opts.gab[T][s]);
       w.players.push(p);
       w.teams[T].push(p);
       if (s === 0) w.keepers[T] = p;
@@ -273,6 +276,7 @@ function create(seed, opts) {
     w.human.isHuman = true;
     w.human.prof = MV[opts.prof] ? opts.prof : BOTMV[hs];
     w.human.mv = MV[w.human.prof];
+    if (opts.gab) donneGabarit(w.human, opts.gab[0][hs]);
     w.human.vmax = 7.55 + 0.09 * w.attr.speed + w.human.mv.top;
   }
   tactique(w, 0, { sys: (opts.nous || {}).sys || '2-3-2', sty: (opts.nous || {}).sty });
@@ -352,7 +356,7 @@ function step(w, inp, dt) {
     p.ap = clamp((p.ap || 0) + ((p.apT || 0) > 0 ? 9 : -5) * dt, 0, 1);
     if (p.apT > 0) p.apT -= dt;
     if (!p.isHuman && w.mode === 'play') {
-      p.stamina = Math.max(0.35, p.stamina - ((dt / (2 * w.halfLen)) * 0.85 * Math.hypot(p.vx, p.vz)) / 6);
+      p.stamina = Math.max(0.35, p.stamina - ((dt / (2 * w.halfLen)) * 0.85 * p.usure * Math.hypot(p.vx, p.vz)) / 6);
       p.vmax = p.v0 * (0.87 + 0.13 * p.stamina);
     }
     if (p.isHuman) respire(w, p, dt);

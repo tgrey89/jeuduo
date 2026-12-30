@@ -61,7 +61,7 @@ const vitesseMax = (h) => (h.sprinting ? h.vmax * (1 - POINTE * (1 - h.stamina))
 /* À chaque pas de temps du jeu arrêté ou non, pour le joueur humain seulement. */
 function respire(w, h, dt) {
   const vitesse = Math.hypot(h.vx, h.vz);
-  const sobre = 1 - QUALITE * (w.attr.stam - 3);
+  const sobre = (1 - QUALITE * (w.attr.stam - 3)) * h.usure;
   const feu = w.feu[h.team] > 0;
   h.departT = h.sprinting ? Math.max(0, h.departT - dt) : 0;
   h.sprintT = h.sprinting ? h.sprintT + dt : Math.max(0, h.sprintT - 2 * dt);

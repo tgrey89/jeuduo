@@ -154,7 +154,7 @@ function stepAcro(w, p, dt) {
       return;
     } // le ballon n'est plus là : il passe
     if (isOffside(w, p)) return;
-    if (w.rnd() < A.rate * (p.isHuman ? 1.15 - 0.05 * w.attr.shot : 1)) {
+    if (w.rnd() < (A.rate * (p.isHuman ? 1.15 - 0.05 * w.attr.shot : 1)) / p.acroPart) {
       p.kickCd = 0.4;
       ev(w, 'acrorate', { p, k: a.k });
       return;

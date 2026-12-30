@@ -402,7 +402,7 @@ function shotPlan(w, h, c) {
     ty = Math.max(0.12, heightFor(p) * far);
   }
   const tx = (aimed ? sd * u : (gd < 0 ? -1 : 1) * -u) * (P.GW / 2);
-  let v = (10.5 + 21 * Math.pow(p, 0.8) + 0.25 * A.shot) * (set ? 1 : 1 - 0.14 * las);
+  let v = (10.5 + 21 * Math.pow(p, 0.8) + 0.25 * A.shot + h.tirPlus) * (set ? 1 : 1 - 0.14 * las);
   if (style === 'fin') v *= 0.86;
   if (ras) {
     ty = 0.13;

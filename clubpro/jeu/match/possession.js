@@ -135,7 +135,7 @@ function anticipateJump(w) {
     t = 0.2;
   if (w.owner || b.y < 1.3 || Math.hypot(b.vx, b.vz) > 17) return;
   const y = b.y + b.vy * t - 0.5 * P.G * t * t;
-  if (y < 1.75 || y > 2.55) return;
+  if (y < 1.6 || y > 2.75) return;
   const x = b.x + b.vx * t,
     z = b.z + b.vz * t;
   for (const p of w.players)
@@ -143,6 +143,8 @@ function anticipateJump(w) {
       p.line !== 'G' &&
       !p.acro &&
       p.jumpT <= 0 &&
+      y >= 1.75 + p.saut &&
+      y <= 2.55 + p.saut &&
       p !== w.lastKicker &&
       !(w.leve && p === w.passTarget && !p.isHuman && vOf(p.team, p.z) < 57) &&
       !p.throwing &&
@@ -273,10 +275,10 @@ function ownership(w) {
       if (q.chestT > 0) continue;
       if (
         b.y >= 1.25 &&
-        b.y < 2.45 &&
+        b.y < 2.45 + q.saut &&
         d < 0.8 &&
         q !== w.lastKicker &&
-        (q.jumpT > 0 || b.y < 1.95) &&
+        (q.jumpT > 0 || b.y < 1.95 + q.saut) &&
         Math.hypot(b.vx, b.vz) < 17
       ) {
         if (!ici && ya >= 1.3 && ya < 2.4) continue;
@@ -351,7 +353,7 @@ function corpsBallon(w, dt) {
   for (const q of w.players) {
     if (q.dv || q.acro || (q.kickCd > 0 && q === w.lastKicker) || (q.beat > 0 && b.y < 0.6)) continue; // défenseur éliminé jambes ouvertes : le petit pont passe
     const sol = q.fallT > 0.5 && q.fallT < 2,
-      H = sol ? 0.35 : 1.82 + (q.jumpT > 0 ? 0.3 : 0);
+      H = sol ? 0.35 : 1.82 + q.saut + (q.jumpT > 0 ? 0.3 : 0);
     if (
       b.y > H + 0.05 ||
       (q === w.passTarget && b.y < 0.9) ||

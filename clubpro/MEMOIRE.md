@@ -35,6 +35,8 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `clubs.js`, `blasons.js` | les sept clubs adverses (nom, devise, tenues, joueurs, vedette, style) ; dessin des blasons |
+| `match/gabarit.js`, `ecran_gabarit.js` | taille et poids : effets sur les qualités, tirage des autres joueurs ; réglage dans « Mon joueur » |
+| `joueurs/memoire_tetes.js` | jette les têtes que plus personne ne porte |
 | `championnat.js`, `ecran_championnat.js` | championnat : règles et classement ; écran |
 | `son.js`, `sons.json` | sons |
 | `scan/` | visage du joueur à partir d'une vidéo ou d'une photo ; tout se calcule sur l'appareil, aucune image n'est envoyée |
@@ -419,6 +421,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôles : `endurance.js` (node), `effort.mjs` avec sprint court et long. 100 matchs entre bots : identiques à la v76.
 - Piège : regrouper deux soustractions en une change l'arrondi et donc la suite d'un match. Les 100 matchs identiques l'ont montré.
 
+## v78 : taille et poids
+
+- Demande de Thibaut. « Mon joueur » : deux curseurs, corps visible en entier et huit qualités qui bougent en direct (vert ou rouge : écart avec le gabarit habituel du poste).
+- `match/gabarit.js`, table `EFFETS`, par tranche de 10 cm ou de 10 kg. Lourd : force au contact, puissance ; perd vitesse, démarrage, agilité, acrobaties, endurance. Grand : jeu de tête, acrobaties, allonge du gardien, pointe ; perd démarrage, agilité, endurance. Au gabarit habituel (`HABITUEL`), rien ne change.
+- Les autres joueurs ont un gabarit tiré d'après leur club et leur place : le même à chaque match. Sauvegarde : champ `gab` {cm, kg, f}, absent = habituel.
+- Sans gabarit, 12 matchs entre bots identiques à la v77. 100 matchs habituels / 100 au hasard : 1,29 et 1,24 point par match, 2,48 et 2,75 buts. 60 matchs, équipe entière de +10 cm : 1,57 point ; de +55 % de la marge de poids : 1,02. La marge d'erreur est d'environ 0,16.
+- Piège mémoire : une tête est refabriquée pour chaque corps qui la porte et n'était jamais jetée. `Figure.rendre()` et `trierLesTetes()` les comptent et jettent à chaque match. Les bots n'ont que trois corpulences (`CRANS_BOT`), mais toutes les tailles, qui ne coûtent rien. Formes en mémoire : 266 en v77, 284 à 298 en v78, sans hausse au fil des matchs ; environ 50 Mo de plus.
+- Contrôles : `gabarits.js` (node), `gabarits.mjs` (écran, cinq gabarits).
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
@@ -428,7 +439,6 @@ Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéq
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
 - Clubs : Bastion à renforcer si la faiblesse se confirme.
-- Demandé par Thibaut : taille des joueurs réglable et tailles au hasard ; taille et poids jouent sur les qualités.
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.

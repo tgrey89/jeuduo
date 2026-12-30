@@ -6,5 +6,5 @@ export { CADRE, carteVisage, teteRef } from './joueurs/visage.js';
 export { autre, chargeTete, chargeVisages, jeter, preparer } from './joueurs/tete.js';
 export { kitTexture } from './joueurs/tenue.js';
 export { skinMaterial } from './joueurs/matieres.js';
-export { CHARS, Figure } from './joueurs/figure.js';
+export { CHARS, Figure, trierLesTetes } from './joueurs/figure.js';
 export { crowdAtlas } from './joueurs/gradins.js';

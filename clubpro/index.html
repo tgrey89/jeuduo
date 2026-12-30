@@ -157,8 +157,21 @@ details{margin:10px 0;color:var(--mut)}summary{color:var(--ink);font-weight:700}
   <div class="row"><label>Nom sur le maillot<input id="iName" maxlength="12" autocomplete="off"></label><label style="flex:0 0 74px">Numéro<input id="iNum" type="number" min="1" max="99"></label></div>
   <div class="row"><label>Profil<select id="iProf"></select></label><label>Poste<select id="iPos"></select></label></div>
   <div class="lb">Visage</div><div class="seg" id="sChar" role="group" aria-label="Visage"></div><button id="bScan" class="alt" type="button">Scanner mon visage</button>
+  <h2>Taille et poids</h2>
+  <div id="gRegle"><label class="f lb" for="gTaille">Taille <b class="num" id="gTailleV"></b><input id="gTaille" type="range" step="1"></label>
+  <label class="f lb" for="gPoids">Poids <b class="num" id="gPoidsV"></b><input id="gPoids" type="range" step="1"></label></div>
+  <div id="gPan"><h2>Effet sur le jeu</h2><div id="gStats"></div></div>
+  <button class="alt" id="gNeutre" type="button">Gabarit habituel du profil</button>
   <h2>Qualités</h2><div id="attrs"></div>
 </div>
+<style>
+.gl{display:grid;grid-template-columns:104px 1fr 24px 28px;gap:8px;align-items:center;margin:5px 0;font-weight:600}.gl .num{font-size:18px;text-align:right}.gl em{font-style:normal;font-weight:700;font-size:14px;text-align:right}
+.gb{position:relative;height:7px;border-radius:4px;background:#1d2740;overflow:hidden}.gb i{display:block;height:100%;background:#c9d3e6}.gb b{position:absolute;top:0;bottom:0}
+.gl.plus b{background:#5fd67a}.gl.plus em{color:#7be093}.gl.moins b{background:#ff6b5c}.gl.moins em{color:#ff9488}
+#gTailleV,#gPoidsV{float:right;font-size:18px;color:var(--ink)}#gNeutre:disabled{opacity:.45}
+@media (orientation:landscape){#moi{width:min(430px,44%)}#gPan{display:none}.gabarit #gPan{display:block;position:fixed;z-index:11;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(280px,26%);box-sizing:border-box;padding:8px 10px;border-radius:8px;background:rgba(10,15,28,.82)}#gPan h2{margin:0 0 4px}}
+@media (orientation:landscape) and (max-width:1000px){#gPan .gl{grid-template-columns:92px 1fr 22px 26px;gap:5px;font-size:13px}}
+</style>
 <style>
 .src{display:grid;gap:8px;margin:12px 0}.src .go,.src .alt{display:block;box-sizing:border-box;margin:0;text-align:center;position:relative;overflow:hidden}.sheet .src input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;padding:0;font-size:60px}.src label{color:inherit;font-size:inherit}.src label.go{font-size:21px}.src label.alt{color:var(--ink);font-size:14px}
 .src label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
