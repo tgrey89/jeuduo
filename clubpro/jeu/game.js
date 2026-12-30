@@ -1487,6 +1487,10 @@ const BAS_LIBRE = -0.42; // haut des boutons en vertical, place à l'écran de -
 const SPRINT_COURT = 0.55;
 const SPRINT_LONG = 0.75;
 const VOILE_BORDS = 1.1; // bords assombris du joueur à bout de souffle
+/* tirs au but : votre joueur n'est ni le tireur ni le gardien visé ; la caméra se place derrière le tireur */
+const joueSeance = () =>
+  (w.restart && w.restart.taker === w.human) || (w.human.line === 'G' && w.so.live && w.so.T !== w.human.team);
+const vueTireur = () => w.so && w.so.i > 0 && !(w.human.line === 'G' && w.so.T !== w.human.team);
 let dos = 0;
 let zk = 0.5,
   vit = 0, // part de sprint, 0 à 1, plus forte quand il dure
@@ -1503,6 +1507,7 @@ function camera(b, h, dt, t) {
   const enJeu = state === 'play' && w && !w.train && h === w.human;
   epuise = damp(epuise, enJeu ? SIM.fatigueDe(h) : 0, enJeu ? 1.6 : 6, dt);
   const po = portrait();
+  const tireur = !!w && state === 'play' && vueTireur();
   if (state === 'menu' || !w) {
     /* [distance, hauteur caméra, hauteur visée, champ, place à l'écran (-1 à 1), verticale] */
     const V =
@@ -1549,19 +1554,26 @@ function camera(b, h, dt, t) {
     tt.set(s.x, 1.15, s.z);
     tf = po ? 44 : 32;
   } else if (
-    w.restart &&
-    w.restart.taker === h &&
-    (w.restart.type === 'penalty' || (w.restart.type === 'cf' && w.restart.wall))
+    tireur ||
+    (w.restart &&
+      w.restart.taker === h &&
+      (w.restart.type === 'penalty' || (w.restart.type === 'cf' && w.restart.wall)))
   ) {
-    const g = w.dir * P.HL,
-      dx = -b.x * 0.6,
-      dz = g - b.z,
+    /* tirs au but : cadre fixe sur le point de penalty, le ballon part sans que la caméra bouge */
+    const o = tireur ? { x: 0, z: 9 - P.HL } : b,
+      g = tireur ? -P.HL : w.dir * P.HL,
+      dx = -o.x * 0.6,
+      dz = g - o.z,
       l = Math.hypot(dx, dz) || 1;
+    /* un bot prend son élan : la caméra recule pour le montrer en entier */
+    const elan = tireur && (w.restart ? w.restart.taker : w.shotBy) !== h,
+      recul = elan ? 10.8 : 7.5,
+      cote = elan && po ? 0.4 : 1.5;
     const sd = C.left ? 1 : -1,
       ox = (-dz / l) * sd,
       oz = (dx / l) * sd;
-    tp.set(b.x - (dx / l) * 7.5 - ox * 1.5, 3.1, b.z - (dz / l) * 7.5 - oz * 1.5);
-    tt.set(b.x + (dx / l) * 9 - ox * 0.2, 0.9, b.z + (dz / l) * 9 - oz * 0.2);
+    tp.set(o.x - (dx / l) * recul - ox * cote, 3.1, o.z - (dz / l) * recul - oz * cote);
+    tt.set(o.x + (dx / l) * 9 - ox * 0.2, 0.9, o.z + (dz / l) * 9 - oz * 0.2);
     tf = po ? 52 : 36;
   } else if (camMode() === 'tele') {
     const a = po ? 6 : C.left ? 12 : 1.5,
@@ -1639,9 +1651,17 @@ function camera(b, h, dt, t) {
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
     tf = (po ? 56 : 42) + 5 * vit;
   } // en vertical le joueur est cadré plus haut, au-dessus des boutons
-  if (po && state === 'play' && w && h.line !== 'G' && w.mode !== 'goal' && !(w.restart && w.restart.taker === h))
+  if (
+    po &&
+    state === 'play' &&
+    w &&
+    !tireur &&
+    h.line !== 'G' &&
+    w.mode !== 'goal' &&
+    !(w.restart && w.restart.taker === h)
+  )
     cadreCote(tp, tt, Math.tan(tf * 0.00873) * (innerWidth / innerHeight), h, b, P.HW, CADRE[camMode()], dt, snap);
-  if (po && w && state === 'play' && camMode() === 'pro' && w.mode !== 'goal') {
+  if (po && w && state === 'play' && !tireur && camMode() === 'pro' && w.mode !== 'goal') {
     /* la caméra suit avec un peu de retard : on cadre là où ils seront par rapport à elle */
     const ax = h.vx / SUIVI_PRO,
       az = h.vz / SUIVI_PRO,
@@ -1945,8 +1965,10 @@ function events() {
     } else if (e.type === 'restart' && e.so) {
       histClear();
       snap = true;
+      w.players.forEach((p, i) => (figs[i].yaw = Math.atan2(p.fx, p.fz)));
       if (e.human) banner('À vous', 'Gardez TIR, glissez, relâchez', 2);
       else if (e.dive) banner("À vous d'arrêter", 'PLONGER au moment du tir', 2);
+      else banner(e.tireur.label, e.team === 0 ? cname() : foe.name, 1.6);
     } else if (e.type === 'restart') {
       if (w.train) {
         if (e.rtype === '6m' || e.rtype === 'corner') banner(Math.abs(w.pbx) < 3.6 ? 'Au-dessus' : 'À côté', '', 0.8);
@@ -2221,11 +2243,12 @@ function hud(dt) {
     return;
   }
   if (++radN % 3 === 0)
-    REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], C.mini, ZONE.place());
+    REP.miniCarte(w, cam, [couleurCarte(C.club.kit), couleurCarte(kitAdverse)], w.so ? '0' : C.mini, ZONE.place());
   const cel = w.mode === 'goal';
   if (cel) gv.hidden = true;
-  $('pad').hidden = tag.hidden = cel;
-  if (C.repere && !cel) REP.ballon(w, cam, SIM.ballonPour(w, 0), camMode() === 'pro');
+  const spectateur = !!w.so && !joueSeance();
+  $('pad').hidden = tag.hidden = cel || spectateur;
+  if (C.repere && !cel && !w.so) REP.ballon(w, cam, SIM.ballonPour(w, 0), camMode() === 'pro');
   else $('bal').hidden = true;
   {
     const r = w.restart;

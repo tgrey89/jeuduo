@@ -28,7 +28,10 @@ function nextKick(w) {
   so.T = T;
   w.dir = T === 0 ? -1 : 1;
   setDir(w); // même but pour tous les tirs
-  for (const p of w.players) place(p, (p.slot - 3.5) * 1.1 + (p.team ? 6 : -6), -4);
+  for (const p of w.players) {
+    place(p, (p.slot - 3.5) * 1.1 + (p.team ? 6 : -6), -4);
+    p.fz = -1; // les deux équipes regardent le but des tirs
+  }
   place(w.keepers[1 - T], 0, -P.HL + 0.3);
   place(w.keepers[T], 16, -P.HL + 14);
   const list = w.teams[T].filter((p) => p.line !== 'G' && !p.isHuman).sort((a, b) => b.slot - a.slot),
@@ -38,11 +41,13 @@ function nextKick(w) {
   setRestart(w, 'penalty', T, 0, -P.HL + 9);
   w.events = w.events.filter((e) => e.type !== 'restart');
   w.restart.taker = tk;
-  place(tk, -1.2, -P.HL + 13);
+  if (tk === h) place(tk, 0, -P.HL + 9.8);
+  else place(tk, -0.8, -P.HL + 11.8); // il prend son élan
   ev(w, 'restart', {
     rtype: 'penalty',
     team: T,
     human: tk === h,
+    tireur: tk,
     so: true,
     dive: !!h && h.team !== T && h.line === 'G',
   });

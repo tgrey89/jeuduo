@@ -10,6 +10,39 @@ import { pace } from './bots.js';
 
 /* ---------- Remises en jeu ---------- */
 const CAMP_M = 0.4; // distance à la ligne médiane au coup d'envoi
+/* penalty tiré par un bot : il recule, attend, prend son élan */
+const RECUL_M = 2.8;
+const DECALAGE_M = 0.8; // de côté, pour arriver en biais sur le ballon
+const ATTENTE_ELAN_S = 2.3;
+const VITESSE_ELAN = 5; // m/s
+const ARMER_M = 1.35; // distance au ballon où la jambe part en arrière
+const ARMER_S = 0.18;
+
+function elanPenalty(w, p, r, dt) {
+  const s = ATT[r.team];
+  p.still = 0;
+  if (!r.elan) {
+    const x = r.x - DECALAGE_M;
+    const z = r.z - s * RECUL_M;
+    goTo(p, x, z, 6, dt, true);
+    p.still = 0;
+    face(p, r.x, r.z, dt);
+    r.elan = r.t > ATTENTE_ELAN_S && Math.hypot(p.x - x, p.z - z) < 0.5;
+    return;
+  }
+  goTo(p, r.x - 0.15, r.z - s * 0.4, VITESSE_ELAN, dt, false);
+  face(p, r.x, r.z + s * 6, dt);
+  if (!p.wind) {
+    if (Math.hypot(p.x - r.x, p.z - r.z) > ARMER_M) return;
+    p.wind = { t: ARMER_S, T: ARMER_S, kind: 'shot', ax: 0, az: s, side: 1 };
+    ev(w, 'windup', { p, kind: 'shot', T: ARMER_S, mirror: false });
+  }
+  p.wind.t -= dt;
+  if (p.wind.t > 0) return;
+  restartKick(w, p, r);
+  p.wind = null;
+}
+
 function stepRestart(w, inp, dt) {
   const r = w.restart,
     b = w.ball;
@@ -88,27 +121,22 @@ function stepRestart(w, inp, dt) {
     } else if (p.fallT > 0.1) {
       move(p, 0, 0, 3, dt);
       continue;
+    } else if (p === r.taker && r.type === 'penalty') {
+      elanPenalty(w, p, r, dt);
     } else if (p === r.taker) {
-      const cx = -r.x,
-        cz = -r.z,
+      /* on se place derrière le ballon : par rapport au but visé sur coup franc, au milieu du terrain sinon */
+      const versBut = r.type === 'cf',
+        cx = -r.x,
+        cz = versBut ? ATT[r.team] * P.HL - r.z : -r.z,
         cl = Math.hypot(cx, cz) || 1,
         ox = r.type === 'kickoff' ? 0.2 : r.x - (cx / cl) * 0.55,
         oz = r.type === 'kickoff' ? -ATT[r.team] * 0.6 : r.z - (cz / cl) * 0.55;
       p.still = 0;
       goTo(p, ox, oz, 6, dt, true);
       p.still = 0;
-      face(p, 0, ATT[r.team] * 10, dt);
+      face(p, 0, ATT[r.team] * (versBut ? P.HL : 10), dt);
       if (
-        r.t >
-          (r.type === 'kickoff'
-            ? 1.2
-            : r.type === 'penalty'
-              ? 3.2
-              : r.type === 'cf' && r.wall
-                ? 2.6
-                : r.type === 'corner'
-                  ? 1.9
-                  : 1.2) &&
+        r.t > (r.type === 'kickoff' ? 1.2 : r.type === 'cf' && r.wall ? 2.6 : r.type === 'corner' ? 1.9 : 1.2) &&
         Math.hypot(p.x - b.x, p.z - b.z) < 1
       ) {
         restartKick(w, p, r);

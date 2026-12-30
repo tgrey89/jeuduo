@@ -430,6 +430,13 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Piège mémoire : une tête est refabriquée pour chaque corps qui la porte et n'était jamais jetée. `Figure.rendre()` et `trierLesTetes()` les comptent et jettent à chaque match. Les bots n'ont que trois corpulences (`CRANS_BOT`), mais toutes les tailles, qui ne coûtent rien. Formes en mémoire : 266 en v77, 284 à 298 en v78, sans hausse au fil des matchs ; environ 50 Mo de plus.
 - Contrôles : `gabarits.js` (node), `gabarits.mjs` (écran, cinq gabarits).
 
+## v79 : tirs au but lisibles
+
+- Signalé par Thibaut. Les bots tiraient penaltys et coups francs proches depuis le mauvais côté du ballon, dos au but : leur place était calculée par rapport au milieu du terrain. Elle l'est maintenant par rapport au but visé.
+- `elanPenalty` (`match/remises.js`) : le bot attend 2,80 m derrière le ballon, puis court et frappe.
+- Caméra des tirs au but : fixe, derrière le tireur, quel que soit le réglage ; sauf pour le gardien humain face au tir, qui garde la sienne. Boutons, nom du joueur et mini-carte cachés quand on regarde. Nom du tireur annoncé.
+- Contrôle : `tirs_au_but.js`. 60 séances : 631 tirs mal orientés sur 631 avant, 0 après ; 75 % marqués dans les deux cas. 100 matchs : 248 buts avant, 252 après.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
