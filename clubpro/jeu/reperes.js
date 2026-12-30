@@ -1,15 +1,8 @@
 /* Repères à l'écran : mini-carte et point qui montre où est le ballon. Lit l'état du match, ne le change jamais. */
+import { REPERES } from './reglages/interface.js';
 import * as THREE from 'three';
 
-const TERRAIN = { demiLargeur: 22.5, demiLongueur: 35 }; // m
-const HAUT_BALLON = 0.6; // m : le point flotte au-dessus du ballon
-const PRES = 1.6; // m : ballon dans les pieds, le point ne sert à rien
-const MARGE = 22; // px : distance du point au bord de l'écran
-const HAUT_LIBRE = 62; // px : place du score et des boutons du haut
-const BAS_LIBRE = { portrait: 0.26, paysage: 0.05 }; // part de l'écran gardée par les boutons du bas
-const OPACITE = { d: 0.6, n: 0.9 }; // mini-carte discrète, normale
-const EFFACEE = 0.12; // opacité quand votre joueur ou le ballon passe dessous
-
+const { TERRAIN, HAUT_BALLON, PRES, MARGE, HAUT_LIBRE, BAS_LIBRE, OPACITE, EFFACEE } = REPERES;
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const pose = (e, cle, v) => {
   if (e['_' + cle] === v) return;

@@ -1,12 +1,10 @@
 /* Pelouse : terrain, lignes, usure et brins en relief. */
+import { PELOUSE } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas, rnd } from './atelier.js';
 import { LARGEUR_M, LONGUEUR_M, cartePelouse } from './pelouse_carte.js';
 
-const BANDE_M = 5; // largeur d'une bande de tonte
-const POINT_M = 0.0043; // taille au sol d'un point d'écran à partir de laquelle le détail grossit
-const NIVEAUX = 3; // nombre de fois où le détail peut doubler de taille
-
+const { BANDE_M, POINT_M, NIVEAUX } = PELOUSE;
 function bladeTex() {
   // brins vus de dessus, motif raccordable ; rouge : clarté, vert : hauteur, bleu : teinte sèche
   const N = 512,

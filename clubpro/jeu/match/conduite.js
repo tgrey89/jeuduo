@@ -1,11 +1,11 @@
 /* Conduite du ballon. */
+import { CONDUITE } from '../reglages/ballon.js';
 import { P, clamp } from './base.js';
 import { FOUL } from './arrets.js';
 import { VIF } from './dribbles.js';
 import { distance, maitrise, virage } from './maitrise.js';
 
-const SUIVI = 30; // par seconde : vitesse à laquelle le ballon rejoint sa place devant le pied
-
+const { SUIVI } = CONDUITE;
 const DTB = 1 / 120;
 
 function foulee(v) {

@@ -1,4 +1,6 @@
 /* Remises en jeu. */
+import { NIVEAUX } from '../reglages/niveaux.js';
+import { REMISES } from '../reglages/terrain.js';
 import { ATT, D2R, P, ev, gauss, rot, vOf, zOf } from './base.js';
 import { _h } from './ballon.js';
 import { setMode } from './arrets.js';
@@ -8,16 +10,7 @@ import { processCmd, tickWind, wallPower } from './frappes.js';
 import { controlHuman } from './humain.js';
 import { pace } from './bots.js';
 
-/* ---------- Remises en jeu ---------- */
-const CAMP_M = 0.4; // distance à la ligne médiane au coup d'envoi
-/* penalty tiré par un bot : il recule, attend, prend son élan */
-const RECUL_M = 2.8;
-const DECALAGE_M = 0.8; // de côté, pour arriver en biais sur le ballon
-const ATTENTE_ELAN_S = 2.3;
-const VITESSE_ELAN = 5; // m/s
-const ARMER_M = 1.35; // distance au ballon où la jambe part en arrière
-const ARMER_S = 0.18;
-
+const { CAMP_M, RECUL_M, DECALAGE_M, ATTENTE_ELAN_S, VITESSE_ELAN, ARMER_M, ARMER_S } = REMISES;
 function elanPenalty(w, p, r, dt) {
   const s = ATT[r.team];
   p.still = 0;
@@ -265,7 +258,7 @@ function restartKick(w, p, r) {
   }
   const D = Math.hypot(b.x, b.z - att * P.HL);
   if (r.type === 'penalty' || (r.type === 'cf' && D < 23 && Math.abs(b.x) < 13)) {
-    const lv = T === 1 ? [1.5, 1, 0.7][w.lv] : 1,
+    const lv = T === 1 ? NIVEAUX.erreurCoupFranc[w.lv] : 1,
       sd = w.rnd() < 0.5 ? -1 : 1,
       cf = r.type === 'cf';
     const tx = !cf && w.rnd() < 0.14 ? w.rnd() - 0.5 : sd * (P.GW / 2 - 0.6);

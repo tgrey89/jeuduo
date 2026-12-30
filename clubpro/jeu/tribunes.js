@@ -1,12 +1,11 @@
 /* Tribunes d'un stade : gradins, sièges, murs, garde-corps et places du public. Les toits sont dans toits.js. */
+import { TRIBUNES } from './reglages/stade.js';
 import * as THREE from 'three';
 import { tirage } from './atelier.js';
 import { MARCHE, PIED, PROFONDEUR, poserToit } from './toits.js';
 import { poserVirages, toitDroit } from './virages.js';
 
-const PLACE = 0.62; // m, largeur d'une place
-const ESCALIER = 13; // m entre deux escaliers
-const VIDES = 0.07; // part de places vides
+const { PLACE, ESCALIER, VIDES, COIN_VISITEURS } = TRIBUNES;
 /* Le côté -z est le virage des supporters locaux : c'est le but que l'on attaque au coup d'envoi. */
 const EMPLACEMENTS = [
   { nom: 'virage', type: 'bouts', longueur: 56, x: 0, z: -42, tour: 0 },
@@ -14,8 +13,6 @@ const EMPLACEMENTS = [
   { nom: 'gauche', type: 'cotes', longueur: 82, x: -29.5, z: 0, tour: Math.PI / 2 },
   { nom: 'droite', type: 'cotes', longueur: 82, x: 29.5, z: 0, tour: -Math.PI / 2 },
 ];
-/* Coin des visiteurs, en m le long de leur tribune, et moitié de terrain en finale. */
-const COIN_VISITEURS = 10;
 export const LOCAL = 0;
 export const VIRAGE = 1;
 export const VISITEUR = 2;

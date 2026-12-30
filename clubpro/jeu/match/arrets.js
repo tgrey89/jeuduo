@@ -1,4 +1,5 @@
 /* Arrêts de jeu, buts, sorties, fautes et hors-jeu. */
+import { ARRETS } from '../reglages/terrain.js';
 import { heurte, stagger } from './duels.js';
 import { ATT, P, clamp, ev, vOf, xOf, zOf } from './base.js';
 import { place } from './match.js';
@@ -159,12 +160,7 @@ function stepArret(w, dt) {
   }
 }
 
-/* Au coup d'envoi, tout le monde sort du rond central sauf le tireur et son partenaire : sans correction, deux joueurs
-   d'axe finiraient collés au même endroit. On les écarte en largeur, chacun hors du rond et dans sa moitié. */
-const ROND_M = 6;
-const ECART_ENVOI_M = 5;
-const PARTENAIRE_M = 4; // côté où se tient le partenaire du tireur
-const PASSES_ENVOI = 40; // allers-retours pour satisfaire les deux règles
+const { ROND_M, ECART_ENVOI_M, PARTENAIRE_M, PASSES_ENVOI, JOIE, JOIE_SEANCE, FAUTE_PROTEGE, FOUL } = ARRETS;
 function ecarteEnvoi(joueurs, fixe) {
   for (let n = 0; n < PASSES_ENVOI; n++) {
     for (const p of joueurs) {
@@ -209,8 +205,6 @@ function kickoff(w, team) {
   w.pbz = 0;
 }
 
-const JOIE = 5.2; // secondes de fête après un but
-const JOIE_SEANCE = 2.2; // à l'entraînement, on enchaîne
 function checkBall(w) {
   const b = w.ball;
   if (w.inGoal) {
@@ -319,7 +313,6 @@ function foul(w, p, q, behind, leger) {
   q.recoverT = 1.1;
 }
 
-const FAUTE_PROTEGE = 0.2; // il tourne le dos exprès : le contact n'est une faute que parfois
 /* Un joueur qui se jette et prend l'homme sans toucher le ballon : faute, surtout par derrière. */
 function checkFouls(w, dt) {
   const o = w.owner;
@@ -371,17 +364,6 @@ function isOffside(w, q) {
   siffle(w, 1, 'cf', 1 - q.team, clamp(q.x, -P.HW + 1, P.HW - 1), clamp(q.z, -P.HL + 3, P.HL - 3));
   return true;
 }
-
-/* Conduite du joueur humain : le ballon suit un point devant le pied, qui avance et recule au rythme des touches.
- Il tourne autour du joueur à vitesse limitée : un crochet reste un geste, pas une téléportation. */
-/* Longueur d'une foulée complète (deux pas) selon l'allure : mêmes repères que les animations. */
-const FOUL = [
-  [1.315, 1.491],
-  [3.2, 2.352],
-  [4.7, 3.126],
-  [6.3, 3.622],
-  [8, 3.856],
-];
 
 export {
   FOUL,

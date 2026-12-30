@@ -1,11 +1,10 @@
 /* Carte de la pelouse : une seule image pour tout le terrain, calculée une fois par la carte graphique au chargement.
    Rien ne s'y répète : tonte irrégulière, zones fatiguées, terre, mottes. */
+import { PELOUSE_CARTE } from './reglages/stade.js';
 import * as THREE from 'three';
 
-export const LARGEUR_M = 57;
-export const LONGUEUR_M = 82;
-const TAILLE = [1024, 1472]; // environ 5,6 cm par point
-
+const { TAILLE } = PELOUSE_CARTE;
+export const { LARGEUR_M, LONGUEUR_M } = PELOUSE_CARTE;
 /* rouge : clarté ; vert : herbe fatiguée ; bleu : terre ; alpha : hasard doux, sert à varier le détail de près */
 const CALCUL = `
 precision highp float;

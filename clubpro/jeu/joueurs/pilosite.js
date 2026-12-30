@@ -1,15 +1,11 @@
 /* Poils de barbe en relief : mêmes mèches que les cheveux, semées sur les zones de scan/barbe.js. */
+import { CORPS_PILOSITE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { couverture } from '../../scan/barbe.js';
 import { doux } from '../../scan/calculs.js';
 import { geoMeches } from './meches.js';
 
-const SEMIS = { n: 15000, jit: 0.34 }; // brins sur une barbe entière, désordre
-const LARGE = { fin: 0.09, gros: 0.2 }; // cm : largeur des brins d'une barbe de trois jours, d'une barbe d'un centimètre
-const RACINE = 0.8; // clarté minimale à la base : un poil court et sombre ferait un point noir
-const PEU = 0.6; // cm : une barbe plus courte ne se voit pas de loin, l'ombre peinte suffit
-const ECLAT = 0.45; // clarté ajoutée aux poils courts, que la lumière traverse
-
+const { SEMIS, LARGE, RACINE, PEU, ECLAT } = CORPS_PILOSITE;
 /* Sens des poils : la moustache part sur les côtés, le reste descend. */
 const sens = (p) => {
   const m = doux(-4.2, -3.2, p[1]) * (1 - doux(3, 3.8, Math.abs(p[0])));

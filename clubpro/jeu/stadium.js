@@ -1,4 +1,5 @@
 /* Stade de nuit : pelouse, buts et filets, panneaux LED, tribunes, public, projecteurs. */
+import { STADE } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas, clampU } from './atelier.js';
 import { creerPelouse } from './pelouse.js';
@@ -77,8 +78,7 @@ export function ballTexture() {
   t.anisotropy = 8;
   return t;
 }
-const IMAGES_AVANT_VIDER = 3; // l'ancien stade part après l'affichage du nouveau, sinon ses programmes seraient refaits
-
+const { IMAGES_AVANT_VIDER } = STADE;
 function vider(arene) {
   arene.traverse((o) => {
     if (!o.geometry) return;

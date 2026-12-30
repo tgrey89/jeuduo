@@ -1,4 +1,5 @@
 /* Création du match et déroulement d’un pas de temps. */
+import { NIVEAUX } from '../reglages/niveaux.js';
 import { ATT, FORM, P, clamp, ev, rng, setDir } from './base.js';
 import { TW, tactique, vedette } from './equipes.js';
 import { _o, predict, stepBall } from './ballon.js';
@@ -286,7 +287,7 @@ function create(seed, opts) {
   const lv = opts.level == null ? 1 : opts.level;
   w.lv = lv;
   if (opts.foe && opts.foe.vedette != null) vedette(w, 1, opts.foe.vedette);
-  for (const p of w.teams[1]) p.vmax += [-0.8, 0, 0.4][lv];
+  for (const p of w.teams[1]) p.vmax += NIVEAUX.pointe[lv];
   for (const p of w.players) {
     if (!p.isHuman) p.vmax += p.mv.top * 0.7 + 0.4 * w.q[p.team];
     p.vmax = Math.min(p.vmax, POINTE_MAX);

@@ -1,14 +1,8 @@
 /* L'effort ressenti : balancement de la caméra en sprint, flou de vitesse, vue brouillée du joueur à bout de souffle. */
+import { EFFORT } from './reglages/camera.js';
 import * as THREE from 'three';
 
-const FOULEE_HZ = 3.1; // pas par seconde en sprint
-const SOUFFLE_HZ = 0.55; // respirations par seconde, épuisé
-const BALANCE_SPRINT = 0.0085; // rad, pour un champ de 45° : la secousse garde la même taille à l'écran avec un zoom
-const ROULIS_SPRINT = 0.006; // rad
-const BALANCE_FATIGUE = 0.011; // rad
-const CHAMP_REF = 45; // degrés
-const SEUIL_VISIBLE = 0.04; // au-dessous, aucun flou n'est dessiné
-
+const { FOULEE_HZ, SOUFFLE_HZ, BALANCE_SPRINT, ROULIS_SPRINT, BALANCE_FATIGUE, CHAMP_REF, SEUIL_VISIBLE } = EFFORT;
 /* Balancement appliqué après la visée de la caméra. sprint, fatigue : 0 à 1. */
 export function balance(camera, t, sprint, fatigue) {
   const zoom = camera.fov / CHAMP_REF;

@@ -1,4 +1,5 @@
 /* Couleurs des supporters : bâches au pied des tribunes, drapeaux agités et grand voile déployé avant le match. */
+import { FERVEUR } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas, tirage } from './atelier.js';
 import { peindreBlason } from './blasons.js';
@@ -7,14 +8,7 @@ import { MARCHE, PIED, PROFONDEUR } from './toits.js';
 
 const POLICE = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 const DRAPEAUX = { [VIRAGE]: 30, [VISITEUR]: 8 };
-const DRAPEAU = [1.9, 1.25]; // m
-const BACHE = [12, 1.15]; // m
-const VOILE_LARGEUR = 34; // m
-const VOILE_S = 9; // s, durée du voile, montée et descente comprises
-const VOILE_MONTE_S = 1.6;
-const AU_DESSUS = 1.75; // m entre la marche et le voile, tenu à bout de bras
-const LUMIERE = 0.62; // la nuit, un tissu n'est jamais blanc pur
-
+const { DRAPEAU, BACHE, VOILE_LARGEUR, VOILE_S, VOILE_MONTE_S, AU_DESSUS, LUMIERE } = FERVEUR;
 const clair = (hex) => {
   const c = new THREE.Color(hex);
   return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;

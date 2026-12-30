@@ -1,4 +1,5 @@
 /* Carrure, taille et bassin. */
+import { CORPS_SILHOUETTE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { BI, D } from './donnees.js';
 import { OURLET, _mz, lisse } from './calculs.js';
@@ -22,9 +23,7 @@ function carrure(k) {
   return K;
 }
 
-/* Bas du corps : short au-dessus du genou et moins large, cuisses et mollets dessinés, chaussettes montées sous le genou, chaussure basse à crampons. t : 0 hanche, 1 genou (cuisse) ; 0 genou, 1 cheville (jambe). */
-const HS = 0.6;
-
+const { HS } = CORPS_SILHOUETTE;
 function jambes(k, part, P, U, ji, jw) {
   const c = D.h.chars[k],
     n = P.length / 3;

@@ -1,18 +1,13 @@
 /* Contacts, épaule, protection et tacle debout. */
+import { NOTES } from '../reglages/niveaux.js';
+import { DUELS } from '../reglages/duels.js';
 import { clamp, ev } from './base.js';
 import { foul } from './arrets.js';
 import { face, move, nearestOpp } from './deplacement.js';
 import { setOwner } from './possession.js';
 import { strength } from './dribbles.js';
 
-/* Protection : solide au début, elle s'use. Le bot pousse, puis finit par faire sortir le ballon sur le côté. */
-const PROTEGE = 0.24; // chance en moins pour celui qui pousse
-const TIENT_S = 1.5; // durée pendant laquelle la protection reste entière
-const USURE = 0.16; // part de chance rendue à chaque seconde ensuite
-const USURE_MAX = 0.4;
-const COTE_MS = 2.6; // vitesse du ballon qui sort sur le côté
-const PERCUTE_MS = 4; // vitesse du choc au-delà de laquelle une charge fait tomber
-
+const { PROTEGE, TIENT_S, USURE, USURE_MAX, COTE_MS, PERCUTE_MS, TACLE_SORT, LARG } = DUELS;
 const protection = (q) => (q.shield ? PROTEGE - clamp((q.protT - TIENT_S) * USURE, 0, USURE_MAX) : 0);
 
 /* Le ballon quitte les pieds de q sans faute, poussé par p dans la direction (nx, nz). */
@@ -36,8 +31,6 @@ function degage(w, p, q, nx, nz) {
   w.passTarget = null;
 }
 
-/* Tacle lancé sur un joueur qui protège : les corps se heurtent, sans faute. */
-const TACLE_SORT = 0.4; // chance que le ballon sorte quand même
 function heurte(w, p, q) {
   const d = Math.hypot(q.x - p.x, q.z - p.z) || 1;
   const nx = (q.x - p.x) / d;
@@ -76,12 +69,16 @@ function tickPoke(w, dt) {
   const o = w.owner,
     b = w.ball,
     d = Math.hypot(b.x - h.x, b.z - h.z);
-  if (o && o.team !== h.team && !o.hands && d < 1.45 + 0.03 * w.attr.def) {
+  if (o && o.team !== h.team && !o.hands && d < 1.45 + NOTES.defense.portee * w.attr.def) {
     const od = Math.hypot(b.x - o.x, b.z - o.z) || 1,
       sh = ((h.x - o.x) * (b.x - o.x) + (h.z - o.z) * (b.z - o.z)) / (od * (Math.hypot(h.x - o.x, h.z - o.z) || 1)); // 1 : face au ballon, -1 : dans le dos
     if (
       w.rnd() <
-      clamp(0.68 + 0.32 * sh + (h.mv.duel - 1) * 0.7 + 0.03 * (w.attr.def - 3) - (d > 1 ? 0.15 : 0), 0.08, 0.95)
+      clamp(
+        0.68 + 0.32 * sh + (h.mv.duel - 1) * 0.7 + NOTES.defense.tacle * (w.attr.def - 3) - (d > 1 ? 0.15 : 0),
+        0.08,
+        0.95,
+      )
     ) {
       b.vx = h.vx * 0.5;
       b.vz = h.vz * 0.5;
@@ -92,11 +89,6 @@ function tickPoke(w, dt) {
   }
   h.recoverT = 0.32;
 }
-
-/* ---------- Duels ----------
- Les corps ne se traversent plus : au contact, le plus costaud garde sa ligne et l'autre est décalé. */
-/* Demi-épaisseur du corps dans la direction (nx,nz) : large aux épaules, plus court de face, un peu plus long en course (jambes). */
-const LARG = { v: 0.235, s: 0.25, p: 0.275 };
 
 function epais(p, nx, nz) {
   const f = nx * p.fx + nz * p.fz,
@@ -208,7 +200,11 @@ function charge(w, p, q) {
   p.vz -= nz * 0.4;
   const own = w.owner === q,
     P = clamp(
-      0.44 + 1.15 * (sp - sq) + (q.isHuman ? -0.035 * (w.attr.drib - 3) : 0) - (back ? 0.2 : 0) - protection(q),
+      0.44 +
+        1.15 * (sp - sq) +
+        (q.isHuman ? -NOTES.controle.epaule * (w.attr.drib - 3) : 0) -
+        (back ? 0.2 : 0) -
+        protection(q),
       0.08,
       0.88,
     ),

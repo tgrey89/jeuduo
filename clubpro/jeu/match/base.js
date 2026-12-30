@@ -1,27 +1,8 @@
 /* Mesures du terrain, hasard et petits calculs partagés. */
-const P = { HW: 22.5, HL: 35, GW: 6, GH: 2.1, R: 0.11, G: 9.81, PAW: 13, PAD: 13 };
-
-const BOTERR = 2.1; // écart-type angulaire des tirs des bots (degrés)
-
-const KS = 5.0,
-  KR = 0.53; // gardien : vitesse de plongeon (m/s), envergure utile (m)
-
-const HOLD = [1.5, 2.0]; // temps de conduite visé par les bots (s) : minimum, part aléatoire
-
+import { BASE } from '../reglages/terrain.js';
+const { P, BOTERR, KS, KR, HOLD, FORM } = BASE;
 const D2R = Math.PI / 180,
   ATT = [-1, 1];
-
-// 2-3-2 : [poste, ligne, u latéral, v profondeur depuis son but]
-const FORM = [
-  ['G', 'G', 0, 1.5],
-  ['DG', 'D', -8, 15],
-  ['DD', 'D', 8, 15],
-  ['MG', 'M', -15, 30],
-  ['MC', 'M', 0, 27],
-  ['MD', 'M', 15, 30],
-  ['AG', 'A', -6, 44],
-  ['AD', 'A', 6, 44],
-];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 

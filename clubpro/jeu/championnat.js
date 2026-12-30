@@ -1,14 +1,9 @@
 /* Championnat : calendrier, résultats de tous les clubs, classement, montée et descente.
    Aucun écran, aucun stockage : la saison est un objet simple, enregistré tel quel. Le club du joueur est 'moi'. */
+import { CHAMPIONNAT } from './reglages/terrain.js';
 
-export const JOURNEES = 7; // 8 clubs, chacun rencontre les 7 autres une fois
-export const MONTENT = 2;
-export const DESCENDENT = 2;
-export const FORFAIT_BUTS = 3;
-const DERNIERE_DIVISION = 5;
-const BUTS_MOYENS = 1.25; // par équipe et par match, comme dans les matchs entre bots
-const ECART_NIVEAU = 28; // points de niveau pour multiplier les buts par e
-
+const { DERNIERE_DIVISION, BUTS_MOYENS, ECART_NIVEAU } = CHAMPIONNAT;
+export const { JOURNEES, MONTENT, DESCENDENT, FORFAIT_BUTS } = CHAMPIONNAT;
 function melange(liste, hasard) {
   const l = [...liste];
   for (let i = l.length - 1; i > 0; i--) {

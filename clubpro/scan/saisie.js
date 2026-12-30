@@ -1,12 +1,11 @@
 /* Saisie du visage : caméra en direct, vidéo ou photos. Garde la meilleure image de face et de chaque côté.
    Sortie : liste de vues prêtes pour visage.js. Rien n'est envoyé ni enregistré ici. */
+import { SCAN_SAISIE } from '../jeu/reglages/scan.js';
 import { ouvrir } from './repere.js';
 import { trieur } from './tri.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
 export { trieur };
-const PHOTO_MAX = 2400; // pixels : une photo de téléphone en a 4000 à 8000, soit 50 à 190 Mo une fois ouverte
-const PHOTOS_MAX = 20;
-const PAUSE_MS = 40; // laisse le navigateur rendre la mémoire de la photo précédente
+const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, TENUE } = SCAN_SAISIE;
 const grande = document.createElement('canvas'),
   gg = grande.getContext('2d', { willReadFrequently: true });
 const toile = document.createElement('canvas'),
@@ -40,9 +39,6 @@ async function reduire(f) {
   }
 }
 const pixels = () => tg.getImageData(0, 0, toile.width, toile.height);
-/* Vue recadrée autour de la tête, reprise dans l'image d'origine : plus de détail de peau pour moins de mémoire. */
-const COTE_MAX = 1300; // pixels
-const MARGE = 1.05; // de part et d'autre du centre, en hauteurs de visage : cheveux et cou compris
 const coupe = document.createElement('canvas'),
   cg = coupe.getContext('2d', { willReadFrequently: true });
 const plein = (src, w, h) => (v) => {
@@ -142,9 +138,6 @@ export async function depuisVideo(f, suivi, avance) {
     URL.revokeObjectURL(u);
   }
 }
-/* Direct : `dit(texte, avancement 0-1, étape)` à chaque image ; rend la main dès que face + deux côtés sont bons. */
-const LOIN = 38; // degrés : le côté du visage est bien vu
-const TENUE = 16; // images ; quelqu'un qui tourne peu la tête finit quand même
 export async function enDirect(video, trait, dit, stop) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Error('camera');
   let flux;

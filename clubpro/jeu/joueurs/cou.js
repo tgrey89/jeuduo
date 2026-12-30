@@ -1,10 +1,7 @@
 /* Cou : creux de la nuque sous le crâne, cou plus fin que la mâchoire, muscles qui vont de l'oreille à la gorge.
    Le modèle de tête donne un cou presque cylindrique. Unités : cm, dans le repère de la tête. */
-const CREUX = { y: -4.6, haut: 4.2, fond: 1.5 }; // hauteur du milieu, étendue, profondeur
-const TAILLE = { y: -6.2, haut: 3.6, homme: 0.02, femme: 0.07 }; // part de largeur retirée
-const SILLON = { large: 1.1, fond: 0.4 }; // entre les deux muscles de la nuque
-const MUSCLE = { haut: [6, -3, -1.6], bas: [1.6, -12.5, 4.6], rayon: 1.15, homme: 0.55, femme: 0.22 };
-
+import { CORPS_COU } from '../reglages/corps.js';
+const { CREUX, TAILLE, SILLON, MUSCLE } = CORPS_COU;
 const cloche = (t) => Math.exp(-t * t);
 const lisse = (x, a, b) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

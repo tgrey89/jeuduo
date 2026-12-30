@@ -1,114 +1,12 @@
 /* Silhouette de sportif : carrure en V, trapèzes, deltoïdes, pectoraux, dorsaux, fessiers, cuisses et mollets.
    S'ajoute au corps de base, avant la corpulence. Hauteurs : 0 à la hanche, 1 au cou. Longueurs en m. */
+import { CORPS_ATHLETE } from '../reglages/corps.js';
 import { BI, D } from './donnees.js';
 import { lisse } from './calculs.js';
 import { autour, deformer } from './deformation.js';
 
-const MANCHE_EPAULE = 0.35; // part du deltoïde qui se voit sous la manche
+const { MANCHE_EPAULE, MUSCLES } = CORPS_ATHLETE;
 const cloche = (x) => Math.exp(-x * x);
-
-/* Réglé sur des tours réels en cm (outils/tests/mensurations.mjs), pas à l'œil : le corps de base a des bras trop fins,
-   des cuisses qui gonflent au-dessus du genou et des mollets trop gros.
-   tour : [hauteur, étendue, largeur, devant, derrière], en part du rayon. trapeze : m vers le haut.
-   bras, manche (tissu), avantBras, cuisse, short (tissu), mollet : [place sur l'os, part du rayon] ; deltoide : part du rayon, vers le dehors. */
-const MUSCLES = {
-  m: {
-    tour: [
-      [0.76, 0.17, 0.01, 0.05, 0.03],
-      [0.33, 0.17, -0.08, -0.06, 0],
-      [-0.06, 0.16, -0.08, 0, 0.03],
-    ],
-    trapeze: 0.012,
-    deltoide: 0.09,
-    bras: [
-      [0.1, 0.02],
-      [0.35, 0.22],
-      [0.6, 0.29],
-      [0.8, 0.08],
-      [1, -0.13],
-    ],
-    manche: [
-      [0.1, 0],
-      [0.35, 0.03],
-      [0.6, -0.03],
-      [0.8, -0.06],
-    ],
-    avantBras: [
-      [0, -0.13],
-      [0.22, 0.1],
-      [0.5, 0.1],
-      [0.85, 0],
-    ],
-    cuisse: [
-      [0.25, 0],
-      [0.45, -0.05],
-      [0.6, -0.13],
-      [0.8, -0.13],
-      [1, -0.03],
-    ],
-    short: [
-      [0, 0],
-      [0.15, -0.1],
-      [0.35, -0.15],
-      [0.6, -0.17],
-    ],
-    mollet: [
-      [0, -0.03],
-      [0.15, -0.14],
-      [0.3, -0.21],
-      [0.5, -0.05],
-      [0.85, 0],
-    ],
-  },
-  f: {
-    tour: [
-      [0.8, 0.16, 0.03, 0.02, 0.04],
-      [0.4, 0.13, 0.13, 0.03, 0.04],
-      [0.18, 0.12, -0.1, -0.03, -0.05],
-      [-0.1, 0.12, -0.06, 0, 0.02],
-    ],
-    trapeze: 0.007,
-    deltoide: 0.05,
-    bras: [
-      [0.1, 0.03],
-      [0.35, 0.22],
-      [0.6, 0.35],
-      [0.8, 0.12],
-      [1, -0.08],
-    ],
-    manche: [
-      [0.1, 0],
-      [0.35, 0.02],
-      [0.6, -0.01],
-      [0.8, -0.03],
-    ],
-    avantBras: [
-      [0, -0.08],
-      [0.22, 0.07],
-      [0.5, 0.06],
-      [0.85, 0],
-    ],
-    cuisse: [
-      [0.25, 0],
-      [0.45, -0.05],
-      [0.6, -0.12],
-      [0.8, -0.13],
-      [1, -0.03],
-    ],
-    short: [
-      [0, 0],
-      [0.2, -0.04],
-      [0.6, -0.08],
-    ],
-    mollet: [
-      [0, -0.03],
-      [0.15, -0.07],
-      [0.3, -0.08],
-      [0.5, -0.04],
-      [0.85, 0],
-    ],
-  },
-};
 
 /* Valeur d'une table [place, valeur], passages arrondis. */
 function valeur(T, t) {

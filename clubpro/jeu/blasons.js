@@ -1,10 +1,9 @@
 /* Blasons des clubs, dessinés par le code. Un seul dessin sert à l'écran (image), au maillot et aux drapeaux (canvas).
    Repère : 100 de large, 120 de haut. Chaque trait du dessin : [couleur, tracé, épaisseur, miroir].
    Épaisseur 0 : forme pleine. Miroir : le tracé est aussi dessiné de l'autre côté de l'axe vertical. */
-const LARGEUR = 100;
-const HAUTEUR = 120;
-export const BLASON_LISTE = 22; // points d'écran, dans un classement ou une liste de matchs
-
+import { BLASONS_TAILLE } from './reglages/interface.js';
+const { LARGEUR, HAUTEUR, LAME } = BLASONS_TAILLE;
+export const { BLASON_LISTE } = BLASONS_TAILLE;
 const BLASONS = {
   /* Regalia : l'écu porte une couronne dont la pointe centrale est un joyau */
   calanque: [
@@ -75,8 +74,6 @@ const BLASONS = {
   ],
 };
 
-/* Trois lames d'eau en spirale autour du centre (50, 60), pointues aux deux bouts. */
-const LAME = { dehors: 38, dedans: 9, tour: 3.7, demi: 6.4, points: 22 };
 function lames() {
   const bord = (depart, t, cote) => {
     const angle = depart + t * LAME.tour;

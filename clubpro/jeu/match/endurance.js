@@ -1,37 +1,33 @@
 /* Endurance du joueur humain, deux réserves de 0 à 1.
    stamina : celle du match entier, elle ne remonte jamais. jus : celle du moment, vidée par le sprint et rechargée au calme.
    Plus la première baisse, moins la seconde se remplit, et plus lentement. Les bots n'ont que stamina. */
+import { ENDURANCE } from '../reglages/vitesse.js';
 import { clamp } from './base.js';
 
-/* réserve du moment */
-const SPRINT = 0.13; // part vidée par seconde de sprint
-const CALME = 0.13; // part rendue par seconde, à l'arrêt ou au pas
-const COURSE = 0.075; // part rendue par seconde, en trottinant
-const PAS_MS = 2.2; // m/s : au-dessous, il marche
-const VIDE = 0.02; // le sprint s'arrête
-const REPRISE = 0.2; // le sprint redevient possible
-const BAS = 0.3; // au-dessous, la fatigue se voit et se paie
-const PLEIN_MINI = 0.6; // réserve du moment au plus, quand celle du match est à zéro
-const EN_FEU = 1.8; // recharge plus rapide pendant les dix secondes « en feu »
-
-/* réserve du match, part perdue sur tout un match si l'on ne fait que cela */
-const USURE_PRESENCE = 0.14;
-const USURE_COURSE = 0.3; // à 6 m/s de moyenne, sans sprint
-const USURE_SPRINT = 0.6;
-const PLANCHER = 0.12;
-const QUALITE = 0.06; // effet d'un point d'endurance sur les dépenses, 3 étant la moyenne
-
-/* départ de sprint */
-const DEPART_S = 1.1; // durée de la pointe d'accélération
-const DEPART = 0.4; // accélération en plus, au premier instant
-const REPOS_S = 0.8; // sans sprint avant d'avoir droit à une nouvelle pointe
-const LONG_S = [1.6, 4.2]; // début et plein effet d'un sprint qui dure
-
-const TROT = 3.35; // m/s (12 km/h) : course sans sprint
-const REPRISE_TROT = 0.65; // part de l'accélération gardée sans sprint
-const LOURD = 0.24; // part de vitesse perdue, réserve du moment vide
-const POINTE = 0.08; // part de vitesse de pointe perdue, réserve du match à zéro
-
+const {
+  SPRINT,
+  CALME,
+  COURSE,
+  PAS_MS,
+  VIDE,
+  REPRISE,
+  BAS,
+  PLEIN_MINI,
+  EN_FEU,
+  USURE_PRESENCE,
+  USURE_COURSE,
+  USURE_SPRINT,
+  PLANCHER,
+  QUALITE,
+  DEPART_S,
+  DEPART,
+  REPOS_S,
+  LONG_S,
+  TROT,
+  REPRISE_TROT,
+  LOURD,
+  POINTE,
+} = ENDURANCE;
 const neuve = () => ({ jus: 1, aBout: false, sprintT: 0, reposT: 9, departT: 0 });
 
 /* Fatigue du moment, 0 à 1. */

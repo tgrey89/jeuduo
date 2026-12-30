@@ -1,4 +1,6 @@
 /* Prise et perte du ballon, têtes, rebonds sur les corps. */
+import { NIVEAUX, NOTES } from '../reglages/niveaux.js';
+import { POSSESSION } from '../reglages/ballon.js';
 import { ATT, D2R, HOLD, P, clamp, ev, gauss, rot, vOf } from './base.js';
 import { elan, isOffside } from './arrets.js';
 import { inArea } from './deplacement.js';
@@ -96,7 +98,7 @@ function header(w, q) {
   else kind = own < 30 ? 'clear' : 'pass';
   if (kind === 'shoot' && dg < 22) {
     const k = w.keepers[1 - T],
-      lv = T === 1 ? [1.3, 1, 0.8][w.lv] : 1;
+      lv = T === 1 ? NIVEAUX.erreurTirPremiere[w.lv] : 1;
     shotAt(
       w,
       q,
@@ -155,13 +157,7 @@ function anticipateJump(w) {
       p.jumpT = 0.5;
 }
 
-/* Au contact, un adversaire ne prend pas le ballon du joueur humain d'un simple effleurement : il doit rester à portée
-   un court instant. Ce sursis s'allonge pendant que la jauge se remplit (inp.appui) et pendant l'élan de la frappe. */
-const SURSIS = [0.4, 0.28, 0.16]; // secondes de contact, par niveau
-const SURSIS_APPUI = 0.4; // en plus pendant l'appui sur un bouton de frappe ou l'élan
-const APPUI_MAX = 1; // au-delà, garder le bouton enfoncé ne protège plus
-const OUBLI = 0.12; // contact rompu depuis ce temps : l'adversaire repart de zéro
-const SURSIS_GARDIEN = 0.4; // part du sursis face au gardien, et à un tacle engagé
+const { SURSIS, SURSIS_APPUI, APPUI_MAX, OUBLI, SURSIS_GARDIEN } = POSSESSION;
 function tientBon(w, o, q) {
   if (w.t - (q.priseV || -9) > OUBLI) q.priseD = w.t;
   q.priseV = w.t;
@@ -201,9 +197,9 @@ function ownership(w) {
           ? 0.8
           : q.commitT > 0
             ? q.isHuman
-              ? 0.66 + 0.03 * w.attr.def
+              ? 0.66 + NOTES.defense.portee * w.attr.def
               : o.isHuman
-                ? 0.495 - 0.015 * w.attr.drib - (o.mv.duel - 1) * 0.2
+                ? 0.495 - NOTES.controle.tacle * w.attr.drib - (o.mv.duel - 1) * 0.2
                 : 0.75 * q.mv.duel
             : q.isHuman
               ? TW.hs
@@ -214,7 +210,7 @@ function ownership(w) {
                   Math.hypot(o.vx, o.vz) > 3 &&
                   (q.x - o.x) * o.vx + (q.z - o.z) * o.vz >
                     0.6 * Math.hypot(q.x - o.x, q.z - o.z) * Math.hypot(o.vx, o.vz)
-                ? [0.3, TW.mur, TW.mur + 0.06][w.lv] - 0.02 * (w.attr.drib - 3)
+                ? [0.3, TW.mur, TW.mur + 0.06][w.lv] - NOTES.controle.course * (w.attr.drib - 3)
                 : 0.5;
       const portee = lim + (o.isHuman ? allonge(w, o) : 0);
       if (d > portee * (1 + 0.45 * (w.q[q.team] - (o.isHuman ? 0 : w.q[o.team])))) continue;

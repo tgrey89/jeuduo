@@ -1,4 +1,5 @@
 /* Le joueur animé : squelette, gestes, appuis. */
+import { CORPS_FIGURE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { Marche } from '../mm.js';
 import { Allure } from './allures.js';
@@ -63,37 +64,7 @@ import { couches } from './meches.js';
 let CL5 = null,
   CV = null;
 
-const CORPS = {
-  tete: 1,
-  tete2: 1,
-  chute: 1,
-  releve: 1,
-  joie: 1,
-  joie2: 1,
-  roue: 1,
-  salto: 1,
-  poulet: 1,
-  tacle: 1,
-  tacle2: 1,
-  retourne: 1,
-  plongeante: 1,
-  chute2: 1,
-};
-
-/* gestes qui finissent au sol : pieds libres jusqu'à ce que le joueur soit debout, tête non tenue vers le ballon */
-const SOL = { tacle: 0.1, tacle2: 0.1, retourne: 0.12, plongeante: 0.12, chute2: 0.08 };
-
-/* joueur de champ aux aguets : part de la pose fléchie de la capture, trop accroupie si on la prend entière */
-const FLECHI = 0.45;
-/* debout : écart (m) au-delà duquel un pied se replace */
-/* rad : plus grande rotation du bassin vers la direction réelle ; au-delà de DEVIE_MAX, la capture va ailleurs (demi-tour), on ne corrige pas */
-const PAUME_AVANT = 0.12; // paumes vers les cuisses, à peine tournées vers l'avant : le pouce se voit
-const PAUME_PART = 0.8; // le reste vient de la capture
-const DEVIE = 0.8;
-const DEVIE_MAX = 1.3;
-const REPLACE = 0.08;
-const CRANE = 0.22; // m, de l'articulation de la tête au sommet du crâne
-
+const { CORPS, SOL, FLECHI, PAUME_AVANT, PAUME_PART, DEVIE, DEVIE_MAX, REPLACE, CRANE } = CORPS_FIGURE;
 export const trierLesTetes = () => trierTetes((corps) => geo(corps, 'skin'));
 
 export class Figure {

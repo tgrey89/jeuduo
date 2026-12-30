@@ -1,4 +1,7 @@
 /* Décisions des bots de champ. */
+import { ALLURES_BOTS as ALLURES } from '../reglages/vitesse.js';
+import { NIVEAUX } from '../reglages/niveaux.js';
+import { BOTS } from '../reglages/bots.js';
 import { ATT, BOTERR, D2R, P, clamp, gauss, rot, segDist, vOf, zOf } from './base.js';
 import { _h, brake, intercept } from './ballon.js';
 import { offsideLine } from './arrets.js';
@@ -14,11 +17,7 @@ import { PRESSE_APPEL, enAppel, passeAppel, repondAppel } from './appel.js';
 /* ---------- Bots de champ ---------- */
 /* Quand le ballon s'éloigne du pied, la course revient vers lui (k = part de correction). */
 const _s = [0, 0];
-const SOIN = 0.5; // une passe demandée est soignée : part de l'erreur habituelle
-const PLEIN = { force: 1, cadre: 1 }; // tir de match ; la séance du gardien le modère
-const TIR_FRANC = 15; // mètres du but : plus près, il tire même si on l'appelle
-const OUVRE = 0.3; // appelé, combien il tient à se décaler pour voir celui qui demande
-
+const { SOIN, PLEIN, TIR_FRANC, OUVRE, VIGILANCE } = BOTS;
 function steerBall(w, p, dx, dz, k) {
   const bx = w.ball.x - p.x,
     bz = w.ball.z - p.z,
@@ -274,8 +273,8 @@ function carrier(w, p, dt) {
     p,
     dx,
     dz,
-    (p.perce > 0 ? 7.1 : p.sprinting ? 6.7 : open || press < 3 ? 5.2 : 3.9) +
-      (T === 1 ? [-0.5, 0, 0.4][w.lv] : 0) +
+    (p.perce > 0 ? ALLURES.perce : p.sprinting ? ALLURES.sprint : open || press < 3 ? ALLURES.libre : ALLURES.pose) +
+      (T === 1 ? NIVEAUX.allureBallon[w.lv] : 0) +
       0.45 * w.q[T],
     dt,
   );
@@ -289,7 +288,9 @@ function envieGeste(w, p) {
   const T = p.team,
     v = vOf(T, p.z),
     zone = v < 30 ? 0.35 : v < 46 ? 1 : 1.6;
-  return w.tw[T].dr * (T === 1 ? [0.7, 1, 1.3][w.lv] : 1) * temper(p).geste * zone * humeur(w, T).geste * p.stamina;
+  return (
+    w.tw[T].dr * (T === 1 ? NIVEAUX.envieGeste[w.lv] : 1) * temper(p).geste * zone * humeur(w, T).geste * p.stamina
+  );
 }
 
 /* Façon de tirer : piqué si le gardien est sorti, enroulé de loin, ras de terre ou en force. */
@@ -315,7 +316,7 @@ function botKick(w, p, it) {
   if (it.t === 'shoot') {
     const k = w.keepers[1 - T],
       D = Math.hypot(b.x, b.z - att * P.HL),
-      lv = T === 1 ? [1.6, 1, 0.7][w.lv] : 1,
+      lv = T === 1 ? NIVEAUX.erreurTir[w.lv] : 1,
       loin = (k.x > 0 ? -1 : 1) * (P.GW / 2 - 0.55),
       seance = w.trainTir || PLEIN,
       err = BOTERR * w.tw[T].vise * lv * (1 - 0.16 * w.q[T]) * seance.cadre;
@@ -343,7 +344,7 @@ function botKick(w, p, it) {
     if (w.callT > 0) w.callT = 0;
   } else if (it.t === 'pass') {
     const presse = clamp((3 - nearestOppDist(w, p)) / 2.2, 0, 1),
-      base = (T === 1 ? [3.4, 1.7, 0.9][w.lv] : 1.7) * (1 - 0.2 * w.q[T]),
+      base = (T === 1 ? NIVEAUX.erreurPasse[w.lv] : 1.7) * (1 - 0.2 * w.q[T]),
       sigma = base * (1 + 0.7 * presse * fragile(w, p)) * (it.appel ? SOIN : 1),
       courte = !it.lob && Math.hypot(it.m.x - p.x, it.m.z - p.z) < 15;
     if (it.lob) {
@@ -365,10 +366,7 @@ function botKick(w, p, it) {
   }
 }
 
-const pace = (d, top) => (d < 1.6 ? 1.7 : d < 4.5 ? 2.9 : d < 9 ? 4.1 : top); // marcher, trottiner, courir selon la distance à couvrir
-
-/* Allure du marquage adverse selon le niveau (écart en m/s). */
-const VIGILANCE = [-0.4, 0, 0.6];
+const pace = (d, top) => (d < 1.6 ? ALLURES.marche : d < 4.5 ? ALLURES.trot : d < 9 ? ALLURES.course : top); // marcher, trottiner, courir selon la distance à couvrir
 
 /* Sans ballon : autour de sa place dans le bloc, chacun cherche l'endroit où il peut vraiment recevoir. */
 const OFFS = [[0, 0]];
@@ -465,7 +463,14 @@ function support(w, p, dt) {
   let tz = p.sz;
   if (w.offside && vOf(T, tz) > OL - 1.8) tz = zOf(T, OL - 1.8);
   const d = Math.hypot(p.sx - p.x, tz - p.z);
-  goTo(p, p.sx, tz, Math.max(pace(d, 5), tight ? 4.8 : 0, w.offside && vOf(T, p.z) > OL ? 5.5 : 0), dt, true);
+  goTo(
+    p,
+    p.sx,
+    tz,
+    Math.max(pace(d, ALLURES.soutien), tight ? 4.8 : 0, w.offside && vOf(T, p.z) > OL ? 5.5 : 0),
+    dt,
+    true,
+  );
   p.sprinting = false;
 }
 
@@ -498,7 +503,7 @@ function defend(w, p, dt) {
       db < 2.2 &&
       w.rnd() <
         dt *
-          (T === 1 ? [0.4, 1, 1.7][w.lv] : 1) *
+          (T === 1 ? NIVEAUX.tacle[w.lv] : 1) *
           (1 + 0.6 * w.q[T]) *
           w.tw[T].press *
           (Math.hypot(o.vx, o.vz) < 1 ? w.tw[T].still : 1)
@@ -512,7 +517,7 @@ function defend(w, p, dt) {
       p.chT <= 0 &&
       Math.hypot(o.x - p.x, o.z - p.z) < 1.05 &&
       (o.shield || (p.x - o.x) * o.fx + (p.z - o.z) * o.fz > -0.35) &&
-      w.rnd() < dt * w.tw[T].ch * (1 + 0.6 * w.q[T]) * (T === 1 ? [0.45, 1, 1.5][w.lv] : 1)
+      w.rnd() < dt * w.tw[T].ch * (1 + 0.6 * w.q[T]) * (T === 1 ? NIVEAUX.epaule[w.lv] : 1)
     ) {
       tryCharge(w, p);
       return;
@@ -617,7 +622,7 @@ function defend(w, p, dt) {
       const gx = -m.x,
         gz = ogz - m.z,
         gl = Math.hypot(gx, gz) || 1;
-      const md = (T === 1 ? [1.7, 1, 0.8][w.lv] : 1) * (1 - 0.2 * w.q[T]) * (danger ? w.tw[T].md : 2.6),
+      const md = (T === 1 ? NIVEAUX.marquage[w.lv] : 1) * (1 - 0.2 * w.q[T]) * (danger ? w.tw[T].md : 2.6),
         kk = danger ? 0.88 : 0.7;
       let mx = m.x + m.vx * w.tw[T].devine + (gx / gl) * md,
         mz = m.z + m.vz * w.tw[T].devine + (gz / gl) * md;
@@ -644,7 +649,9 @@ function defend(w, p, dt) {
       p,
       tx,
       tz,
-      near ? w.tw[T].suivi + (T === 1 ? VIGILANCE[w.lv] : 0) : pace(Math.hypot(tx - p.x, tz - p.z), 5.3),
+      near
+        ? w.tw[T].suivi + (T === 1 ? VIGILANCE[w.lv] : 0)
+        : pace(Math.hypot(tx - p.x, tz - p.z), ALLURES.replacement),
       dt,
       true,
     );

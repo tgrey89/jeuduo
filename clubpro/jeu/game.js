@@ -1,4 +1,7 @@
 /* Jeu : rendu, caméras, entrées, son, ralentis, menus, progression. La règle du match est dans sim.js. */
+import { CADRES_MENU, EFFET_SPRINT, MENU_SEUL, VUES } from './reglages/camera.js';
+import { LUMIERE, QUALITES as QL } from './reglages/lumiere.js';
+import { VUE } from './reglages/camera.js';
 import * as THREE from 'three';
 import { BLASON_LISTE, imageBlason } from './blasons.js';
 import { loadPlayers, Figure, kitTexture, crowdAtlas, autre, chargeVisages, trierLesTetes } from './players.js';
@@ -104,7 +107,7 @@ R.setPixelRatio(dpr);
 R.shadowMap.enabled = true;
 R.shadowMap.type = THREE.PCFShadowMap;
 R.toneMapping = THREE.ACESFilmicToneMapping;
-R.toneMappingExposure = 0.93;
+R.toneMappingExposure = LUMIERE.exposition;
 /* Traitements d'image complets seulement sur ordinateur ; sur téléphone, rendu direct : fluidité et réponse des commandes d'abord. */
 const post = makePost(R),
   COARSE = matchMedia('(pointer:coarse)').matches;
@@ -112,19 +115,33 @@ post.ok = post.on;
 post.on = false;
 const scene = new THREE.Scene();
 scene.environment = nightEnv(R);
-scene.environmentIntensity = 0.5;
-scene.fog = new THREE.Fog(0x2a3752, 60, 210);
+scene.environmentIntensity = LUMIERE.ambiance;
+scene.fog = new THREE.Fog(LUMIERE.brouillard.couleur, LUMIERE.brouillard.debut, LUMIERE.brouillard.fin);
 const cam = new THREE.PerspectiveCamera(30, 1, 0.3, 400);
-scene.add(new THREE.HemisphereLight(0xcfdcff, 0x4a5c30, 0.28));
-const key = new THREE.DirectionalLight(0xfff8ec, 3.8);
+scene.add(new THREE.HemisphereLight(LUMIERE.ciel.haut, LUMIERE.ciel.sol, LUMIERE.ciel.force));
+const key = new THREE.DirectionalLight(LUMIERE.projecteur.couleur, LUMIERE.projecteur.force);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-/* Zone couverte par les ombres (m) : large en match ; à l'accueil, serrée sur l'équipe, sinon l'ombre du corps sur
-   lui-même, trop grossière, raie les maillots. */
-const OMBRES = {
-  match: { cote: 24, pres: 10, loin: 90, biais: -0.0006, normale: 0.02 },
-  accueil: { cote: 3.6, pres: 28, loin: 40, biais: -0.0012, normale: 0.03 },
-};
+const {
+  OMBRES,
+  BLASON_SCORE,
+  OR_VEDETTE,
+  CRANS_BOT,
+  SUIVI_PRO,
+  BALLON_PROCHE_M,
+  SECOUSSE,
+  BAS_LIBRE,
+  SPRINT_COURT,
+  SPRINT_LONG,
+  VOILE_BORDS,
+  FLOU_DEPART,
+  BLASON_AVANT_MATCH,
+  DEVANT_CAMERA_M,
+  PRESSE_M,
+  AN_C,
+  ECRAN_60_MS,
+  ATTENTE_SONS_MS,
+} = VUE;
 let ombres = '';
 function cadreOmbres(nom) {
   if (nom === ombres) return;
@@ -145,7 +162,7 @@ const contre = [
   [-40, -50],
   [40, 50],
 ].map(([x, z]) => {
-  const l = new THREE.DirectionalLight(0xdfe9ff, 1.15);
+  const l = new THREE.DirectionalLight(LUMIERE.contre.couleur, LUMIERE.contre.force);
   l.position.set(x, 32, z);
   scene.add(l);
   return l;
@@ -323,7 +340,6 @@ const CLUB0 = {
 };
 if (!C.club || !C.club.kit) C.club = JSON.parse(JSON.stringify(CLUB0));
 C.cups = C.cups || 0;
-const BLASON_SCORE = 20; // points d'écran
 let kitAdverse = null; // tenue portée par l'adversaire, changée si elle ressemble à la nôtre
 let KIT = [],
   GK = [],
@@ -409,7 +425,6 @@ function visageBot(p) {
   const mien = VIS.actif() ? -1 : 'abcdefghijklmnop'.indexOf(C.char);
   return autre(p.team === 0 && rang(p.slot) === mien ? rang(+C.pos) : rang(p.slot));
 }
-const OR_VEDETTE = '#e8b923'; // chaussures dorées : la vedette adverse se repère de loin
 /* ---------- Tailles et poids ---------- */
 const GAB = SIM.gabarit;
 const estFemme = (v) => !!v && String(v.h)[0] === 'f'; // rien tant que les visages se chargent
@@ -430,7 +445,6 @@ function gabaritBot(p, ami) {
   if (ami) g.kg = GAB.poidsPour(p.prof, femme, g.cm, +ami.v.f.poids || 0);
   return { ...g, femme };
 }
-const CRANS_BOT = 1.6; // fin, moyen ou fort : chaque corps différent refabrique une tête, donc prend de la mémoire
 const corpsDe = (prof, g, crans) => {
   const part = GAB.corpulence(prof, g.femme, g);
   return { cm: g.cm, corpulence: crans ? Math.round(part * crans) / crans : part };
@@ -1478,30 +1492,22 @@ function nextCam() {
   banner('Caméra ' + { tele: 'télé', pro: 'joueur', large: 'tactique' }[camMode()], '', 0.8);
   snap = true;
 }
-const SUIVI_PRO = 7; // 1/s : vitesse à laquelle la caméra joueur rejoint sa place
-const BALLON_PROCHE_M = 3.5; // ballon dans les pieds ou presque : il doit rester au-dessus des boutons
-/* secousse de la caméra au sprint, à bout de souffle et sur un choc ; tactique : image parfaitement stable */
-const SECOUSSE = { pro: 1.8, tele: 1, large: 0 };
-const BAS_LIBRE = -0.42; // haut des boutons en vertical, place à l'écran de -1 à 1
-/* effets du sprint : part dès le départ, et part ajoutée quand il se prolonge */
-const SPRINT_COURT = 0.55;
-const SPRINT_LONG = 0.75;
-const VOILE_BORDS = 1.1; // bords assombris du joueur à bout de souffle
 /* tirs au but : votre joueur n'est ni le tireur ni le gardien visé ; la caméra se place derrière le tireur */
 const joueSeance = () =>
   (w.restart && w.restart.taker === w.human) || (w.human.line === 'G' && w.so.live && w.so.T !== w.human.team);
 const vueTireur = () => w.so && w.so.i > 0 && !(w.human.line === 'G' && w.so.T !== w.human.team);
 let dos = 0;
+const { portrait: PV, paysage: PH } = VUES.joueur;
 let zk = 0.5,
   vit = 0, // part de sprint, 0 à 1, plus forte quand il dure
   pointe = 0, // départ de sprint, 0 à 1 : flou seulement, la caméra ne tremble pas
   epuise = 0; // part de fatigue visible, 0 à 1
-const FLOU_DEPART = 1.1;
 function camera(b, h, dt, t) {
   vit = damp(
     vit,
     state === 'play' && w && w.mode === 'play' && (h.sprinting || h !== w.human)
-      ? cl((Math.hypot(h.vx, h.vz) - 4.4) / 1.2, 0, 1) * (SPRINT_COURT + SPRINT_LONG * SIM.effortLong(h))
+      ? cl((Math.hypot(h.vx, h.vz) - EFFET_SPRINT.debut) / EFFET_SPRINT.etendue, 0, 1) *
+          (SPRINT_COURT + SPRINT_LONG * SIM.effortLong(h))
       : 0,
     2.6,
     dt,
@@ -1513,30 +1519,10 @@ function camera(b, h, dt, t) {
   const po = portrait();
   const tireur = !!w && state === 'play' && vueTireur();
   if (state === 'menu' || !w) {
-    /* [distance, hauteur caméra, hauteur visée, champ, place à l'écran (-1 à 1), verticale] */
-    const V =
-      {
-        menu: po ? [6.9, 1.4, 1.0, 31, nombreEquipe() === 1 ? 0.26 : 0, 0.12] : [5.3, 1.2, 1.0, 27, 0.31, 0],
-        moi: $('moi').classList.contains('gabarit')
-          ? po
-            ? [11.6, 3.3, 0.95, 30, 0, 0.63]
-            : [5.2, 1.25, 1.02, 27, 0.17, 0]
-          : po
-            ? [4.2, 1.5, 1.38, 30, 0, 0.46]
-            : [2.75, 1.5, 1.33, 27, 0.52, 0],
-        scan: VIS.enPied()
-          ? po
-            ? [6, 1.3, 1.04, 30, 0, 0.44]
-            : [3.7, 1.25, 1.06, 27, 0.52, 0]
-          : VIS.essai()
-            ? po
-              ? [2.35, 1.7, 1.56, 24, 0, 0.5]
-              : [1.55, 1.7, 1.645, 24, 0.52, 0]
-            : po
-              ? [3.9, 1.5, 1.38, 30, 0, 0.5]
-              : [2.75, 1.5, 1.33, 27, 0.52, 0],
-        club: po ? [7, 1.2, 0.95, 32, 0, 0.36] : [4.5, 1.15, 1.0, 27, 0.52, 0],
-      }[page] || (po ? [7, 1.1, 0.95, 32, 0, 0.36] : [4.8, 1.0, 1.02, 27, 0.52, 0]);
+    const cadre = page === 'moi' && $('moi').classList.contains('gabarit') ? 'gabarit' : page;
+    const visage = VIS.enPied() ? 'enPied' : VIS.essai() ? 'visage' : 'scan';
+    const V = [...(CADRES_MENU[cadre === 'scan' ? visage : cadre] || CADRES_MENU.autre)[po ? 'portrait' : 'paysage']];
+    if (page === 'menu' && po && nombreEquipe() === 1) V[4] = MENU_SEUL;
     const a = page === 'menu' && po ? Math.sin(t * 0.16) * 0.06 : 0.1 + Math.sin(t * 0.16) * 0.09,
       [d, hy, ly, fv, nx, ny] = V,
       H = Math.tan(fv * 0.00873) * d,
@@ -1571,7 +1557,7 @@ function camera(b, h, dt, t) {
       l = Math.hypot(dx, dz) || 1;
     /* un bot prend son élan : la caméra recule pour le montrer en entier */
     const elan = tireur && (w.restart ? w.restart.taker : w.shotBy) !== h,
-      recul = elan ? 10.8 : 7.5,
+      recul = elan ? VUES.penalty.reculElan : VUES.penalty.recul,
       cote = elan && po ? 0.4 : 1.5;
     const sd = C.left ? 1 : -1,
       ox = (-dz / l) * sd,
@@ -1586,17 +1572,21 @@ function camera(b, h, dt, t) {
       x = b.x + cl((h.x - b.x) * 0.4, -6, 6);
     const pr = cl((Math.max(x, h.x) - 4) / 17, 0, 1);
     tf =
-      (po ? 34 : (innerHeight < 360 ? 19.5 : 21.5) + Math.max(0, x) * 0.14) - (po ? 4 : 2.6) * vit + (po ? 5 : 4) * pr;
+      (po
+        ? VUES.tele.champ.portrait
+        : (innerHeight < 360 ? VUES.tele.champ.petit : VUES.tele.champ.paysage) + Math.max(0, x) * 0.14) -
+      (po ? 4 : 2.6) * vit +
+      (po ? 5 : 4) * pr;
     /* le joueur et le ballon restent toujours cadrés, même collés à la touche du côté de la caméra */
     const hf = tf * 0.00873,
       mg = po ? 0.36 : 0.42,
-      bas = (p) => Math.atan2(12.6, 37 - p.x) - Math.atan(mg * Math.tan(hf)),
-      T0 = Math.atan2(11.85, 37 - (cl(x, -14, 14) * 0.62 - 1.9)),
+      bas = (p) => Math.atan2(VUES.tele.hauteur, VUES.tele.recul - p.x) - Math.atan(mg * Math.tan(hf)),
+      T0 = Math.atan2(11.85, VUES.tele.recul - (cl(x, -14, 14) * 0.62 - 1.9)),
       T = Math.max(T0, bas(h), Math.abs(b.x - h.x) < 13 ? bas(b) - 0.02 : 0),
-      lg = ((Math.tan(hf) * innerWidth) / innerHeight) * Math.hypot(37 - h.x, 12.6) * 0.72,
+      lg = ((Math.tan(hf) * innerWidth) / innerHeight) * Math.hypot(VUES.tele.recul - h.x, VUES.tele.hauteur) * 0.72,
       zz = cl(z, h.z - lg, h.z + lg);
-    tp.set(37, 12.6, zz * (0.9 + 0.1 * pr));
-    tt.set(37 - 11.85 / Math.tan(T), 0.75, zz);
+    tp.set(VUES.tele.recul, VUES.tele.hauteur, zz * (0.9 + 0.1 * pr));
+    tt.set(VUES.tele.recul - 11.85 / Math.tan(T), 0.75, zz);
   } else if (camMode() === 'large') {
     const A = w.dir,
       q = cl(b.z * -A, -34, 30);
@@ -1606,9 +1596,9 @@ function camera(b, h, dt, t) {
       cx = cl(b.x * 0.6, h.x - m, h.x + m),
       hz = h.z * -A,
       q2 = cl(q, hz - recul, hz + (po ? 9 : 7));
-    tp.set(po ? cx : cx * 0.85, 23, (q2 + 24) * -A);
+    tp.set(po ? cx : cx * 0.85, VUES.large.hauteur, (q2 + VUES.large.recul) * -A);
     tt.set(cx, 0, (q2 - 3) * -A);
-    tf = (po ? 48 : 36) - 4 * vit;
+    tf = (po ? VUES.large.champ.portrait : VUES.large.champ.paysage) - 4 * vit;
   } else if (h.line === 'G' && camMode() === 'pro') {
     const g = -w.dir * P.HL;
     /* la cage est masquée : la caméra peut reculer derrière la ligne ; plus loin et plus haut en vertical */
@@ -1648,12 +1638,18 @@ function camera(b, h, dt, t) {
     const v0 = Math.hypot(h.vx, h.vz) || 1,
       vers = cl(-(h.vx * pd[0] + h.vz * pd[1]) / (q * v0), -1, 1),
       zoom = vit * cl(1 - 1.6 * Math.max(0, vers), -0.6, 1);
-    const D = (po ? 9.6 - 3.5 * zk : 8.8 - 1.7 * zk) + (po ? 4.5 : 2.5) * dos - (po ? 2.1 : 2.9) * zoom,
-      Hc = (po ? 4.9 - 1.7 * zk : 4.5 - 0.75 * zk) + (po ? 2.4 : 1.2) * dos - (po ? 0.8 : 1.3) * zoom; // plus près quand vous avez le ballon, plus large quand il est loin
+    const D =
+        (po ? PV.recul - PV.approche * zk : PH.recul - PH.approche * zk) +
+        (po ? 4.5 : 2.5) * dos -
+        (po ? PV.sprint : PH.sprint) * zoom,
+      Hc =
+        (po ? PV.hauteur - PV.descente * zk : PH.hauteur - PH.descente * zk) +
+        (po ? 2.4 : 1.2) * dos -
+        (po ? 0.8 : 1.3) * zoom; // plus près quand vous avez le ballon, plus large quand il est loin
     tp.set(h.x - (pd[0] / q) * D, Hc, h.z - (pd[1] / q) * D);
     const av = po ? 2.3 + 1.6 * (1 - zk) : innerHeight < 420 ? 4 : 5.2;
     tt.set(h.x + (pd[0] / q) * av + dx * 0.12, 0.7 + 0.25 * zk, h.z + (pd[1] / q) * av + dz * 0.12);
-    tf = (po ? 56 : 42) + 5 * vit;
+    tf = (po ? PV.champ : PH.champ) + 5 * vit;
   } // en vertical le joueur est cadré plus haut, au-dessus des boutons
   if (
     po &&
@@ -1879,7 +1875,6 @@ function banner(a, b, t, club) {
   $('ban').classList.add('on');
   bt = t || 1.4;
 }
-const BLASON_AVANT_MATCH = 46; // points d'écran
 const RN = {
   cf: 'Coup franc',
   penalty: 'Penalty',
@@ -2148,8 +2143,6 @@ let appelVu = null; // dernier appel de balle dont le résultat a été affiché
 const rad = $('rad'),
   REP = creerReperes({ carte: rad, point: $('bal') }),
   AIDE = creerAide({ bulle: $('aide'), garder: save });
-const DEVANT_CAMERA_M = 4.5; // vue du gardien : plus près de la caméra que lui, un joueur n'est pas dessiné
-const PRESSE_M = 4; // défenseur assez près pour conseiller un geste
 function conseille(dt, mode) {
   const h = w.human,
     ballon = w.owner === h && w.mode === 'play';
@@ -2636,7 +2629,6 @@ function gclip(d) {
                 ? 4
                 : 5);
 }
-const AN_C = { roue: 1.0, salto: 0.9, poulet: 0.5 };
 const mv = {},
   YB = new THREE.Vector3(0, 1, 0);
 function drawBall(b, dt) {
@@ -3644,14 +3636,14 @@ export function tick(dt, adapt) {
     key.position.set(-15, 20, 22); // assez de face pour éclairer les torses
     contre[0].position.set(26, 17, -30);
     contre[1].position.set(30, 12, 20);
-    contre[0].intensity = 2.6;
-    contre[1].intensity = 0.25;
+    contre[0].intensity = LUMIERE.contre.accueil[0];
+    contre[1].intensity = LUMIERE.contre.accueil[1];
   } else {
     key.position.set(fx - 17, 38, fz - 20);
-    if (contre[0].intensity !== 1.15) {
+    if (contre[0].intensity !== LUMIERE.contre.force) {
       contre[0].position.set(-40, 32, -50);
       contre[1].position.set(40, 32, 50);
-      contre[0].intensity = contre[1].intensity = 1.15;
+      contre[0].intensity = contre[1].intensity = LUMIERE.contre.force;
     }
   }
   stadium.degager(cam);
@@ -3688,13 +3680,6 @@ export function tick(dt, adapt) {
 }
 /* Qualité automatique : cinq niveaux. On baisse si les images sont en retard, de préférence quand le ballon est arrêté ;
    on ne remonte jamais pendant un match (chaque changement coûte un à-coup). Le niveau est retenu pour le match suivant. */
-const QL = [
-  { d: 2, s: 2048, b: 1, f: 1 },
-  { d: 2, s: 1024, b: 0, f: 1 },
-  { d: 2, s: 1024, b: 0, f: 0 },
-  { d: 1.75, s: 1024, b: 0, f: 0 },
-  { d: 1.5, s: 512, b: 0, f: 0 },
-]; // on retire d'abord le décor, la netteté des joueurs en dernier
 let ql = cl(C.ql || 0, 0, 4),
   qf = C.qf || 0,
   qT = 0,
@@ -3793,7 +3778,6 @@ function qEnd() {
   }
   mN = mL = 0;
 }
-const ECRAN_60_MS = 16.67;
 const pr = [];
 function loop(n) {
   requestAnimationFrame(loop);
@@ -3901,8 +3885,6 @@ window.__g = {
   release,
   press,
 };
-/* Les sons se chargent en même temps ; s'ils traînent, on joue sans les attendre davantage. */
-const ATTENTE_SONS_MS = 15000;
 const sonsPrets = son.preload();
 loadPlayers('')
   .then(async () => {

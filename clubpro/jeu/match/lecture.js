@@ -1,4 +1,5 @@
 /* Lecture du jeu par les bots : valeur des passes, marquage, appels. */
+import { LECTURE } from '../reglages/bots.js';
 import { ATT, P, clamp, segDist, vOf, xOf, zOf } from './base.js';
 import { offsideLine } from './arrets.js';
 import { nearestOppDist } from './deplacement.js';
@@ -7,8 +8,7 @@ import { TW, VEDETTE } from './equipes.js';
 import { chanceLevee, dureeVol, enContre, essaisLeves, humeur, surprendDefenseur, temper } from './variete.js';
 import { coutRecul } from './appel.js';
 
-const JIT = [0.045, 0.014, 0.006]; // erreur de jugement selon le niveau de l'adversaire
-
+const { JIT, LEADS, AVANT_M, COTE_M, POSTES } = LECTURE;
 function xgAt(T, x, z) {
   const dx = Math.abs(x),
     dz = Math.max(0.3, P.HL - z * ATT[T]),
@@ -209,12 +209,6 @@ function analyse(w) {
   };
 }
 
-/* Meilleure passe : dans les pieds, dans la course ou en profondeur. */
-const LEADS = [0, 2.5, 5, 8];
-
-/* Goût du club pour cette passe : vers l'avant, vers les côtés, vers sa vedette. Zéro pour une équipe sans consigne. */
-const AVANT_M = 18; // au-delà, avancer davantage n'attire pas plus
-const COTE_M = 11; // on est sur l'aile à partir d'ici
 function goutClub(w, p, m, x, z) {
   const T = p.team;
   const g = w.tw[T];
@@ -341,14 +335,6 @@ function startRun(w, p, kind, x, z, T) {
   p.still = 0;
   if (kind === 'dos' || kind === 'débordement' || kind === 'surface') surprendDefenseur(w, p);
 }
-
-/* Porteur sur un côté près du but : premier poteau, second poteau, point de penalty. Le poste vide le plus proche
-   est pris. */
-const POSTES = [
-  [2.2, 5.5],
-  [-3.4, 6.5],
-  [0.5, 11],
-];
 
 function appelSurface(w, T, m, cote) {
   const pris = w.teams[T].filter((q) => q.run && q.run.kind === 'surface').map((q) => q.run.poste);

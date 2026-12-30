@@ -1,14 +1,11 @@
 /* Repères du visage et peau du scan. */
+import { CORPS_VISAGE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { JOUE, points, teinte } from '../../scan/visage.js';
 import { TX } from './donnees.js';
 import { geo } from './corps.js';
 
-/* ----- Visage scanné -----
-   Une fiche {id, F: points rangés, img: peau dépliée (canvas ou image), ton: [r,v,b], cote, yeux, cheveux: 'a'..'d' ou '' (rasé), teinte: [r,v,b] ou null, clair: -1..1}
-   devient une peau, un maillage par gabarit et une couleur de cheveux. */
-export const CADRE = [0.62, 0.13, 0.36, 0.75]; // rectangle de la tête sur le patron (fractions, y vers le bas)
-
+export const { CADRE } = CORPS_VISAGE;
 let CARTE = null,
   FRONT = null;
 

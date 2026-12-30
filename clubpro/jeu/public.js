@@ -1,20 +1,11 @@
 /* Public : une image par spectateur, orientée comme sa tribune, et les éclairs d'appareils photo.
    Les matières servent à tous les stades ; seules les places changent. */
+import { PUBLIC } from './reglages/stade.js';
 import * as THREE from 'three';
 import { tirage } from './atelier.js';
 import { VIRAGE, VISITEUR } from './tribunes.js';
 
-const COLONNES = 8; // attitudes et tenues dans la planche (joueurs/gradins.js)
-/* Colonnes tirées au sort selon le camp : 0, 1, 3 et 6 portent la couleur du club, 0, 2 et 3 une écharpe. */
-const TENUES = {
-  local: [0, 1, 2, 3, 6, 5, 0, 4],
-  virage: [0, 1, 3, 0, 1, 6, 3, 0],
-  visiteur: [4, 4, 7, 6],
-};
-const MANTEAUX_VIRAGE = 0.35; // le virage porte bien plus souvent le maillot
-const MANTEAUX_VISITEURS = 0.12;
-const ECLAIRS = 360; // appareils photo, au plus
-
+const { COLONNES, TENUES, MANTEAUX_VIRAGE, MANTEAUX_VISITEURS, ECLAIRS } = PUBLIC;
 const SOMMETS = `attribute vec4 off,cell;attribute float camp;uniform float t,ex;varying vec2 vu,vk;varying vec3 vl;varying float vz,vc;
 void main(){
   vc=camp;vk=fract(vec2(cell.z*41.7,cell.z*173.3+cell.y));

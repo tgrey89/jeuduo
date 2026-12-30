@@ -1,4 +1,6 @@
 /* Ordres du joueur, élan du geste et tirs. */
+import { NOTES } from '../reglages/niveaux.js';
+import { FRAPPES } from '../reglages/frappes.js';
 import { ATT, D2R, P, clamp, ev, gauss, rot, vOf } from './base.js';
 import { ballonPour } from './possession.js';
 import { nearestOppDist } from './deplacement.js';
@@ -14,9 +16,7 @@ import { fatigueDe } from './endurance.js';
 /* ---------- Trajectoires calculées ---------- */
 let _tp = 0;
 
-/* Élan : le geste part tout de suite, le ballon quitte le pied à l'instant du contact. */
-const WIND = { pass: 0.075, through: 0.08, cross: 0.12, shot: 0.16, clear: 0.1 };
-
+const { WIND, AVANCE, ATTENTE_REMISE, HT, HDX } = FRAPPES;
 const KICK = { pass: 1, through: 1, cross: 1, shoot: 1 };
 
 function startWind(w, p, kind, ax, az, data) {
@@ -68,11 +68,6 @@ function tickWind(w, dt) {
   }
 }
 
-/* Un ordre donné trop tôt est gardé : tant qu'on a le ballon ou qu'il arrive sur nous, il attend le bon appui. */
-/* Ordre donné juste avant que le partenaire lâche le ballon vers nous : il est gardé pour la réception. */
-const AVANCE = 0.35; // secondes
-/* Un ordre de frappe attend-il l'arrivée du ballon ? */
-const ATTENTE_REMISE = 14; // secondes : durée maximale d'une remise en jeu laissée au joueur
 const enAttente = (w) => {
   const c = w.cmd;
   if (!c || !KICK[c.type] || w.owner === w.human) return '';
@@ -264,7 +259,7 @@ function humanKick(w, h, c) {
   if (c.type !== 'shoot' || thr) {
     w.hs.passes++;
     const pw = clamp(c.power, 0, 1),
-      sig = (0.8 + 0.3 * ps + fp * 2) * (1.15 - 0.05 * A.pass) + (first ? 1 : 0),
+      sig = (0.8 + 0.3 * ps + fp * 2) * (1.15 - NOTES.passe.precision * A.pass) + (first ? 1 : 0),
       m = pickMate(w, ax, az, pw),
       T = h.team;
     if (c.type === 'cross' && !thr) {
@@ -299,16 +294,6 @@ function humanKick(w, h, c) {
     }
   } else humanShot(w, h, c);
 }
-
-/* Tir : la jauge règle vitesse ET hauteur à l'arrivée. Autour de la moitié, le ballon est cadré ; dans le rouge, il passe au-dessus. */
-const HT = [
-  [0, 0.12],
-  [0.2, 0.2],
-  [0.45, 1.0],
-  [0.62, 1.55],
-  [0.76, 2.0],
-  [1, 4.6],
-];
 
 function heightFor(p) {
   for (let i = 1; i < HT.length; i++)
@@ -351,8 +336,6 @@ function turnLeft(a) {
   return Math.abs(Math.atan2(y, x));
 }
 
-const HDX = 1.5; // le cercle couvre 1,5 écart-type : environ deux tirs sur trois
-
 function shotPlan(w, h, c) {
   const b = w.ball,
     A = w.attr,
@@ -386,7 +369,7 @@ function shotPlan(w, h, c) {
   ];
   let err = 0.75;
   for (const e of E) err += e[1];
-  err *= 1.2 - 0.06 * A.shot;
+  err *= 1.2 - NOTES.tir.precision * A.shot;
   let style = c.style || (aimed && p < 0.45 && D > 9 ? 'fin' : null);
   if (style === 'fin') err *= 0.8;
   if (aimed) err *= c.man ? 0.95 : 1.15;
@@ -402,7 +385,7 @@ function shotPlan(w, h, c) {
     ty = Math.max(0.12, heightFor(p) * far);
   }
   const tx = (aimed ? sd * u : (gd < 0 ? -1 : 1) * -u) * (P.GW / 2);
-  let v = (10.5 + 21 * Math.pow(p, 0.8) + 0.25 * A.shot + h.tirPlus) * (set ? 1 : 1 - 0.14 * las);
+  let v = (10.5 + 21 * Math.pow(p, 0.8) + NOTES.tir.puissance * A.shot + h.tirPlus) * (set ? 1 : 1 - 0.14 * las);
   if (style === 'fin') v *= 0.86;
   if (ras) {
     ty = 0.13;
@@ -424,7 +407,7 @@ function shotPlan(w, h, c) {
       0,
       0.7,
     ) *
-    (1.25 - 0.07 * A.shot);
+    (1.25 - NOTES.tir.rate * A.shot);
   const why = E.filter((e) => e[1] > 0.55).sort((a, b) => b[1] - a[1])[0];
   return {
     p,
@@ -451,7 +434,7 @@ function humanShot(w, h, c) {
   w.aimedAt = null;
   if (s.out) {
     const r = rot(c.ax, c.az, gauss(w) * 2 * D2R);
-    doKick(w, h, r[0], r[1], 16 + 15.5 * p + 0.25 * w.attr.shot, (2 + 22 * p * p) * D2R, 0, 'shot');
+    doKick(w, h, r[0], r[1], 16 + 15.5 * p + NOTES.tir.puissance * w.attr.shot, (2 + 22 * p * p) * D2R, 0, 'shot');
     return;
   } // frappe hors du but
   if (s.dev > 0 && w.rnd() < s.dev) {

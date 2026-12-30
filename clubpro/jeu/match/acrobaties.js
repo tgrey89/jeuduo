@@ -1,4 +1,6 @@
 /* Retourné et tête plongeante. */
+import { NIVEAUX, NOTES } from '../reglages/niveaux.js';
+import { ACROBATIES } from '../reglages/duels.js';
 import { ATT, P, clamp, ev } from './base.js';
 import { stepBall } from './ballon.js';
 import { shotAt } from './passes.js';
@@ -6,15 +8,8 @@ import { shotPlan } from './frappes.js';
 import { ballonPour } from './possession.js';
 import { isOffside } from './arrets.js';
 
-/* ---------- Gestes acrobatiques ----------
- Retourné et tête plongeante. Ils partent seuls quand on tire (TIR gardé pour un ballon en l'air, ou choix du bot), si le ballon doit
- passer au bon endroit au moment du contact. Le corps est engagé : si le ballon n'est pas au rendez-vous, le geste est manqué et le joueur est au sol.
- T : instant du contact, D : durée relevé compris (mêmes durées que les clips), h : hauteur du contact, av : distance du ballon devant le bassin. */
-const ACRO = {
-    retourne: { T: 0.33, D: 1.6, h: 1.88, bas: 1.45, haut: 2.05, av: 0.25, but: 15, rate: 0.3, err: 6.5, v: 16.5 },
-    plongeante: { T: 0.32, D: 1.7, h: 1.08, bas: 0.55, haut: 1.32, av: 0.8, but: 17, rate: 0.14, err: 4.6, v: 15 },
-  },
-  _ac = { x: 0, y: 0, z: 0 };
+const { ACRO } = ACROBATIES;
+const _ac = { x: 0, y: 0, z: 0 };
 
 function acrobatie(w) {
   const b = w.ball;
@@ -154,13 +149,13 @@ function stepAcro(w, p, dt) {
       return;
     } // le ballon n'est plus là : il passe
     if (isOffside(w, p)) return;
-    if (w.rnd() < (A.rate * (p.isHuman ? 1.15 - 0.05 * w.attr.shot : 1)) / p.acroPart) {
+    if (w.rnd() < (A.rate * (p.isHuman ? 1.15 - NOTES.tir.acrobatie * w.attr.shot : 1)) / p.acroPart) {
       p.kickCd = 0.4;
       ev(w, 'acrorate', { p, k: a.k });
       return;
     }
     const K = w.keepers[1 - p.team],
-      lv = p.team === 1 ? [1.3, 1, 0.8][w.lv] : 1;
+      lv = p.team === 1 ? NIVEAUX.erreurTirPremiere[w.lv] : 1;
     let tx = (K.x > 0 ? -1 : 1) * (P.GW / 2 - 0.6),
       ty = 0.3 + w.rnd() * 1.5;
     if (a.c) {

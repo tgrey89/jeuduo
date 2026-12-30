@@ -1,10 +1,9 @@
 /* Ce qui entoure le stade : ciel, silhouette au loin, tours d'angle, sapins. Propre à chaque club. */
+import { HORIZON } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas, tirage } from './atelier.js';
 
-const RAYON_CIEL = 180; // m
-const RAYON_HORIZON = 165;
-const HAUT_HORIZON = 64; // m
+const { RAYON_CIEL, RAYON_HORIZON, HAUT_HORIZON } = HORIZON;
 const L = 2048;
 const H = 256;
 const cube = new THREE.BoxGeometry(1, 1, 1);

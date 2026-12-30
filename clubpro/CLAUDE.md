@@ -16,7 +16,8 @@
 | Joueurs, stade, effets (`players.js`, `joueurs/`, `stadium.js`...) | three.js, leurs données | règles du match, menus |
 | Son (`son.js`) | ses données | règles du match |
 | Progression (`career.js`) | rien d'autre | écran, stockage |
-| Visages (`scan/`) | son dossier | envoi d'image vers l'extérieur |
+| Réglages (`reglages/`) | rien d'autre | calcul, import |
+| Visages (`scan/`) | son dossier, ses réglages | envoi d'image vers l'extérieur |
 | Assemblage (`game.js`) | tout ce qui précède | calcul d'une règle du match |
 
 Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
@@ -26,7 +27,7 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 | Dossier | Contenu |
 |---|---|
 | racine | `index.html`, manifeste, icônes, documents ; rien d'autre |
-| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation |
+| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation, `reglages/` pour toutes les valeurs à ajuster |
 | `donnees/` | corps, mouvements, sons, textures, visages générés |
 | `scan/` | scan du visage : son code et ses données, chargés seulement si on s'en sert ou pour les têtes |
 | `outils/` | fabrication et contrôles, jamais chargés par le jeu |
@@ -36,7 +37,7 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 - Un fichier a un seul sujet. Au-delà de 500 lignes, on se demande s'il faut le couper.
 - Code nouveau : une instruction par ligne, 120 caractères au plus, fonctions de 60 lignes au plus.
 - Noms en français et entiers (`vitesseBallon`, pas `vb`), sauf `x`, `y`, `z`, `t`, `dt`.
-- Un nombre de réglage a un nom, une unité et une place en tête de fichier ou dans une table (`TW`, `ACRO`).
+- Rien en dur : un nombre de réglage a un nom, une unité, un commentaire et sa place dans `jeu/reglages/` (jeu et graphismes). Le fichier qui s'en sert le lit en tête : `const { TROT } = ENDURANCE;`.
 - Un commentaire dit pourquoi, pas ce que fait la ligne.
 - L'ancien code serré se remet en forme quand on y touche, dans un commit à part, sans changer le jeu.
 

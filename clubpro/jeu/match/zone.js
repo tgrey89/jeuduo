@@ -1,19 +1,12 @@
 /* Où la tactique voudrait voir le joueur humain. Lit l'état du match, ne le change jamais : c'est un conseil. */
+import { PLACEMENT } from '../reglages/bots.js';
 import { ATT, P, clamp, vOf, zOf } from './base.js';
 import { offsideLine } from './arrets.js';
 import { home } from './deplacement.js';
 import { passP, spaceAt, worth } from './lecture.js';
 
-const PAS_M = [4, 7.5]; // places essayées autour du poste, à ces distances
-const MARGE_TOUCHE_M = 2.5;
-const MARGE_JEU_M = 2; // en deçà de la ligne de hors-jeu
-const TROP_PRES_M = 7; // d'un partenaire ou du porteur, la zone ne sert à personne
-const AU_BALLON_M = 12; // ballon adverse aussi près, et personne de mieux placé : il doit y aller
-const MARQUAGE_M = 8; // adversaire à prendre autour du poste
-const COTE_BUT_M = 1.8; // on se place entre lui et notre but
-const FIDELITE = 0.08; // préférence pour la zone déjà montrée
-const TENUE_M = 3.5; // une place plus proche que cela de la zone montrée est la même
-
+const { PAS_M, MARGE_TOUCHE_M, MARGE_JEU_M, TROP_PRES_M, AU_BALLON_M, MARQUAGE_M, COTE_BUT_M, FIDELITE, TENUE_M } =
+  PLACEMENT;
 const ESSAIS = [[0, 0]];
 for (const r of PAS_M) {
   for (let i = 0; i < 8; i++) ESSAIS.push([Math.sin((i * Math.PI) / 4) * r, Math.cos((i * Math.PI) / 4) * r]);

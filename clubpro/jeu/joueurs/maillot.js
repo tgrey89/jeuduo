@@ -1,15 +1,8 @@
 /* Bas du maillot : ourlet d'aplomb, tissu lissé autour du bassin et toujours par-dessus le short. */
+import { CORPS_MAILLOT } from '../reglages/corps.js';
 import { lisse } from './calculs.js';
 
-const NA = 48; // secteurs autour du corps
-const NH = 12; // tranches de hauteur
-const HAUT = 0.2; // m au-dessus du bassin : début de la reprise
-const BAS = 0.112; // m sous le bassin : ourlet devant et derrière
-const COTES = 0.014; // m : ourlet un peu plus haut sur les côtés
-const JEU = 0.007; // m entre le short et le maillot
-const RENTRE = 0.03; // m : retrait du haut du short, caché par le maillot
-const LISSAGE = 0.85; // part des plis d'origine effacée à l'ourlet
-
+const { NA, NH, HAUT, BAS, COTES, JEU, RENTRE, LISSAGE } = CORPS_MAILLOT;
 const estMaillot = (U, i) => U[i * 2] < 0.715 && U[i * 2 + 1] > 0.59;
 const estShort = (U, i) => U[i * 2] < 0.8 && U[i * 2 + 1] < 0.585 && !(U[i * 2 + 1] < 0.31 && U[i * 2] > 0.69);
 

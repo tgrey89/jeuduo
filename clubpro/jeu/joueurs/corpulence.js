@@ -1,23 +1,11 @@
 /* Corpulence : épaissit ou affine un corps déjà modelé, puis le visage. poids et rondeur vont de -1 (fin) à 1 (fort). */
+import { CORPS_CORPULENCE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { BI, D } from './donnees.js';
 import { lisse } from './calculs.js';
 import { autour, deformer } from './deformation.js';
 
-const CRANS = 5; // crans par unité de poids : un corps gardé en mémoire par cran
-const MINCE = 0.45; // un corps fin s'écarte moins du corps moyen qu'un corps fort
-const ECART = 0.02; // m : bras écartés du buste au poids le plus fort
-const VISAGE = 0.35; // part du poids qui se voit aussi sur le visage
-/* Épaississement : [hauteur entre hanche (0) et cou (1), étendue, largeur, devant, derrière], en part du rayon */
-const BUSTE = [
-  [0, 0.17, 0.18, 0.16, 0.2],
-  [0.27, 0.2, 0.33, 0.88, 0.16],
-  [0.64, 0.17, 0.1, 0.24, 0.1],
-];
-const CUISSE = 0.2;
-const MOLLET = 0.1;
-const BRAS = 0.24;
-const AVANT_BRAS = 0.15;
+const { CRANS, MINCE, ECART, VISAGE, BUSTE, CUISSE, MOLLET, BRAS, AVANT_BRAS, RONDEURS, COU } = CORPS_CORPULENCE;
 const cloche = (x) => Math.exp(-x * x);
 const force = (w) => (w < 0 ? w * MINCE : w);
 
@@ -118,13 +106,6 @@ export function epaissir(cle, g) {
   return o;
 }
 
-/* Visage : [x, y, z du centre, rayon, vers le dehors, vers le bas, vers l'avant] en cm, tête de référence. */
-const RONDEURS = [
-  [5.2, -1.9, 7, 3, 0.75, 0.1, 0.35],
-  [5.3, -5.2, 5.2, 3.2, 1.3, 0.5, 0.2],
-  [2.4, -8.2, 7.2, 3, 0.4, 1.2, 0.4],
-];
-const COU = { part: 0.15, z: 1 }; // élargissement du cou, et place de son axe (cm)
 export const rondeurDe = (f) => force(Math.max(-1, Math.min(1, (+f.rondeur || 0) + VISAGE * (+f.poids || 0))));
 
 /* P : positions de la tête (cm), modifiées sur place ; ref : tête de référence, qui dit où est la joue. */

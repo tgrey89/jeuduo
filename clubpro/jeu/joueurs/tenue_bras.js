@@ -1,18 +1,9 @@
 /* Tenue des bras en déplacement : les captures écartent les coudes et tournent les paumes vers l'arrière, ce qui donne
    une allure de cow-boy. Ici les bras tombent près du corps, l'avant-bras reste dans l'axe. */
+import { CORPS_TENUE_BRAS } from '../reglages/corps.js';
 import * as THREE from 'three';
 
-const LENT_MS = 2.5; // m/s : jusque-là, bras au plus près
-const VITE_MS = 6; // m/s : au-delà, les coudes s'ouvrent comme dans une vraie course
-/* part de la direction de l'os tournée vers l'extérieur du corps, au plus : [marche, course] */
-const COUDE = [0.17, 0.3];
-const MAIN = [0.09, 0.12];
-const LONG_BRAS = 0.28; // m, de l'épaule au coude
-const LONG_AVANT_BRAS = 0.25; // m, du coude au poignet
-const FLANC = 0.07; // m : la main reste au moins aussi loin dehors de l'épaule quand elle passe à côté du corps
-const DEVANT = [0.08, 0.18]; // m devant l'épaule : la main quitte le flanc, elle peut revenir devant le buste
-const RESTE = 0.2; // part de l'écart d'origine gardée, pour que chacun bouge à sa façon
-
+const { LENT_MS, VITE_MS, COUDE, MAIN, LONG_BRAS, LONG_AVANT_BRAS, FLANC, DEVANT, RESTE } = CORPS_TENUE_BRAS;
 const repere = new THREE.Quaternion();
 const inverse = new THREE.Quaternion();
 const tour = new THREE.Quaternion();

@@ -1,32 +1,18 @@
 /* Gestes techniques. */
+import { NIVEAUX, NOTES } from '../reglages/niveaux.js';
+import { GESTES } from '../reglages/duels.js';
 import { clamp, ev, rot } from './base.js';
 import { elan } from './arrets.js';
 import { depense, souffleDe } from './endurance.js';
 import { nearestOpp } from './deplacement.js';
 
-/* ---------- Dribbles ----------
- Un geste ne passe pas tout seul : il faut le faire près du défenseur, quand il arrive vite, et ne pas répéter le même.
- Entrée : skill(w,joueur,dx,dz) avec la direction du joystick (0,0 : feinte de frappe). */
-const SK = {
-  crochet: { T: 0.32, d: 2.7, p: 0.42, b: 0.46 },
-  retour: { T: 0.38, d: 2.4, p: 0.34, b: 0.42 },
-  pont: { T: 0.7, d: 2.6, p: 0.36, b: 0.42 },
-  passement: { T: 0.42, d: 3.1, p: 0.33, b: 0.4 },
-  feinte: { T: 0.36, d: 3.6, p: 0.38, b: 0.42 },
-  /* gestes en combinaison ; r : risque de le rater sans dribble */
-  elastico: { T: 0.42, d: 2.8, p: 0.52, b: 0.72, r: 0.34 },
-  roulette: { T: 0.6, d: 2.9, p: 0.5, b: 0.72, r: 0.2 },
-  talonnade: { T: 0.4, d: 2.8, p: 0.44, b: 0.44, r: 0.12 },
-  foulard: { T: 0.72, d: 2.6, p: 0.56, b: 0.66, r: 0.42 },
-  double: { T: 0.56, d: 2.9, p: 0.5, b: 0.72, r: 0.16 },
-};
-
-const VIF = /crochet|retour|elastico|roulette|double/;
-
+const { SK, VIF } = GESTES;
 const strength = (w, p) =>
   p.mv.duel *
   w.tw[p.team].force *
-  (p.isHuman ? 1 + 0.025 * (w.attr.def - 3) : (p.team === 1 ? [0.9, 1, 1.08][w.lv] : 1) * (1 + 0.05 * w.q[p.team])) *
+  (p.isHuman
+    ? 1 + NOTES.defense.duel * (w.attr.def - 3)
+    : (p.team === 1 ? NIVEAUX.force[w.lv] : 1) * (1 + 0.05 * w.q[p.team])) *
   (p.shield ? 1.2 : 1) *
   (p.stag > 0 ? 0.55 : 1) *
   (0.85 + 0.15 * souffleDe(p));
@@ -83,7 +69,7 @@ function skill(w, p, dx, dz, force) {
   depense(p, 0.02 * p.flash); // flash : gestes enchaînés, de plus en plus lisibles et fatigants
 
   let won = 0;
-  const adresse = p.isHuman ? w.attr.drib : p.team === 1 ? [1.6, 2.4, 3.2][w.lv] : 2.4;
+  const adresse = p.isHuman ? w.attr.drib : p.team === 1 ? NIVEAUX.reussiteGeste[w.lv] : 2.4;
   if (K.r && w.rnd() < Math.max(0.03, K.r - 0.075 * adresse - (souffleDe(p) < 0.2 ? -0.15 : 0))) {
     // raté : le ballon s'échappe
     p.sk = null;
@@ -113,8 +99,8 @@ function skill(w, p, dx, dz, force) {
       K.p +
       0.055 * clamp(cl, -1, 5) +
       (q.commitT > 0 ? 0.4 : 0) +
-      (p.isHuman ? 0.06 * (w.attr.drib - 3) : 0) +
-      (q.team === 1 ? [0.15, 0, -0.1][w.lv] : 0) -
+      (p.isHuman ? NOTES.controle.geste * (w.attr.drib - 3) : 0) +
+      (q.team === 1 ? NIVEAUX.resisteGeste[w.lv] : 0) -
       (d < 0.75 ? 0.12 : 0) -
       (q.mv.turn - 1) * 0.5;
     if (same) P *= 0.45;

@@ -1,20 +1,10 @@
 /* Stades en anneau : quatre virages arrondis qui relient les tribunes droites, et un seul toit ondulé tout autour.
    Un point de l'anneau est repéré par `u` (0 à 1 le long du morceau) et `d` (m, du bord du terrain vers l'extérieur). */
+import { VIRAGES } from './reglages/stade.js';
 import * as THREE from 'three';
 import { CAMERA_HAUTE, MARCHE, PIED, PROFONDEUR, HAUT_MUR, arcades } from './toits.js';
 
-const COIN = [28, 41]; // m, centre des quatre virages : là où s'arrêtent les tribunes droites
-const DEPART = [1.5, 1]; // m, du centre à la première marche, côté touche puis côté but
-const PANS = 14; // facettes d'un virage
-const PLACE = 0.62; // m, largeur d'une place
-const VIDES = 0.07; // part de places vides
-const SIEGE_MAX = 2.6; // m, au-delà un siège droit s'écarte trop de la courbe
-const AVANCEE = 1; // m, le toit dépasse au-dessus de la pelouse
-const DEBORD = 2.2; // m, derrière la dernière rangée
-const TOIT = { bord: 4.8, bosse: 1.2, houle: 4.6, bossesHoule: 4 }; // m, m, m, nombre de vagues par tour
-const LUEUR = 0.16; // la toile claire laisse passer la lumière du stade
-const NERVURE = 6.5; // m entre deux arcs du toit
-
+const { COIN, DEPART, PANS, PLACE, VIDES, SIEGE_MAX, AVANCEE, DEBORD, TOIT, LUEUR, NERVURE } = VIRAGES;
 /* ----- repères ----- */
 function virage(sx, sz) {
   const rayon = (a, d) => d + DEPART[0] * Math.sin(a) ** 2 + DEPART[1] * Math.cos(a) ** 2;

@@ -1,41 +1,9 @@
 /* Taille et poids d'un joueur, et ce qu'ils changent. Aucun gabarit n'est meilleur : chaque avantage a son prix.
    Tout se compte par rapport au gabarit habituel du profil, déjà compris dans MV : à ce gabarit, rien ne change. */
+import { GABARIT } from '../reglages/joueurs.js';
 import { clamp } from './base.js';
 
-/* cm et kg d'un homme ; les joueuses gardent les mêmes écarts autour d'un gabarit plus petit */
-const HABITUEL = {
-  finisseur: [179, 76],
-  ailier: [173, 66],
-  meneur: [173, 67],
-  recuperateur: [179, 77],
-  central: [189, 87],
-  lateral: [179, 73],
-  gardien: [189, 85],
-};
-const FEMME = [-11, -14];
-const TAILLES = [160, 205]; // cm, réglage possible
-const LEGER = 10; // kg de moins que le poids naturel, au plus
-const LOURD = 18; // kg de plus, au plus
-
-/* Effets de 10 cm de plus que l'habitude, et de 10 kg de plus que le poids naturel pour la taille. */
-const EFFETS = {
-  acc: [-0.035, -0.055], // part de l'accélération
-  turn: [-0.055, -0.04], // part de l'agilité en virage
-  top: [0.05, -0.13], // m/s, vitesse de pointe
-  duel: [0.03, 0.16], // part de la force au contact
-  tir: [0.15, 0.7], // m/s, puissance de frappe
-  saut: [0.1, -0.03], // m, hauteur atteinte de la tête
-  acro: [0.09, -0.12], // part de réussite des gestes acrobatiques
-  plongeon: [0.28, -0.2], // m/s, détente du gardien
-  usure: [0.06, 0.09], // part de fatigue en plus
-};
-
-/* tirage des joueurs du jeu : écarts types et bornes */
-const HASARD_CM = 4.5;
-const HASARD_KG = 4.5;
-const BORNE_CM = 11;
-const BORNE_KG = [-8, 11];
-
+const { HABITUEL, FEMME, TAILLES, LEGER, LOURD, EFFETS, HASARD_CM, HASARD_KG, BORNE_CM, BORNE_KG } = GABARIT;
 const habituel = (profil, femme) => {
   const [cm, kg] = HABITUEL[profil] || HABITUEL.finisseur;
   return femme ? { cm: cm + FEMME[0], kg: kg + FEMME[1] } : { cm, kg };

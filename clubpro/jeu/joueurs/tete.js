@@ -1,4 +1,5 @@
 /* Têtes détaillées et visages des autres joueurs. */
+import { CORPS_TETE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { caler, deformer, normales, sortir } from '../../scan/visage.js';
 import { charge } from '../../scan/repere.js';
@@ -28,26 +29,10 @@ import { geoMeches } from './meches.js';
 import { geoBarbe } from './pilosite.js';
 import { arrondir, rondeurDe } from './corpulence.js';
 
-/* ----- Tête réaliste (scan 2) : elle remplace la tête et le cou du gabarit ----- */
-const COUPE2 = {
-  g: { haut: 0.95, cote: 0.7, av: 0, ar: 0, frise: 1 },
-  c: { haut: 1.3, cote: 0.36, av: 0.3, ar: 0 },
-  a: { haut: 2.9, cote: 1.1, av: 0.8, ar: 0 },
-  d: { haut: 2.4, cote: 0.75, av: 0, ar: 0.8 },
-  b: { haut: 4.2, cote: 3.4, av: 0, ar: 0, frise: 1 },
-  '': { haut: 0.12, cote: 0.1, av: 0, ar: 0 },
-};
-
+const { COUPE2, POIL, LUE, LUE_BARBE, SOUS_PEAU, CHOISIE, NUQUE } = CORPS_TETE;
 export const chargeTete = () =>
   chargerTete(charge, new URL('../../scan/', import.meta.url).href, (n) => lu('tete.json', n));
 
-/* Une chevelure réelle est peu saturée, et sa partie claire ne dépasse pas une certaine clarté. */
-const POIL = { gris: 0.14, max: 0.24 };
-/* couleur lue sur une photo : l'éclairage d'intérieur la rougit, on la rend plus grise et plus claire */
-const LUE = { gris: 0.2, clair: 3 };
-const LUE_BARBE = 2.3;
-const SOUS_PEAU = 0.6; // une barbe lue sur la photo reste plus foncée que la peau
-const CHOISIE = 1.35;
 function couleurPoil(c, gris = POIL.gris) {
   const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
     k = l > POIL.max ? POIL.max / l : 1;
@@ -185,7 +170,6 @@ export async function chargeVisages() {
 
 export const autre = (i) => (AUTRES.length ? AUTRES[i % AUTRES.length] : null);
 
-const NUQUE = { haut: 0.09, debut: 5, fin: 0.8 }; // m en plus vers le haut ; cm plus haut sur la tête
 function geoTete(v, bk) {
   if (v.g[bk]) return v.g[bk];
   const { M, C: C2, oe, cl } = PRETE,

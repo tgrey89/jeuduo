@@ -1,4 +1,5 @@
 /* Course, appuis et placement des joueurs. */
+import { PROFILS } from '../reglages/joueurs.js';
 import { elanDepart, reprise } from './endurance.js';
 import { plafond } from './allure.js';
 import { P, clamp, vOf, xOf, zOf } from './base.js';
@@ -7,53 +8,7 @@ import { charge, contact } from './duels.js';
 import { TW } from './equipes.js';
 import { biais } from './lecture.js';
 
-/* ---------- Déplacement ---------- */
-/* Style de déplacement et gabarit par profil. acc/turn : adhérence au démarrage et en virage ; top : écart de vitesse de pointe (m/s) ;
- touch : longueur des touches de balle ; duel : impact au tacle. build, cad, arm, lean ne servent qu'à l'affichage.
- Compensation voulue : qui est vif est plus léger au duel, qui est lourd gagne ses duels. */
-const MV = {
-  finisseur: { acc: 1.12, turn: 1.02, top: 0.15, touch: 1.0, duel: 1.0, build: 's', cad: 1.0, arm: 1.05, lean: 0.04 },
-  ailier: { acc: 1.18, turn: 1.14, top: 0.35, touch: 1.18, duel: 0.86, build: 'v', cad: 0.89, arm: 1.2, lean: 0.05 },
-  meneur: {
-    acc: 1.0,
-    turn: 1.2,
-    top: -0.1,
-    touch: 0.8,
-    ct: 0.68,
-    duel: 0.92,
-    build: 'v',
-    cad: 0.96,
-    arm: 0.85,
-    lean: -0.03,
-  },
-  recuperateur: {
-    acc: 1.03,
-    turn: 1.02,
-    top: 0,
-    touch: 0.95,
-    duel: 1.12,
-    build: 's',
-    cad: 1.0,
-    arm: 1.1,
-    lean: 0.08,
-  },
-  central: {
-    acc: 0.88,
-    turn: 0.82,
-    top: -0.1,
-    touch: 1.08,
-    duel: 1.2,
-    build: 'p',
-    cad: 1.08,
-    arm: 0.95,
-    lean: -0.01,
-  },
-  lateral: { acc: 1.09, turn: 1.04, top: 0.25, touch: 1.1, duel: 0.98, build: 's', cad: 0.95, arm: 1.12, lean: 0.04 },
-  gardien: { acc: 0.96, turn: 0.95, top: -0.2, touch: 1.0, duel: 1.05, build: 'p', cad: 1.04, arm: 0.95, lean: 0.02 },
-};
-
-const BOTMV = ['gardien', 'central', 'central', 'ailier', 'recuperateur', 'ailier', 'finisseur', 'meneur'];
-
+const { MV, BOTMV } = PROFILS;
 /* Bots : mêmes styles, écarts réduits, sinon les attaquants vifs débordent sans cesse les centraux. */
 const BMV = {};
 

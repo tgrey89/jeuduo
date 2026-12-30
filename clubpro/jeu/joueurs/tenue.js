@@ -1,9 +1,9 @@
 /* Dessin du maillot, du short et des chaussures. */
+import { CORPS_TENUE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { peindreBlason } from '../blasons.js';
 
-/* ----- Maillot : dessiné sur le patron du t-shirt ----- */
-const BLASON_MAILLOT = 46; // points du patron, sur 1024
+const { BLASON_MAILLOT } = CORPS_TENUE;
 let shoeImg = null;
 
 export function kitTexture(k) {

@@ -1,15 +1,9 @@
 /* Mains détaillées, greffées au poignet du corps léger. De loin, le corps garde ses mains d'origine (idx0). */
+import { CORPS_GREFFE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { BI, D } from './donnees.js';
 
-const DEBUT = -0.014; // m le long de l'avant-bras, 0 au poignet : bord de la manchette, donné par outils/corps/main.py
-const FIN = 0.034; // m : la main a repris sa propre forme
-const RECOUVRE = 0.014; // m : l'ancien avant-bras continue un peu sous la manchette
-const DESSUS = 0.0004; // m : la manchette passe juste au-dessus
-const RETRAIT = 0.0035; // m : l'ancienne peau s'enfonce sous la main neuve
-const FEMME = 0.9; // taille de la main par rapport à celle d'un homme
-const OMBRE = 215; // éclairement moyen de la peau, sur 255
-
+const { DEBUT, FIN, RECOUVRE, DESSUS, RETRAIT, FEMME, OMBRE } = CORPS_GREFFE;
 const doux = (x, a, b) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);

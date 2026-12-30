@@ -1,32 +1,8 @@
 /* L'équipe autour du joueur sur l'écran d'accueil. Dès qu'il y a des visages « Avec moi », eux seuls sont là ;
    sinon, les mêmes coéquipiers qu'en match. Un joueur est fabriqué par image, pour ne pas bloquer l'écran. */
+import { EQUIPE_ACCUEIL } from './reglages/corps.js';
 
-/* Place de chacun, le joueur étant en 0, 0 et la caméra vers +z (m). Les premiers sont les plus visibles. */
-const PLACES = {
-  portrait: [
-    [-0.58, -0.75],
-    [0.6, -0.8],
-    [-0.36, -1.75],
-    [0.36, -1.8],
-    [-0.9, -1.75],
-    [0.92, -1.8],
-  ],
-  paysage: [
-    [-0.72, -0.65],
-    [0.74, -0.7],
-    [-0.38, -1.6],
-    [0.4, -1.65],
-    [-1.16, -1.5],
-    [1.18, -1.55],
-    [1.62, -0.95],
-  ],
-};
-const OUVERTURE = 0.16; // rad par mètre : les joueurs des côtés se tournent un peu vers l'extérieur
-const NET = { portrait: 2, paysage: 3 }; // joueurs dessinés avec tous les détails, les autres sont plus loin
-const LENT_MS = 36; // au-delà, la rangée du fond est retirée ; 33 est normal quand le téléphone économise sa batterie
-const LENT_SUITE = 4; // mesures lentes d'affilée avant de réduire : un ralentissement passager ne compte pas
-const DEVANT = 2; // joueurs gardés sur un téléphone lent
-
+const { PLACES, OUVERTURE, NET, LENT_MS, LENT_SUITE, DEVANT } = EQUIPE_ACCUEIL;
 /* scene ; fabrique(rang) : la figure du rang demandé ; retire(figure) : l'enlève et libère sa mémoire */
 export function creerEquipe(scene, fabrique, retire) {
   let figures = [];

@@ -1,4 +1,6 @@
 /* Gardiens : placement, plongeon, arrêt. */
+import { NIVEAUX, NOTES } from '../reglages/niveaux.js';
+import { GARDIEN } from '../reglages/gardien.js';
 import { ATT, D2R, KR, P, clamp, ev, gauss, rot, vOf, zOf } from './base.js';
 import { intercept, stepBall } from './ballon.js';
 import { elan } from './arrets.js';
@@ -75,7 +77,7 @@ function aiKeeper(w, k, dt) {
     return;
   }
   const toward = -b.vz * att,
-    L = (T === 1 ? [1.25, 1, 0.88][w.lv] : 1) * (1 - 0.06 * w.q[T]) * w.tw[T].main;
+    L = (T === 1 ? NIVEAUX.reactionGardien[w.lv] : 1) * (1 - 0.06 * w.q[T]) * w.tw[T].main;
   if (
     free &&
     toward > (w.shotLive && w.shotTeam !== T ? 2 : 5) &&
@@ -281,14 +283,7 @@ function aiKeeper(w, k, dt) {
   if (!k.dv) keeperTouch(w, k, k.kickCd > 0 || w.shotLive ? 0 : KR);
 }
 
-/* Contact du gardien avec le ballon : claquette si la frappe est forte, prise sinon. reach : envergure utile. */
-/* ----- Plongeon -----
- dv : {ph 0 vol, 1 au sol, 2 se relève ; s côté ; gx, gy bassin (écart latéral, hauteur) ; A angle du corps ; ext extension des bras ; hx, hy gants}.
- Les gants affichés sont ceux du calcul : si le ballon passe à côté des doigts, il passe à côté. */
-const LB = 1.12,
-  LARGE = 2.55,
-  PE = 3.2;
-
+const { LB, LARGE, PE, ATTENTE_VOL, DETENTE } = GARDIEN;
 function lire(w, k) {
   // où et quand le ballon franchira le plan du gardien
   Object.assign(_b, w.ball);
@@ -406,7 +401,7 @@ function stepPlonge(w, k, dt) {
         if (
           d.type === 'pieds' ||
           (sp < 9 && d.type !== 'haut') ||
-          (sp < (up ? 22 : ax < 1.5 ? 18 : 13) + (k.isHuman ? 0.4 * w.attr.hand : 0) &&
+          (sp < (up ? 22 : ax < 1.5 ? 18 : 13) + (k.isHuman ? NOTES.mains.vol * w.attr.hand : 0) &&
             (d.type === 'haut' ? w.rnd() < 0.62 : m < 0.23))
         ) {
           d.pris = true;
@@ -533,7 +528,7 @@ function keeperTouch(w, k, reach) {
     w.hs.saves++;
     if (k.diveT > 0) w.hs.dives++;
   }
-  if (sp > (hu ? 16.2 + 0.5 * w.attr.hand : 17)) {
+  if (sp > (hu ? 16.2 + NOTES.mains.prise * w.attr.hand : 17)) {
     b.vz = att * (Math.abs(b.vz) * 0.22 + 1);
     b.vx = (b.x >= k.x ? 1 : -1) * (3 + w.rnd() * 5);
     b.vy = 1.5 + w.rnd() * 3;
@@ -605,7 +600,7 @@ function humanKeeper(w, h, inp, dt) {
     return;
   }
   if (inp.rush && w.mode === 'play' && Math.hypot(b.x, b.z - gz) < 24)
-    goTo(h, b.x + b.vx * 0.15, b.z + b.vz * 0.15, 6.2 + 0.05 * A.speed, dt, false);
+    goTo(h, b.x + b.vx * 0.15, b.z + b.vz * 0.15, 6.2 + NOTES.vitesseGardien * A.speed, dt, false);
   else if (m > 0.12) {
     move(h, mx, mz, inp.sprint ? 6.6 : 4.8, dt);
     h.ddx = mx;
@@ -635,8 +630,6 @@ function humanKeeper(w, h, inp, dt) {
   keeperTouch(w, h, 0.44);
 }
 
-const ATTENTE_VOL = 0.7; // s : parti trop tôt du bon côté, il retient son plongeon jusqu'au ballon
-const DETENTE = 6.4; // m/s : vitesse de base du plongeon du joueur
 function startDive(w, h, c) {
   const b = w.ball,
     T = h.team,
@@ -647,7 +640,7 @@ function startDive(w, h, c) {
     ev(w, 'retrait', { q: h });
     return;
   }
-  const V = DETENTE + 0.13 * A.dive + 0.06 * A.ref + h.plongeon,
+  const V = DETENTE + NOTES.plongeon * A.dive + NOTES.reflexes * A.ref + h.plongeon,
     p = !w.owner && -b.vz * att > 5 && (b.z - h.z) * att > 0 ? lire(w, h) : null,
     st = c.raw && Math.abs(c.ax) > 0.45,
     pen = w.penK === w.kickId || (w.restart && w.restart.type === 'penalty');
@@ -656,7 +649,7 @@ function startDive(w, h, c) {
   const s = st ? Math.sign(c.ax) : pen ? (w.rnd() < 0.5 ? -1 : 1) : p ? Math.sign(p.x - h.x) || 1 : b.x > h.x ? 1 : -1;
   h.diveS = s;
   if (p && Math.abs(p.x) < P.GW / 2 + 1.2 && (p.x - h.x) * s >= -0.25) {
-    const e = 0.12 - 0.012 * A.hand,
+    const e = 0.12 - NOTES.mains.bras * A.hand,
       ax = Math.abs(p.x - h.x);
     plonge(
       w,

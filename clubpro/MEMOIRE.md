@@ -463,6 +463,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mesuré sur PC, 7 photos de 12 millions de points, mémoire de la page après nettoyage : 525 Mo avant, 418 après un scan ; 558 et 452 après trois. Pendant la fabrication, le pic reste élevé (760 à 910 Mo) : si l'iPhone redémarre encore, réduire là, dans `peindre` et `finir` (`scan/tete.js`).
 
 
+## v83 : tous les réglages dans `jeu/reglages/`
+
+- Demande de Thibaut : ajuster le jeu, graphismes compris, au même endroit et sans chiffre en dur.
+- Environ 450 réglages nommés déplacés, un fichier par thème, un bloc par fichier utilisateur (`const { TROT } = ENDURANCE;`). Table « je veux changer… » dans `jeu/reglages/LISEZMOI.md`.
+- Sortis du code en plus : `NIVEAUX` (toutes les valeurs Facile, Normal, Difficile), `NOTES` (effet d'un point de note), `ALLURES_BOTS`, `VUES` et `CADRES_MENU` (caméras), `LUMIERE`, `QUALITES`.
+- Le jeu n'a pas changé : 40 matchs, affichage hommes paysage et femmes portrait, cadrages des menus, identiques au chiffre près.
+- Reste en dur : des coefficients de calcul dans l'ancien code, surtout `bots.js`, `gardien.js`, `lecture.js`, `frappes.js`, `possession.js` et `game.js`. À sortir quand on touche à la partie concernée.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

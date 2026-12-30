@@ -1,9 +1,9 @@
 /* Doigts détendus. Le modèle arrive en griffe et n'a pas d'os dans les doigts : chaque doigt est reconnu sur le maillage,
    puis reposé une fois pour toutes le long d'une ligne douce. */
+import { CORPS_DOIGTS } from '../reglages/corps.js';
 import * as THREE from 'three';
 
-const DEPART = 8; // sommets du poignet d'où partent les distances
-const COUPE = 0.63; // part de la longueur de la main où les cinq doigts sont séparés
+const { DEPART, COUPE, POUCE, JOINTURES, PAS_LIGNE } = CORPS_DOIGTS;
 const RAD = Math.PI / 180;
 /* recul : de la coupe à la jointure ; fondu : raccord avec la paume (parts de la longueur de la main)
    ecart : vers le pouce ; pli : flexion à la jointure, puis à chaque articulation (degrés) */
@@ -13,10 +13,6 @@ const DOIGTS = [
   { ecart: -2, pli: [10, 17, 10] },
   { ecart: -4, pli: [4, 13, 9] },
 ].map((d) => ({ ...d, recul: 0.13, fondu: [0.48, 0.66] }));
-const POUCE = { ecart: 12, pli: [14, 4, 6], recul: 0.12, fondu: [0.22, 0.5] };
-const JOINTURES = [0.42, 0.74]; // place des deux articulations le long du doigt
-const PAS_LIGNE = 12;
-
 const doux = (x, a, b) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);

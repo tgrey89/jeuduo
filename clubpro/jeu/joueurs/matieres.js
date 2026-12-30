@@ -1,12 +1,11 @@
 /* Matières : peau, tissu, cheveux. */
+import { CORPS_MATIERES } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { STYLES, matiereMeches } from '../cheveux.js';
 import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
-/* Matières : occlusion des creux, tissu (maille et reflet rasant), peau (lumière qui diffuse sous la surface, grain, transpiration). */
-/* Les photos de peau sont plus foncées aux jambes qu'aux bras : gain mesuré, par texture (avant-bras / cuisse). */
-const JAMBES = { a: [1.14, 1.21, 1.14], b: [1.07, 1.08, 1.13], c: [1.29, 1.38, 1.26], d: [1.3, 1.4, 1.28] };
+const { JAMBES } = CORPS_MATIERES;
 const estJambe = () =>
   ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((os) => `abs(float(skinIndex.x)-${BI(os)}.)<.5`).join('||');
 

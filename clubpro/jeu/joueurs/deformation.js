@@ -1,8 +1,9 @@
 /* Déformation d'un corps par un champ : chaque point va où le champ l'envoie, les normales suivent.
    La peau et la tenue passent par le même champ, donc rien ne perce le maillot. */
+import { CORPS_DEFORMATION } from '../reglages/corps.js';
 import { D } from './donnees.js';
 
-const PETIT = 0.001; // m : pas de dérivée, pour les normales
+const { PETIT } = CORPS_DEFORMATION;
 const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /* Agrandit autour du segment A-B ; k(t) : agrandissement selon la place sur le segment. Rend le déplacement. */

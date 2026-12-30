@@ -1,13 +1,7 @@
 /* Aide au premier match : un conseil court au moment utile, une fois par commande. Ne met jamais le jeu en pause. */
+import { AIDE } from './reglages/interface.js';
 
-const DUREE_S = 7; // un conseil ignoré s'efface
-const LISIBLE_S = 1.6; // un conseil reste au moins ce temps, même si l'action change
-const REUSSI_S = 0.9; // temps du « ✓ »
-const PAUSE_S = 2.5; // silence entre deux conseils
-const RAPPELS = 2; // un conseil jamais suivi est montré deux fois, puis abandonné
-const PRES_DU_BUT_M = 24;
-const COURSE_S = 1.2; // joystick tenu ce temps : le déplacement est compris
-
+const { DUREE_S, LISIBLE_S, REUSSI_S, PAUSE_S, RAPPELS, PRES_DU_BUT_M, COURSE_S } = AIDE;
 /* quand : situation où le conseil a un sens ; bouton : celui qui s'allume et qui valide le conseil */
 const CONSEILS = [
   {

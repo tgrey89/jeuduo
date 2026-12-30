@@ -1,4 +1,5 @@
 /* Entraînement. */
+import { ENTRAINEMENT } from '../reglages/gardien.js';
 import { P, clamp, ev, xOf, zOf } from './base.js';
 import { place } from './match.js';
 import { clearPlay, setMode } from './arrets.js';
@@ -39,13 +40,7 @@ function trainReset(w) {
   ev(w, 'serie');
 }
 
-/* Séance du gardien : les tirs commencent de loin et doucement, puis se durcissent à chaque arrêt et s'adoucissent à
-   chaque but. trainNiv : 0 à 1. */
-const PAR_ARRET = 0.08;
-const PAR_BUT = 0.12;
-const DISTANCE_M = [19, 13]; // du but, au premier niveau puis au dernier
-const FORCE = [0.62, 1]; // part de la vitesse d'un tir de match
-const CADRE = 0.6; // part de l'erreur habituelle : on est là pour arrêter des tirs
+const { PAR_ARRET, PAR_BUT, DISTANCE_M, FORCE, CADRE } = ENTRAINEMENT;
 const entre = ([a, b], k) => a + (b - a) * k;
 
 function niveauSeance(w) {

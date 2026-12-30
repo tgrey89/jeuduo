@@ -1,34 +1,25 @@
 /* Contrôle de balle : à quelle distance du pied le ballon part à chaque touche, et combien il est facile à prendre.
    Tout dépend de la maîtrise du porteur, de 0 (il pousse loin) à 1 (le ballon colle au pied), et du sprint. */
+import { MAITRISE } from '../reglages/ballon.js';
 import { clamp } from './base.js';
 
-const NOTE = [2, 6]; // qualité « contrôle de balle » du joueur humain : maîtrise 0 et maîtrise 1
-const BOT = {
-  meneur: 0.7,
-  ailier: 0.62,
-  finisseur: 0.55,
-  lateral: 0.48,
-  recuperateur: 0.45,
-  central: 0.32,
-  gardien: 0.3,
-};
-const NIVEAU = [-0.15, 0, 0.12]; // adversaires, selon la difficulté
-const EQUIPE = 0.3; // effet de la force du club
-
-/* distances du centre du joueur au ballon, en mètres ; [maîtrise nulle, maîtrise parfaite] */
-const PIED = 0.42; // au moment de la touche
-const PIED_SPRINT = 0.02; // le pied va chercher le ballon un peu plus loin en sprint
-const ECART_TROT = [0.4, 0.12];
-const ECART_SPRINT = [1.0, 0.4];
-const TOUCHE_RATEE = 0.35; // écart en plus d'une touche trop forte, maîtrise nulle
-const ECART_MAX = 1.05; // au-delà, le ballon ne serait plus à lui
-
-const VIRAGE_TROT = [8.6, 12]; // vitesse à laquelle le ballon change de côté
-const VIRAGE_SPRINT = [4, 7.6];
-const ALLONGE = [0.08, 0]; // m : portée en plus pour l'adversaire, ballon loin du pied
-const SURSIS = [1.15, 2.2]; // part du temps de réaction laissé au porteur
-const VITESSE_BALLE = [0.87, 0.96]; // part de sa vitesse gardée ballon au pied
-
+const {
+  NOTE,
+  BOT,
+  NIVEAU,
+  EQUIPE,
+  PIED,
+  PIED_SPRINT,
+  ECART_TROT,
+  ECART_SPRINT,
+  TOUCHE_RATEE,
+  ECART_MAX,
+  VIRAGE_TROT,
+  VIRAGE_SPRINT,
+  ALLONGE,
+  SURSIS,
+  VITESSE_BALLE,
+} = MAITRISE;
 const entre = ([a, b], k) => a + (b - a) * k;
 
 function maitrise(w, p) {

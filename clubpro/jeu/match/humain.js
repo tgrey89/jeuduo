@@ -1,4 +1,5 @@
 /* Joueur de champ dirigé par l’humain. */
+import { AIDES_COURSE } from '../reglages/vitesse.js';
 import { ATT, P, clamp } from './base.js';
 import { brake, intercept } from './ballon.js';
 import { face, goTo, move } from './deplacement.js';
@@ -8,11 +9,7 @@ import { humanKeeper } from './gardien.js';
 import { allureBalle } from './maitrise.js';
 import { depense, sprinte, vitesseMax } from './endurance.js';
 
-/* m/s sans sprint : contre un porteur, vers une passe qui arrive, vers son propre ballon trop loin du pied */
-const CONTENIR = 4;
-const RECEVOIR = 4.3;
-const RATTRAPER = 4.3;
-
+const { CONTENIR, RECEVOIR, RATTRAPER } = AIDES_COURSE;
 /* ---------- Joueur humain ---------- */
 function controlHuman(w, inp, dt) {
   const h = w.human;

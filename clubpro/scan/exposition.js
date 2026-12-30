@@ -1,10 +1,8 @@
 /* Lumière de la photo, lue sur le blanc des yeux : une photo sombre ou jaune ne doit pas changer la couleur de peau. */
+import { SCAN_EXPOSITION } from '../jeu/reglages/scan.js';
 import { borne } from './calculs.js';
 
-const BLANC = 190; // clarté (0-255) du blanc de l'œil sur une photo bien exposée
-const GAIN_MAX = 4; // en lumière ; au-delà, la photo est trop sombre pour être fiable
-const NEUTRE = [1.04, 1, 0.95]; // le blanc de l'œil tire un peu vers le rose
-const TEINTE = 0.7; // part de la dominante de couleur retirée
+const { BLANC, GAIN_MAX, NEUTRE, TEINTE } = SCAN_EXPOSITION;
 const OEILS = [
   { iris: 468, coins: [33, 133] },
   { iris: 473, coins: [263, 362] },

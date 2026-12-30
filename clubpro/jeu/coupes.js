@@ -2,27 +2,12 @@
    Repère des directions : celui de cheveux.js (p : tête normalisée, h : 1 sur le dessus, 0 sur les côtés).
    bord : longueur à la lisière, en part de la longueur normale ; croix : mèche en volume ; dense : brins serrés.
    dir -> [vers l'extérieur, x, y, z] ; longueurs et largeurs en cm ; touffe : force avec laquelle les pointes se rejoignent. */
+import { COUPES } from './reglages/corps.js';
 import { doux } from '../scan/calculs.js';
 
-/* Fondu : hauteur (cm, tête de référence, au-dessus de l'oreille) où la peau est nue, puis où les cheveux sont pleins.
-   reste : part de repousse visible en bas ; raie : trait rasé sur le côté {x, large} */
-export const FONDUS = {
-  c: { bas: 2.5, haut: 9, reste: 0.12 },
-  f: { bas: 3.5, haut: 10, reste: 0.1 },
-  p: { bas: 2.5, haut: 9.5, reste: 0.12 },
-  k: { bas: 4, haut: 10, reste: 0.2, raie: { x: 4.4, large: 0.32 } },
-  o: { bas: 3.5, haut: 9.5, reste: 0.1 },
-  v: { bas: 4, haut: 10, reste: 0.12 },
-  j: { bas: 4, haut: 11, reste: 0.15 },
-  u: { bas: 0, haut: 7, reste: 0.45 },
-  s: { bas: 0.5, haut: 8, reste: 0.3 },
-};
-
+export const { FONDUS, COUPE_JOUEUR } = COUPES;
 /* 1 à l'avant de la tête, 0 à l'arrière */
 const devant = (p) => doux(-0.25, 0.3, p[2]);
-
-/* Coupe de chaque visage généré (rang dans visages.json) ; les autres gardent celle de leur fiche. */
-export const COUPE_JOUEUR = { 0: 'p', 1: 'f', 2: 'o', 3: 'c', 4: 'k', 5: 'b', 6: 'c', 11: 'z', 14: 'x' };
 
 export const MODERNES = {
   /* dégradé : dessus court, un peu en avant, en petites touffes */

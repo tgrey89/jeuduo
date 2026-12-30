@@ -1,15 +1,11 @@
 /* Coutures de la peau : le visage et l'arrière du crâne sont deux morceaux d'image. À leur rencontre (cou, tempes),
    la teinte rejoint en douceur celle du crâne des deux côtés, sinon un trait net se voit sous l'oreille.
    Le grain de la peau est gardé. Longueurs en cm. */
+import { SCAN_COUTURE } from '../jeu/reglages/scan.js';
 import { borne, doux } from './calculs.js';
 import { conflits, patron } from './implantation.js';
 
-const PAS = 4; // le calcul se fait sur une grille 4 fois plus petite
-const LARGE = [0.4, 3.6]; // distance à la couture où la teinte est tout à fait, puis plus du tout, celle du crâne
-const VISAGE = [3, 5]; // profondeur à partir de laquelle on ne touche à rien : les traits
-const CASE = 0.6; // tri des points de couture par cases
-const FLOU = 0.01; // en fraction du patron
-
+const { PAS, LARGE, VISAGE, CASE, FLOU } = SCAN_COUTURE;
 /* Points de la tête où deux morceaux se touchent : sommets dédoublés dont les places dans l'image sont éloignées. */
 function sommetsCouture(M) {
   const lieux = new Map();

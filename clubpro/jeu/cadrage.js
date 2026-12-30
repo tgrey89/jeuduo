@@ -1,22 +1,10 @@
 /* Cadrage en écran vertical : quand le ballon part sur un côté, la caméra se décale et recule un peu pour montrer
    le ballon et la ligne de touche, sans jamais perdre le joueur. */
+import { CADRAGE } from './reglages/camera.js';
 import * as THREE from 'three';
 
-const PRES_LIGNE_M = 11; // distance ballon - ligne où celle-ci commence à compter
-const TOUT_PRES_M = 5; // distance où elle compte en entier
-const MARGE_LIGNE_M = 0.4; // on montre un peu d'herbe derrière la ligne
-const PROFONDEUR_M = [2, 6]; // un point trop près de la caméra, ou derrière, ne la déplace pas
-const SOUPLESSE = 3.5; // 1/s : le décalage suit le ballon sans à-coup
-const PLONGE_MAX = -1.1; // rad : jamais tout à fait à la verticale
-const BORD = 0.86; // place la plus excentrée du ballon ou de la ligne, 1 : bord de l'écran
-
-/* joueur : place la plus excentrée du joueur ; recul : mètres au plus */
-export const CADRE = {
-  pro: { joueur: 0.52, recul: 3 },
-  large: { joueur: 0.66, recul: 5 },
-  tele: { joueur: 0.72, recul: 5 },
-};
-
+const { PRES_LIGNE_M, TOUT_PRES_M, MARGE_LIGNE_M, PROFONDEUR_M, SOUPLESSE, PLONGE_MAX, BORD } = CADRAGE;
+export const { CADRE } = CADRAGE;
 const RIEN = { pas: 0, r: 0 };
 const etat = { pas: 0, r: 0 };
 const vue = new THREE.Vector3();

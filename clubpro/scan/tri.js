@@ -1,17 +1,8 @@
 /* Tri des images du scan : la plus nette est gardée pour chaque angle de la tête. */
+import { SCAN_TRI } from '../jeu/reglages/scan.js';
 import { nettete } from './visage.js';
 
-/* nom, lacet en degrés : de, à, idéal. g et d : les deux côtés, droite et gauche de l'image. */
-const ANGLES = [
-  ['face', 0, 9, 0],
-  ['1', 9, 21, 15],
-  ['', 21, 36, 29],
-  ['3', 36, 56, 45],
-];
-const PETIT = 0.12; // hauteur du visage dans l'image, en dessous il manque trop de détail
-const SOMBRE = 45; // clarté moyenne, 0-255
-const TANGAGE_NEUTRE = -4; // degrés, tête droite vue par le repère
-
+const { ANGLES, PETIT, SOMBRE, TANGAGE_NEUTRE } = SCAN_TRI;
 function rangement(lacet) {
   const a = Math.abs(lacet);
   const t = ANGLES.find(([, de, jusque]) => a >= de && a < jusque);

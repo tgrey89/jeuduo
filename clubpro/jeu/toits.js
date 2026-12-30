@@ -1,15 +1,10 @@
 /* Toits et murs du fond des tribunes. Tout ce qui peut cacher le jeu à une caméra haute est dans le groupe `toit`. */
+import { TOITS } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas } from './atelier.js';
 
-export const PROFONDEUR = 0.9; // m, d'une rangée à la suivante
-export const MARCHE = 0.56; // m, hauteur d'une rangée
-export const PIED = 1.1; // m, sol de la première rangée
-const TRAVEE = 6.5; // m entre deux poutres
-const HAUT_TOIT = 5.2; // m au-dessus de la dernière rangée
-export const HAUT_MUR = 3.4; // m, mur d'une tribune sans toit
-/* Au-dessus, une caméra placée dans une tribune regarde forcément le terrain : le toit la gênerait. */
-export const CAMERA_HAUTE = 6; // m
+const { TRAVEE, HAUT_TOIT } = TOITS;
+export const { PROFONDEUR, MARCHE, PIED, HAUT_MUR, CAMERA_HAUTE } = TOITS;
 const cube = new THREE.BoxGeometry(1, 1, 1);
 
 const mat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur, side: THREE.DoubleSide });

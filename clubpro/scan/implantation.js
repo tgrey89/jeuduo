@@ -1,61 +1,9 @@
 /* Implantation des cheveux : contour tracé sur la tête de référence (cm), donc sans couture ni encoche.
    La photo ne règle que la hauteur du front et des golfes, dans des limites plausibles. */
+import { SCAN_IMPLANTATION } from '../jeu/reglages/scan.js';
 import { borne, doux } from './calculs.js';
 
-/* Contour vu de côté : [angle autour de la tête (0 devant, pi derrière), hauteur en cm]. Cheveux au-dessus. */
-const CONTOUR = {
-  m: [
-    [0, 10.6],
-    [0.3, 10.6],
-    [0.55, 10.4],
-    [0.72, 9.6],
-    [0.8, 8.3],
-    [0.85, 6.8],
-    [0.95, 5.2],
-    [1.06, 4],
-    [1.09, 2.4],
-    [1.12, 1.3],
-    [1.27, 1.2],
-    [1.31, 2.8],
-    [1.4, 3.8],
-    [1.6, 4],
-    [1.8, 3.8],
-    [1.94, 2.7],
-    [2.02, 0.8],
-    [2.12, -1],
-    [2.24, -2.7],
-    [2.5, -3.3],
-    [3.2, -3.4],
-  ],
-  f: [
-    [0, 10.3],
-    [0.3, 10.2],
-    [0.52, 9.8],
-    [0.7, 8.9],
-    [0.8, 7.6],
-    [0.88, 6.3],
-    [1, 5.2],
-    [1.12, 4.3],
-    [1.17, 3.2],
-    [1.21, 2.4],
-    [1.27, 2.4],
-    [1.31, 3.2],
-    [1.4, 3.8],
-    [1.6, 4],
-    [1.8, 3.8],
-    [1.94, 2.7],
-    [2.02, 0.8],
-    [2.12, -0.8],
-    [2.26, -2],
-    [2.6, -2.7],
-    [3.2, -3.1],
-  ],
-};
-const RAYON = 7.3; // cm : un angle devient une longueur sur le crâne
-const AXE_Z = 1; // cm : axe vertical autour duquel on tourne
-const COUTURE = 0.72; // fraction du patron : à gauche le visage, à droite l'arrière du crâne
-const BORD = [-0.3, 0.85]; // cm : largeur du dégradé au bord
-
+const { CONTOUR, RAYON, AXE_Z, COUTURE, BORD, LU, PASSES, NUQUE } = SCAN_IMPLANTATION;
 /* Distance signée (cm) au contour, positive dans les cheveux. */
 function distance(contour, angle, y) {
   let d2 = 1e9,
@@ -74,8 +22,6 @@ function distance(contour, angle, y) {
   return (y > limite ? 1 : -1) * Math.sqrt(d2);
 }
 
-/* Hauteur du front lue sur la photo : part de peau nue entre 7,6 et 12,2 cm, au milieu et aux golfes. */
-const LU = { bas: 7.6, haut: 12.2 };
 function frontLu(M, D, g, xMin, xMax) {
   let nus = 0,
     n = 0;
@@ -165,7 +111,6 @@ function patron(M, g) {
   return (PATRONS[g] = { P, vu });
 }
 
-const PASSES = 6; // cases gagnées autour de chaque morceau du patron
 function boucher(P, vu, g) {
   for (let n = 0; n < PASSES; n++) {
     const avant = vu.slice();
@@ -200,8 +145,6 @@ export function implanter(M, D, g, sexe) {
   for (const i of new Set(M.peau)) sommets[i] = en(M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]);
   return { cases, sommets };
 }
-/* Fondu d'une coupe (voir FONDUS, jeu/coupes.js) : 0 où la peau est nue, 1 où les cheveux sont pleins. */
-const NUQUE = 5; // cm : le fondu descend d'autant derrière la tête
 export function fondre(M, g, { bas, haut, raie }) {
   const en = (x, y, z) => {
       const a = Math.atan2(Math.abs(x), z - AXE_Z),

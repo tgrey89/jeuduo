@@ -1,29 +1,16 @@
 /* Variété des bots : tempérament, humeur de l'équipe, ballons levés et erreurs humaines. Tout le hasard vient de
    w.rnd. */
+import { VARIETE } from '../reglages/bots.js';
 import { ATT, D2R, P, clamp, ev, gauss, rot, vOf, zOf } from './base.js';
 import { doKick, speedFor } from './passes.js';
 import { nearestOppDist } from './deplacement.js';
 import { VEDETTE } from './equipes.js';
 
-/* Tempérament par profil, 1 = moyen. geste : provoque en dribble ; lob : lève le ballon ; tir : tente sa chance. */
-const TEMPER = {
-  gardien: { geste: 0, lob: 1, tir: 0 },
-  central: { geste: 0.1, lob: 1.1, tir: 0.7 },
-  lateral: { geste: 0.7, lob: 1, tir: 0.8 },
-  recuperateur: { geste: 0.5, lob: 1, tir: 1 },
-  meneur: { geste: 1.5, lob: 1.6, tir: 1.15 },
-  ailier: { geste: 2.1, lob: 0.9, tir: 1 },
-  finisseur: { geste: 1.3, lob: 0.7, tir: 1.3 },
-};
+const { TEMPER, ERREUR, REPIT_JOUEUR, REPIT_EQUIPE, HUMEUR, PENCHANT, CONTRE, OUVERT, REPERTOIRE, DROIT_DEVANT } =
+  VARIETE;
 const commun = (p) => TEMPER[p.prof] || TEMPER.recuperateur;
 const temper = (p) =>
   p.vedette ? { ...commun(p), geste: commun(p).geste * VEDETTE.envie, tir: commun(p).tir * 1.2 } : commun(p);
-
-/* Erreurs : l'adversaire se trompe davantage en Facile et moins en Difficile ; les partenaires restent au niveau
-   moyen. */
-const ERREUR = [1.6, 1, 0.6];
-const REPIT_JOUEUR = 14; // secondes entre deux erreurs du même joueur
-const REPIT_EQUIPE = 3; // secondes entre deux erreurs de la même équipe
 
 function fragile(w, p) {
   const niveau = p.team === 1 ? ERREUR[w.lv] : 1;
@@ -105,24 +92,6 @@ function surprendDefenseur(w, attaquant) {
     garde.dort = w.tw[garde.team].oubli * (1 + w.rnd());
 }
 
-/* Humeur : toutes les quinze à trente secondes, l'équipe change d'idée. Les coefficients multiplient les envies. */
-const HUMEUR = {
-  pose: { geste: 0.8, lob: 0.7, rep: 0.6, hold: 1.1, direct: 0 },
-  accelere: { geste: 1.2, lob: 1.1, rep: 1.4, hold: 0.8, direct: 0.5 },
-  provoque: { geste: 1.9, lob: 0.8, rep: 1.3, hold: 1, direct: 0.2 },
-  direct: { geste: 0.8, lob: 1.9, rep: 1.8, hold: 0.85, direct: 1 },
-};
-const PENCHANT = {
-  possession: ['pose', 'pose', 'accelere', 'provoque'],
-  contre: ['direct', 'direct', 'pose', 'accelere'],
-  pressing: ['accelere', 'accelere', 'provoque', 'direct'],
-  direct: ['direct', 'direct', 'accelere', 'provoque'],
-  bloc: ['pose', 'direct', 'direct', 'accelere'],
-  ailes: ['provoque', 'provoque', 'accelere', 'direct'],
-  physique: ['direct', 'accelere', 'direct', 'pose'],
-  '': ['pose', 'accelere', 'provoque', 'direct'],
-};
-
 /* w.elan vaut 1 quand l'équipe est menée en fin de match, -1 quand elle mène : elle s'emballe ou fait tourner. */
 function humeurs(w) {
   for (let T = 0; T < 2; T++) {
@@ -136,8 +105,6 @@ function humeurs(w) {
 }
 const humeur = (w, T) => HUMEUR[w.hum[T]] || HUMEUR.pose;
 
-/* L'adversaire vient de perdre le ballon : quelques secondes pour partir en contre avant qu'il se replace. */
-const CONTRE = 4.5; // secondes
 const enContre = (w, T) => w.t - w.perte[1 - T] < CONTRE;
 
 /* ---------- Ballons levés ---------- */
@@ -161,9 +128,6 @@ function chanceLevee(w, T, x0, z0, x1, z1, m, vol) {
 
 const dureeVol = (D) => 0.45 + D / 17;
 
-/* Essais levés vers un partenaire : lobée dans le dos, renversement, ballon par-dessus un adversaire. Renvoie la
-   liste des points de chute. */
-const OUVERT = 0.5; // au-dessus de cette chance de réussite, la passe au sol suffit
 const _essais = [];
 function essaisLeves(w, p, m, ligne, auSol) {
   _essais.length = 0;
@@ -201,19 +165,6 @@ function passeLevee(w, p, it, erreur) {
   w.passFrom = p;
   w.leve = true;
 }
-
-/* ---------- Gestes ---------- */
-/* Gestes possibles par profil, du plus simple au plus osé. '' : choix naturel selon le sens (crochet, passement,
-   grand pont). */
-const REPERTOIRE = {
-  ailier: ['', '', 'double', 'elastico', 'pont', 'talonnade', 'passement'],
-  meneur: ['', '', 'roulette', 'double', 'elastico', 'passement', 'foulard'],
-  finisseur: ['', '', 'double', 'feinte', 'passement', 'talonnade'],
-  recuperateur: ['', '', '', 'roulette', 'passement'],
-  lateral: ['', '', 'passement', 'pont'],
-  central: ['', 'retour'],
-};
-const DROIT_DEVANT = /pont|talonnade|passement|foulard|feinte/;
 
 function choixGeste(w, p) {
   const L = REPERTOIRE[p.prof] || REPERTOIRE.recuperateur;

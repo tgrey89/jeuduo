@@ -1,10 +1,9 @@
 /* « Mon joueur » : réglages de taille et de poids, et ce qu'ils changent aux statistiques, en direct.
    Ne décide rien : les effets sont dans match/gabarit.js. */
+import { NOTES_PHYSIQUES } from './reglages/joueurs.js';
 const { TAILLES, bornesPoids, corpulence, effets, habituel, poidsPour } = globalThis.SIM.gabarit;
 
-const MILIEU = 65; // note d'une qualité physique moyenne
-const TETE_CM = 1.1; // points de jeu de tête par cm au-dessus de 179
-
+const { MILIEU, TETE_CM } = NOTES_PHYSIQUES;
 /* [nom, effet, points par unité d'effet] ; la note de départ vient de `depart` */
 const CHAMP = [
   ['Vitesse', 'top', 50],

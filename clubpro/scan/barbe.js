@@ -1,24 +1,11 @@
 /* Barbe et moustache : zones tracées sur la tête de référence (cm), mesure de la barbe sur la photo, rasage de l'image,
    ombre peinte sur la peau. Les poils en relief viennent de jeu/joueurs/pilosite.js, avec les mêmes zones. */
+import { SCAN_BARBE } from '../jeu/reglages/scan.js';
 import { borne, doux } from './calculs.js';
 import { patron } from './implantation.js';
 
-/* Quantité de poils par zone (0 à 1) et longueur (cm). auto : quantités lues sur la photo. */
-export const BARBES = {
-  auto: { nom: 'La mienne', long: 0.32 },
-  rase: { nom: 'Rasé', moustache: 0, menton: 0, joues: 0, long: 0 },
-  trois: { nom: '3 jours', moustache: 0.5, menton: 0.55, joues: 0.45, long: 0.16 },
-  moustache: { nom: 'Moustache', moustache: 1, menton: 0, joues: 0, long: 0.75 },
-  bouc: { nom: 'Bouc', moustache: 0.95, menton: 1, joues: 0, long: 0.7 },
-  collier: { nom: 'Collier', moustache: 0, menton: 1, joues: 1, long: 0.7 },
-  courte: { nom: 'Courte', moustache: 0.9, menton: 0.95, joues: 0.85, long: 0.45 },
-  pleine: { nom: 'Fournie', moustache: 1, menton: 1, joues: 1, long: 1.1, pointe: 1.5 },
-  longue: { nom: 'Longue', moustache: 1, menton: 1, joues: 1, long: 1.5, pointe: 3.4 },
-};
-const FAIBLE = 0.12; // quantité sous laquelle la photo est laissée telle quelle
-const RESTE = 0.3; // part du relief de la photo gardée sous une barbe refaite
-const OMBRE = 0.75; // force de l'ombre peinte pour une barbe pleine
-const PAS = 4; // les zones se calculent sur une grille 4 fois plus petite
+const { FAIBLE, RESTE, OMBRE, PAS } = SCAN_BARBE;
+export const { BARBES } = SCAN_BARBE;
 const lin = (x) => Math.pow(Math.max(0, x) / 255, 2.2);
 const lum = (r, v, b) => r * 0.3 + v * 0.59 + b * 0.11;
 

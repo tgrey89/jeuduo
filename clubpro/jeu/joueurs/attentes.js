@@ -1,79 +1,8 @@
 /* À l'arrêt : chaque joueur prend une attitude, la garde quelques secondes, puis en change en déplaçant un pied après l'autre. */
+import { CORPS_ATTENTES } from '../reglages/corps.js';
 
-/* ecart : jambes plus ou moins ouvertes (rad) ; pas : pied gauche devant, droit derrière (rad) ; plie : genoux (rad)
-   appui : bassin porté sur la jambe gauche (m) ; libre : genou de l'autre jambe relâché (rad) ; buste : penché vers l'avant (rad)
-   bg, bd : bras gauche et droit = [écarté, en avant, coude plié] ; veille : attitude possible quand le ballon est près */
-const ATTITUDES = [
-  {
-    ecart: -0.07,
-    pas: 0,
-    plie: 0.02,
-    appui: 0,
-    libre: 0,
-    buste: -0.02,
-    bg: [0.18, -0.06, 0.3],
-    bd: [0.2, -0.04, 0.36],
-  },
-  {
-    ecart: -0.03,
-    pas: 0.05,
-    plie: 0.02,
-    appui: 0.045,
-    libre: 0.3,
-    buste: -0.02,
-    bg: [0.24, -0.12, 0.3],
-    bd: [0.18, 0.04, 0.5],
-  },
-  {
-    ecart: -0.05,
-    pas: 0.2,
-    plie: 0.08,
-    appui: 0,
-    libre: 0.05,
-    buste: 0.05,
-    bg: [0.24, -0.16, 0.62],
-    bd: [0.24, 0.12, 0.85],
-    veille: 1,
-  },
-  {
-    ecart: 0.02,
-    pas: 0.06,
-    plie: 0.3,
-    appui: 0,
-    libre: 0,
-    buste: 0.16,
-    bg: [0.34, 0.1, 0.95],
-    bd: [0.34, 0.14, 1.05],
-    veille: 1,
-  },
-  {
-    ecart: 0.04,
-    pas: -0.04,
-    plie: 0.06,
-    appui: 0.02,
-    libre: 0.06,
-    buste: 0.02,
-    bg: [0.36, -0.08, 0.42],
-    bd: [0.34, -0.1, 0.5],
-    veille: 1,
-  },
-  {
-    ecart: -0.04,
-    pas: 0.12,
-    plie: 0.04,
-    appui: 0.035,
-    libre: 0.2,
-    buste: 0,
-    bg: [0.2, -0.02, 0.4],
-    bd: [0.3, -0.18, 0.75],
-  },
-];
+const { ATTITUDES, ECART, TEMPS, PASSAGE, PIED } = CORPS_ATTENTES;
 const CHAMPS = ['ecart', 'pas', 'plie', 'appui', 'libre', 'buste'];
-const ECART = { ecart: 0.03, pas: 0.05, plie: 0.05, appui: 0.012, libre: 0.06, buste: 0.03, bras: 0.09 };
-const TEMPS = [3.5, 9]; // s : durée d'une attitude
-const PASSAGE = 0.55; // s : durée du changement
-const PIED = 0.2; // s : pied levé pendant le changement
-
 const alea = (e) => (Math.random() * 2 - 1) * e;
 
 /* attitude tirée au sort, avec un écart propre et, une fois sur deux, en miroir */

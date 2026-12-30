@@ -1,15 +1,11 @@
 /* Teint : retire les grandes taches laissées par l'éclairage de la photo, et refait l'ombre de barbe d'un seul tenant.
    Seules les grandes variations changent : grain, rides, sourcils et poils restent ceux de la photo. */
+import { SCAN_TEINT } from '../jeu/reglages/scan.js';
 import { borne, doux } from './calculs.js';
 import { conflits, patron } from './implantation.js';
 import { raccorder } from './couture.js';
 
-const GARDE = 0.15; // part des variations d'origine conservée
-const FLOU = 0.028; // rayon du flou, en fraction du patron
-const PAS = 4; // le calcul se fait sur une grille 4 fois plus petite
-const LIMITE = 0.95; // correction la plus forte, en logarithme
-const CERNES = 0.55; // part retirée de l'ombre des paupières
-const BARBE = { seuil: 0.16, max: 0.75 }; // assombrissement à partir duquel on voit une barbe, et sa force la plus grande
+const { GARDE, FLOU, PAS, LIMITE, CERNES, BARBE, LEVRES } = SCAN_TEINT;
 const lin = (x) => Math.pow(x / 255, 2.2);
 const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
 
@@ -145,8 +141,6 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
   return crane;
 }
 
-/* Lèvres : jamais plus bleues ou plus vertes que la peau, défaut courant sous une lumière colorée. */
-const LEVRES = [0, -0.3, -0.35]; // écart à la peau par rapport au rouge, en logarithme
 function rosirLevres(d, S, K, g, P, ton) {
   const m = new Float32Array(g * g),
     s = [0, 0, 0, 0];

@@ -1,17 +1,10 @@
 /* Écart entre les deux pieds : les captures croisent souvent les jambes en pivot ou à petite vitesse, ce qui se voit
    comme une pose tordue. Ici, chaque pied reste de son côté. */
+import { CORPS_ECARTEMENT } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { damp } from './calculs.js';
 
-const LENT_MS = 3.2; // m/s : jusque-là, l'écart de marche s'applique en entier
-const VITE_MS = 5.5; // m/s : au-delà, on laisse la foulée d'origine
-const ECART_LENT = 0.16; // m entre les chevilles, à petite vitesse
-const ECART_VITE = -0.02; // m : en course, les pieds se posent presque sur une même ligne
-const TOLERANCE = 0.05; // m : un appui ne se rompt que si le croisement est net
-const SOUPLESSE = 22; // 1/s : rapidité du décalage, assez lente pour ne pas faire de saut
-const MAXI = 0.35; // m : au-delà, la jambe se tordrait
-const PETIT_PAS_S = 0.16; // s : durée du pas qui remet un pied à sa place
-
+const { LENT_MS, VITE_MS, ECART_LENT, ECART_VITE, TOLERANCE, SOUPLESSE, MAXI, PETIT_PAS_S } = CORPS_ECARTEMENT;
 const axe = new THREE.Vector3();
 const avant = new THREE.Vector3();
 const hanche = new THREE.Vector3();

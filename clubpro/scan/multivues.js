@@ -1,12 +1,10 @@
 /* Forme du visage tirée de toutes les vues du scan : biais du repère selon l'angle, puis écart en relief de chaque point.
    Unités : cm dans le repère de la tête, pixels dans l'image. */
+import { SCAN_MULTIVUES } from '../jeu/reglages/scan.js';
 import { borne } from './calculs.js';
 
 export const NB_POINTS = 468;
-const PRECISION_CM = 0.1; // écart habituel d'un point du repère bien placé
-const SOUPLESSE_CM = 0.35; // écart permis entre le modèle et la vraie tête
-const ABERRANT_CM = 0.3; // au-delà, le point pèse de moins en moins
-const ECART_MAX_CM = 1.6;
+const { PRECISION_CM, SOUPLESSE_CM, ABERRANT_CM, ECART_MAX_CM, ANGLES_FORME, ECART_ANGLE, LACET_FORME } = SCAN_MULTIVUES;
 const PAS_COMPACT = 2000; // écarts rangés en 1/2000 cm
 
 /* Biais et confiance d'un point pour une vue tournée de `lacet` degrés, interpolés entre les angles mesurés. */
@@ -93,10 +91,6 @@ export function sortirEcarts(t) {
   return Float32Array.from(new Int16Array(octets.buffer), (x) => x / PAS_COMPACT);
 }
 
-/* Vues qui donnent la forme : une par angle, sans dépasser 36° où le repère devient trop faux. Rend leurs rangs. */
-const ANGLES_FORME = [0, -15, 15, -30, 30];
-const ECART_ANGLE = 9; // degrés
-const LACET_FORME = 36;
 export function vuesDeForme(vues) {
   const pris = [];
   for (const angle of ANGLES_FORME) {

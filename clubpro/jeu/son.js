@@ -1,14 +1,10 @@
 /* Son : vrais enregistrements de tribunes, mélangés en direct. La rumeur suit le danger, les chants reviennent dans les temps calmes,
    chaque choc de ballon est placé dans l'espace et renvoyé par les tribunes. Entrées : son.play(nom), son.at(nom,x,z), son.update(). */
+import { SON } from './reglages/son.js';
 import { lireSuivi } from './chargement.js';
 
-/* Durée des boucles, en secondes ; mêmes valeurs dans outils/son/fabriquer.py. */
-export const BOUCLE = { amb: 28, tension: 22 };
-/* On saute le début du mp3 : son raccord n'est pas net. */
-const DEBUT_BOUCLE = 0.12;
-/* Claquements qui accélèrent jusqu'à la clameur : joués une seule fois, et sur nos corners. */
-const CHANTS_CORNER = [1, 2];
-const FONDU_CHANT = 1.9;
+const { DEBUT_BOUCLE, CHANTS_CORNER, FONDU_CHANT, SEUIL_PLAFOND, PLAFOND, ENTREE_MAX } = SON;
+export const { BOUCLE } = SON;
 /* « but », « but1 », « but2 »... forment la famille « but » : on demande la famille, la variante est tirée au sort. */
 const familles = {};
 const derniere = {};
@@ -29,10 +25,6 @@ let ac = null,
   clap = 0;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   rnd = (a, b) => a + Math.random() * (b - a);
-/* Plafond de sortie : rien ne change sous 0,7, puis la courbe se couche vers 0,98. But, poteau et sifflet peuvent tomber ensemble. */
-const SEUIL_PLAFOND = 0.7;
-const PLAFOND = 0.98;
-const ENTREE_MAX = 3;
 function plafond() {
   const n = 6001;
   const courbe = new Float32Array(n);

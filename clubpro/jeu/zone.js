@@ -1,18 +1,8 @@
 /* Zone conseillée : un disque au sol là où la tactique attend le joueur, et une pointe autour de lui pour la trouver. */
+import { ZONE } from './reglages/interface.js';
 import * as THREE from 'three';
 
-const COULEUR = 0x4fc3ff; // bleu : ni le jaune du joueur, ni le vert et le rouge du ballon
-const RAYON_M = 2.6;
-const DEDANS_M = 3.4; // arrivé : la zone s'efface presque
-const DEHORS_M = 5; // reparti : elle revient
-const RYTHME_S = 0.3; // la place est recalculée à ce rythme
-const BOUGE_M = 1.5; // en dessous, la zone ne se déplace pas : elle ne doit pas trembler
-const SUIVI = 3; // 1/s
-const SAUT_M = 14; // plus loin, elle réapparaît ailleurs au lieu de traverser le terrain
-const APPARITION = 5; // 1/s
-const POINTE_M = 1.15; // de la pointe au joueur
-const FORCE = { dehors: 0.6, dedans: 0.12, pointe: 0.7 };
-
+const { COULEUR, RAYON_M, DEDANS_M, DEHORS_M, RYTHME_S, BOUGE_M, SUIVI, SAUT_M, APPARITION, POINTE_M, FORCE } = ZONE;
 function motif() {
   const n = 256;
   const c = document.createElement('canvas');
