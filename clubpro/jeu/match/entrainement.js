@@ -35,7 +35,7 @@ function trainReset(w) {
   w.owner = h;
   w.possTeam = 0;
   w.trainK = w.kickId;
-  h.stamina = 1;
+  h.stamina = h.jus = 1;
   ev(w, 'serie');
 }
 

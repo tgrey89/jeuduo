@@ -13,20 +13,27 @@ const dedans = (p, bord = 0.9) => Math.abs(p[0]) < bord && Math.abs(p[1]) < 0.98
 const court = (camera, vitesse, souffle, n) => `(() => { const { w } = __g; const h = w.human; __g.cam = '${camera}';
   Object.assign(h, { x: -4, z: -18 * w.dir, fx: 0, fz: w.dir, aBout: false });
   for (let i = 0; i < ${n}; i++) { w.mode = 'play'; w.restart = null; w.owner = w.players.find((p) => p.team === 0 && p !== h);
-    h.stamina = ${souffle}; Object.assign(h, { vx: 0, vz: ${vitesse} * w.dir, fx: 0, fz: w.dir });
+    h.jus = ${souffle}; Object.assign(h, { vx: 0, vz: ${vitesse} * w.dir, fx: 0, fz: w.dir });
     if (h.z * w.dir > 14) h.z = 14 * w.dir;
     Object.assign(w.ball, { x: 2, y: .11, z: h.z + 7 * w.dir, vx: 0, vz: 0 }); __g.tick(1 / 60); } return 1; })()`;
+
+/* clavier : avancer en sprintant, ou tout relâcher */
+const touches = (appui) => `for (const code of ['KeyW', 'ShiftLeft'])
+  dispatchEvent(new KeyboardEvent('${appui ? 'keydown' : 'keyup'}', { code, bubbles: true })); 1`;
 
 async function champ(p, nom) {
   await p.ev(`__g.start(null); for (let i = 0; i < 30; i++) __g.tick(1 / 60); 1`);
   await p.shot(nom + '_presentation');
   for (const camera of ['pro', 'tele', 'large']) {
-    for (const [cas, v, s] of [
-      ['trot', 5, 0.9],
-      ['sprint', 7.7, 0.9],
-      ['fatigue', 4.3, 0.02],
+    for (const [cas, v, s, n] of [
+      ['trot', 5, 0.9, 100],
+      ['sprint', 7.7, 0.9, 70],
+      ['sprintlong', 7.7, 0.5, 300],
+      ['fatigue', 4.3, 0.02, 100],
     ]) {
-      await p.ev(court(camera, v, s, 100));
+      await p.ev(touches(cas.startsWith('sprint')));
+      await p.ev(court(camera, v, s, n));
+      await p.ev(touches(false));
       const ou = await p.ev(OU);
       controle(`${nom} ${camera} ${cas} : joueur visible`, dedans(ou), ou);
       await p.shot(`${nom}_${camera}_${cas}`);

@@ -272,7 +272,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 ## v62 : corrections du testeur, jambes croisées, sprint et fatigue
 
 - Jambes (`joueurs/ecartement.js`) : les captures croisent les pieds en pivot et à petite vitesse. Chaque pied reste de son côté (16 cm entre les chevilles jusqu'à 3,2 m/s, presque rien en course) ; un appui croisé refait un petit pas. Pieds croisés entre 0,4 et 1,5 m/s : 14 % des images avant, moins de 1 % après (`croise.mjs`).
-- Souffle (`match/humain.js`) : vide, le joueur est « à bout » (`aBout`) jusqu'à 14 % de souffle : plus de sprint, et la course normale perd jusqu'à 24 %. Barre rouge. Joueur humain seulement ; les bots ralentissaient déjà.
+- Souffle (remplacé en v77 par deux jauges, `match/endurance.js`) : vide, le joueur est « à bout » (`aBout`) jusqu'à 14 % de souffle : plus de sprint, et la course normale perd jusqu'à 24 %. Barre rouge. Joueur humain seulement ; les bots ralentissaient déjà.
 - Image (`jeu/effort.js`) : en sprint, caméra rapprochée, léger balancement au rythme des pas, flou des bords plus fort ; à bout de souffle, image brouillée et bords sombres qui respirent. Dans les trois vues. Rien si les effets sont coupés ; pas de balancement si le téléphone demande moins d'animations.
 - Coup franc, corner, touche pour le joueur : la consigne « À vous » reste affichée, ÉPAULE disparaît, le chronomètre attend.
 - Gardien : barre et filets cachés dans sa vue (`stadium.ouvrirCage`), il reste cadré en vertical. Défis ramenés à 2 arrêts ou un ballon capté.
@@ -409,6 +409,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mesures sur PC, 844 × 390 : 381 000 triangles et 16,5 à 20,2 ms par image en v75 ; 386 000 à 408 000 triangles et 17,3 à 22,5 ms en v76 (trois passages). Changer de stade : 0,3 à 0,6 s au début du match. Jamais mesuré sur iPhone.
 - Contrôles : `stades.mjs` (vues), `stades_cout.mjs` (coût), `toit.mjs` (tous les stades, caméras tactique et télé). `__g.visite('corons')` ouvre un stade.
 
+## v77 : deux jauges d'endurance
+
+- Demande de Thibaut. Tout est dans `match/endurance.js`, pour le joueur humain seulement ; les bots gardent `stamina` seule.
+- `jus`, énergie du moment (barre verte) : environ 7,5 s de sprint, presque pleine après 7 s au calme, deux fois plus lente en trottinant. Vide : barre rouge, plus de sprint, course à moins de 5 m/s, vue trouble, bords assombris, tir moins précis (« À bout de souffle » dans la vignette de visée) et moins fort.
+- `stamina`, endurance du match (barre bleue) : ne remonte jamais. Plus elle baisse, moins `jus` se remplit et plus lentement. En fin de match simulé : 0,61 en économisant, 0,56 en jouant normalement, 0,49 en sprintant sans arrêt.
+- Départ de sprint après 0,8 s de calme : accélération plus forte pendant 1,1 s (6,5 m/s en 0,85 s au lieu de 1,01 s).
+- Caméra : flou et balancement commencent à un peu plus de la moitié et montent quand le sprint dure (`effortLong`, de 1,6 à 4,2 s). Aucun effet de sprint si le joueur ne sprinte pas vraiment. Vue tactique toujours stable.
+- Contrôles : `endurance.js` (node), `effort.mjs` avec sprint court et long. 100 matchs entre bots : identiques à la v76.
+- Piège : regrouper deux soustractions en une change l'arrondi et donc la suite d'un match. Les 100 matchs identiques l'ont montré.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
@@ -418,7 +428,6 @@ Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéq
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
 - Clubs : Bastion à renforcer si la faiblesse se confirme.
-- Demandé par Thibaut, deux jauges d'endurance. Globale : baisse pendant tout le match. Instantanée : permet les accélérations, se vide et se recharge. Vide, le bouton sprint ne donne qu'un trot léger, sans mouvement de caméra. Début de sprint : pointe d'accélération, puis vitesse de pointe. Sprint long : flou et tremblement plus forts. Énergie basse : vue trouble, vision sur les côtés réduite, tirs moins bons.
 - Demandé par Thibaut : taille des joueurs réglable et tailles au hasard ; taille et poids jouent sur les qualités.
 - Joueuses : le texte du sponsor est serré sur le buste.
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.

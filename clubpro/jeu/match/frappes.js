@@ -9,6 +9,7 @@ import { skill } from './dribbles.js';
 import { botKick } from './bots.js';
 import { startDive } from './gardien.js';
 import { DUREE, detourneAppel, entendAppel } from './appel.js';
+import { fatigueDe } from './endurance.js';
 
 /* ---------- Trajectoires calculées ---------- */
 let _tp = 0;
@@ -367,6 +368,7 @@ function shotPlan(w, h, c) {
     sd = gd < 0 ? 1 : -1;
   const ps = Math.hypot(h.vx, h.vz),
     set = !!w.restart,
+    las = fatigueDe(h),
     first = !w.owner && !set,
     aimed = c.u !== undefined;
   let fp = Math.acos(clamp(ax * h.fx + az * h.fz, -1, 1));
@@ -380,6 +382,7 @@ function shotPlan(w, h, c) {
     ['Sous pression', !set && near < 1.6 ? 0.9 : 0],
     ['Trop fort', 0.7 * p + over * 2.4],
     ['Reprise directe', first ? 1.3 : 0],
+    ['À bout de souffle', set ? 0 : 1.7 * las],
   ];
   let err = 0.75;
   for (const e of E) err += e[1];
@@ -399,7 +402,7 @@ function shotPlan(w, h, c) {
     ty = Math.max(0.12, heightFor(p) * far);
   }
   const tx = (aimed ? sd * u : (gd < 0 ? -1 : 1) * -u) * (P.GW / 2);
-  let v = 10.5 + 21 * Math.pow(p, 0.8) + 0.25 * A.shot;
+  let v = (10.5 + 21 * Math.pow(p, 0.8) + 0.25 * A.shot) * (set ? 1 : 1 - 0.14 * las);
   if (style === 'fin') v *= 0.86;
   if (ras) {
     ty = 0.13;

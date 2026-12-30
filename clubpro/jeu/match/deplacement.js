@@ -1,4 +1,5 @@
 /* Course, appuis et placement des joueurs. */
+import { elanDepart } from './endurance.js';
 import { P, clamp, vOf, xOf, zOf } from './base.js';
 import { VIF } from './dribbles.js';
 import { charge, contact } from './duels.js';
@@ -77,7 +78,12 @@ function move(p, dx, dz, vmax, dt) {
   p.ix += (dx * vmax - p.ix) * f;
   p.iz += (dz * vmax - p.iz) * f;
   const sp = Math.hypot(p.vx, p.vz),
-    g0 = (p.isHuman ? 1.08 : 1) * (p.beat > 0 ? 0.3 : 1) * (p.stag > 0 ? 0.4 : 1) * (p.burst > 0 ? 1.3 : 1),
+    g0 =
+      (p.isHuman ? 1.08 : 1) *
+      (p.beat > 0 ? 0.3 : 1) *
+      (p.stag > 0 ? 0.4 : 1) *
+      (p.burst > 0 ? 1.3 : 1) *
+      elanDepart(p),
     g = g0 * p.mv.acc * (p.sk && p.sk.kind !== 'feinte' ? 1.7 : 1),
     gt = g0 * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.6 : 1);
   let ax = p.ix - p.vx,

@@ -1,6 +1,7 @@
 /* Gestes techniques. */
 import { clamp, ev, rot } from './base.js';
 import { elan } from './arrets.js';
+import { depense, souffleDe } from './endurance.js';
 import { nearestOpp } from './deplacement.js';
 
 /* ---------- Dribbles ----------
@@ -28,7 +29,7 @@ const strength = (w, p) =>
   (p.isHuman ? 1 + 0.025 * (w.attr.def - 3) : (p.team === 1 ? [0.9, 1, 1.08][w.lv] : 1) * (1 + 0.05 * w.q[p.team])) *
   (p.shield ? 1.2 : 1) *
   (p.stag > 0 ? 0.55 : 1) *
-  (0.85 + 0.15 * p.stamina);
+  (0.85 + 0.15 * souffleDe(p));
 
 function skillKind(p, dx, dz) {
   const m = Math.hypot(dx, dz);
@@ -78,11 +79,12 @@ function skill(w, p, dx, dz, force) {
   p.skE = w.t + K.T;
   p.flash = Math.max(0, (p.flash || 0) - (w.t - (p.flashT || 0)) / 7) + (ench ? 0.35 : 1);
   p.flashT = w.t;
-  p.stamina = Math.max(0, p.stamina - 0.025 - 0.02 * p.flash); // flash : gestes enchaînés, de plus en plus lisibles et fatigants
+  depense(p, 0.025);
+  depense(p, 0.02 * p.flash); // flash : gestes enchaînés, de plus en plus lisibles et fatigants
 
   let won = 0;
   const adresse = p.isHuman ? w.attr.drib : p.team === 1 ? [1.6, 2.4, 3.2][w.lv] : 2.4;
-  if (K.r && w.rnd() < Math.max(0.03, K.r - 0.075 * adresse - (p.stamina < 0.2 ? -0.15 : 0))) {
+  if (K.r && w.rnd() < Math.max(0.03, K.r - 0.075 * adresse - (souffleDe(p) < 0.2 ? -0.15 : 0))) {
     // raté : le ballon s'échappe
     p.sk = null;
     p.skT = 0.7;
@@ -117,7 +119,7 @@ function skill(w, p, dx, dz, force) {
       (q.mv.turn - 1) * 0.5;
     if (same) P *= 0.45;
     P *= Math.pow(0.78, p.flash - 1);
-    if (p.stamina < 0.2) P *= 0.6;
+    if (souffleDe(p) < 0.2) P *= 0.6;
     P += 0.09 * ((p.combo || 1) - 1);
     q.seenK = kind;
     q.seenT = w.t;

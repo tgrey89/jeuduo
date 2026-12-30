@@ -18,6 +18,7 @@ import { stepRestart } from './remises.js';
 import { startShootout, stepShootout } from './tirs_au_but.js';
 import { trainReset } from './entrainement.js';
 import { humeurs } from './variete.js';
+import { neuve, respire } from './endurance.js';
 
 function mkPlayer(team, slot, w) {
   const f = FORM[slot];
@@ -39,6 +40,7 @@ function mkPlayer(team, slot, w) {
     touchCd: 0,
     kickCd: 0,
     stamina: 1,
+    ...neuve(),
     beat: 0,
     burst: 0,
     stag: 0,
@@ -353,6 +355,7 @@ function step(w, inp, dt) {
       p.stamina = Math.max(0.35, p.stamina - ((dt / (2 * w.halfLen)) * 0.85 * Math.hypot(p.vx, p.vz)) / 6);
       p.vmax = p.v0 * (0.87 + 0.13 * p.stamina);
     }
+    if (p.isHuman) respire(w, p, dt);
     if (p.kickAnim > 0) p.kickAnim = Math.max(0, p.kickAnim - dt * 3.2);
   }
   if (w.callT > 0) {

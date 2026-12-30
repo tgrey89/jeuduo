@@ -1440,14 +1440,20 @@ const BALLON_PROCHE_M = 3.5; // ballon dans les pieds ou presque : il doit reste
 /* secousse de la caméra au sprint, à bout de souffle et sur un choc ; tactique : image parfaitement stable */
 const SECOUSSE = { pro: 1.8, tele: 1, large: 0 };
 const BAS_LIBRE = -0.42; // haut des boutons en vertical, place à l'écran de -1 à 1
+/* effets du sprint : part dès le départ, et part ajoutée quand il se prolonge */
+const SPRINT_COURT = 0.55;
+const SPRINT_LONG = 0.75;
+const VOILE_BORDS = 1.1; // bords assombris du joueur à bout de souffle
 let dos = 0;
 let zk = 0.5,
-  vit = 0, // part de sprint, 0 à 1
+  vit = 0, // part de sprint, 0 à 1, plus forte quand il dure
   epuise = 0; // part de fatigue visible, 0 à 1
 function camera(b, h, dt, t) {
   vit = damp(
     vit,
-    state === 'play' && w && w.mode === 'play' ? cl((Math.hypot(h.vx, h.vz) - 5.9) / 1.8, 0, 1) : 0,
+    state === 'play' && w && w.mode === 'play' && (h.sprinting || h !== w.human)
+      ? cl((Math.hypot(h.vx, h.vz) - 5.9) / 1.8, 0, 1) * (SPRINT_COURT + SPRINT_LONG * SIM.effortLong(h))
+      : 0,
     2.6,
     dt,
   );
@@ -2090,7 +2096,8 @@ function conseille(dt, mode) {
 const couleurCarte = (k) => (lum(main(k)) < 0.12 ? k.mot : main(k));
 const v3 = new THREE.Vector3(),
   tag = $('tag'),
-  tagB = tag.querySelector('i b');
+  tagB = tag.querySelector('.jus b'),
+  tagM = tag.querySelector('.match b');
 const LB = {
   a: ['PASSE', 'PROF.', 'CENTRE', 'TIR'],
   m: ['APPEL', 'APPEL PROF.', 'DEMANDE CENTRE', 'TIRE !'],
@@ -2281,7 +2288,8 @@ function hud(dt) {
     for (const [id, k] of BOUTONS) $(id).classList.toggle('pret', k === prevu);
   }
   tx(tag.firstElementChild, performance.now() < motT ? motS : of ? 'HORS-JEU' : prevu ? PRET[prevu] : C.name);
-  st(tagB, 'width', Math.round(h.stamina * 50) * 2 + '%');
+  st(tagB, 'width', Math.round(h.jus * 50) * 2 + '%');
+  st(tagM, 'width', Math.round(h.stamina * 50) * 2 + '%');
   tag.classList.toggle('vide', !!h.aBout);
 }
 /* ---------- Figures ---------- */
@@ -3584,7 +3592,7 @@ export function tick(dt, adapt) {
       souffle = 0.8 + 0.2 * Math.sin(T * 3.5);
     const pres = camMode() === 'pro' ? 0.72 : 1; // de près, le même flou cache davantage le jeu
     flou(vu ? vit * (camMode() === 'pro' ? 1 : 0.75) : 0, vu ? epuise * souffle * pres : 0, ql <= 2 && C.rendu !== '0');
-    st($('fat'), 'opacity', vu ? (epuise * souffle * 0.75 * pres).toFixed(2) : '0');
+    st($('fat'), 'opacity', vu ? (epuise * souffle * VOILE_BORDS * pres).toFixed(2) : '0');
   }
 }
 /* Qualité automatique : cinq niveaux. On baisse si les images sont en retard, de préférence quand le ballon est arrêté ;
