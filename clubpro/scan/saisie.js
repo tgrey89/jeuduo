@@ -4,14 +4,40 @@ import { ouvrir } from './repere.js';
 import { trieur } from './tri.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
 export { trieur };
+const PHOTO_MAX = 2400; // pixels : une photo de téléphone en a 4000 à 8000, soit 50 à 190 Mo une fois ouverte
+const PHOTOS_MAX = 20;
+const PAUSE_MS = 40; // laisse le navigateur rendre la mémoire de la photo précédente
+const grande = document.createElement('canvas'),
+  gg = grande.getContext('2d', { willReadFrequently: true });
 const toile = document.createElement('canvas'),
   tg = toile.getContext('2d', { willReadFrequently: true });
-function image(src, w, h, max) {
+function image(src, w, h, max, vers = toile) {
   const k = Math.min(1, max / Math.max(w, h));
-  toile.width = Math.round(w * k);
-  toile.height = Math.round(h * k);
-  tg.drawImage(src, 0, 0, toile.width, toile.height);
-  return toile;
+  vers.width = Math.round(w * k);
+  vers.height = Math.round(h * k);
+  (vers === toile ? tg : gg).drawImage(src, 0, 0, vers.width, vers.height);
+  return vers;
+}
+/* Images de travail remises à zéro : leur mémoire est rendue. */
+export function vider() {
+  for (const c of [grande, toile, coupe]) c.width = c.height = 0;
+}
+/* Ouvre la photo, la réduit et la relâche aussitôt. Rend faux si elle est illisible. */
+async function reduire(f) {
+  const u = URL.createObjectURL(f);
+  const i = new Image();
+  try {
+    i.src = u;
+    await i.decode();
+    image(i, i.naturalWidth, i.naturalHeight, PHOTO_MAX, grande);
+    return true;
+  } catch (e) {
+    console.warn(e);
+    return false;
+  } finally {
+    i.src = '';
+    URL.revokeObjectURL(u);
+  }
 }
 const pixels = () => tg.getImageData(0, 0, toile.width, toile.height);
 /* Vue recadrée autour de la tête, reprise dans l'image d'origine : plus de détail de peau pour moins de mémoire. */
@@ -50,21 +76,15 @@ const plein = (src, w, h) => (v) => {
 export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
   const M = await ouvrir(suivi);
   let vu = 0;
-  for (const f of fichiers) {
-    const u = URL.createObjectURL(f),
-      i = new Image();
-    try {
-      i.src = u;
-      await i.decode();
-      image(i, i.naturalWidth, i.naturalHeight, 1400);
-      const v = M.voir(toile);
-      if (v) {
-        vu++;
-        tri.ajoute(v, pixels(), plein(i, i.naturalWidth, i.naturalHeight));
-      }
-    } finally {
-      URL.revokeObjectURL(u);
+  for (const f of [...fichiers].slice(0, PHOTOS_MAX)) {
+    if (!(await reduire(f))) continue;
+    image(grande, grande.width, grande.height, 1400);
+    const v = M.voir(toile);
+    if (v) {
+      vu++;
+      tri.ajoute(v, pixels(), plein(grande, grande.width, grande.height));
     }
+    await attend(PAUSE_MS);
   }
   if (!vu) throw Error('visage');
   return tri;

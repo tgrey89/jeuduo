@@ -21,6 +21,13 @@ export async function charge(nom, suivi) {
     await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
   );
 }
+/* Rend la mémoire du moteur (plus de 100 Mo). À appeler avant de fabriquer le visage : un téléphone n'a pas la place
+   pour les deux, il relance la page. Le prochain scan le rouvre. */
+export async function fermer() {
+  const ouvert = pret;
+  pret = null;
+  if (ouvert) (await ouvert.catch(() => null))?.fermer();
+}
 export const POIDS = 7.8e6;
 export function ouvrir(suivi = () => {}) {
   return (pret =
@@ -34,17 +41,25 @@ export function ouvrir(suivi = () => {}) {
         charge('modele.json', s),
       ]);
       self.Module = { wasmBinary: wasm.buffer };
+      const dessin = document.createElement('canvas');
       const f = await V.FaceLandmarker.createFromOptions(
         { wasmLoaderPath: ici + 'moteur.js', wasmBinaryPath: ici + 'moteur.wasm' },
         {
           baseOptions: { modelAssetBuffer: modele, delegate: 'CPU' },
-          canvas: document.createElement('canvas'),
+          canvas: dessin,
           runningMode: 'IMAGE',
           numFaces: 1,
           minFaceDetectionConfidence: 0.5,
         },
       );
       return {
+        fermer() {
+          f.close();
+          /* son contexte graphique aussi : Safari en permet peu, et finit par couper celui du jeu */
+          const g = dessin.getContext('webgl2') || dessin.getContext('webgl');
+          g?.getExtension('WEBGL_lose_context')?.loseContext();
+          dessin.width = dessin.height = 1;
+        },
         voir(img) {
           const w = img.videoWidth || img.naturalWidth || img.width,
             h = img.videoHeight || img.naturalHeight || img.height,

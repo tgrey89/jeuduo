@@ -454,6 +454,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôle : `maitrise.js`. `endurance.js` compare des façons de jouer : lui donner au moins 4 matchs, avec 2 le hasard peut le faire échouer.
 
 
+## v82 : scan du visage plus léger
+
+- Signalé par Thibaut : l'application redémarrait sur iPhone en chargeant quelques photos. Cause probable, jamais reproduite sur PC : trop de mémoire, Safari relance alors la page.
+- Chaque photo est réduite à 2400 pixels puis relâchée aussitôt (`reduire`, `scan/saisie.js`), 20 au plus ; une photo illisible est ignorée au lieu d'arrêter le scan.
+- Le moteur de repérage est fermé avant la fabrication du visage et après chaque scan (`fermer`, `scan/repere.js`), avec son contexte graphique. Il se rouvre au scan suivant.
+- Seul le visage « moi » garde sa version fine en mémoire (`allege`, `scan/ecran.js`) ; les autres n'ont que la version légère du match.
+- Mesuré sur PC, 7 photos de 12 millions de points, mémoire de la page après nettoyage : 525 Mo avant, 418 après un scan ; 558 et 452 après trois. Pendant la fabrication, le pic reste élevé (760 à 910 Mo) : si l'iPhone redémarre encore, réduire là, dans `peindre` et `finir` (`scan/tete.js`).
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

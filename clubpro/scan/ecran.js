@@ -1,5 +1,6 @@
 /* Écran « Scanner mon visage » : de la saisie à la fiche enregistrée. Les visages restent dans ce navigateur (12 au plus). Chacun a un nom, un numéro et un rôle : moi, coéquipier, adversaire ou au repos. */
-import { depuisPhotos, depuisVideo, enDirect, trieur } from './saisie.js';
+import { depuisPhotos, depuisVideo, enDirect, vider } from './saisie.js';
+import { fermer } from './repere.js';
 import { NB_ANGLES } from './tri.js';
 import { peau, cheveux, teinte } from './visage.js';
 import { construire } from './tete.js';
@@ -190,7 +191,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     if (!V.length) throw Error('visage');
     if (Math.abs(V[0].lacet) > 20) throw Error('face');
     msg('Construction du visage…', 1);
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 150)); // affiche le message et laisse rendre la mémoire du repérage
     const f = V[0],
       pe = peau(f),
       brut = cheveux(f, pe) || hautes(f, pe),
@@ -232,6 +233,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     );
   }
   const suivi = (p) => msg(p < 1 ? 'Préparation du scanner, ' + Math.round(p * 100) + ' %' : 'Recherche du visage…', p);
+  const rendMemoire = async () => {
+    vider();
+    await fermer();
+  };
   async function lance(f) {
     if (occ) return;
     occ = true;
@@ -242,11 +247,13 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       await carteVisage();
       const t = await f();
       await q;
+      await rendMemoire();
       await construit(t);
     } catch (e) {
       console.error(e);
       msg(ERR[e.message] || 'Le scan a échoué. Vérifiez la connexion et réessayez.');
     } finally {
+      await rendMemoire();
       occ = false;
     }
   }
@@ -306,6 +313,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       if (er.message === 'camera') $('sLive').hidden = true;
     } else if (t) lance(async () => t);
     else msg('');
+    if (!t) await rendMemoire();
   };
   $('lStop').onclick = () => {
     if (stop) stop.on = true;
@@ -456,6 +464,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       jeter(old.v);
       jeter(old.b);
     }
+    allege();
     ecrit();
   };
   $('bScan').onclick = () => {
@@ -497,6 +506,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     ecrit();
     liste();
     redessine();
+    allege();
   };
   function liste() {
     const m = (t, o, on) => {
@@ -559,12 +569,21 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
           cartes();
           liste();
           redessine();
+          allege();
         };
         z.append(t, s);
         d.append(b, z);
         return d;
       }),
     );
+  }
+  /* seul « moi » garde sa version fine en mémoire ; à appeler après redessine, quand plus personne ne la porte */
+  function allege() {
+    for (const [id, p] of Object.entries(prets)) {
+      if (id === actifId() || !p.v) continue;
+      jeter(p.v);
+      p.v = null;
+    }
   }
   /* chaque visage préparé a son numéro : un visage refait en reçoit un nouveau */
   let serie = 0;
@@ -585,7 +604,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
       return (p.v = p.v || preparer({ ...L.find((f) => f.id === C.vis), img: p.img, yeuxImg: p.yi, dens: p.dens }));
     },
     /* change dès que la liste des visages d'un rôle change */
-    cle: (role) => L.filter((f) => f.role === role && f.m === 2 && prets[f.id]).map((f) => [f.nom, f.num, numero(prets[f.id])]),
+    cle: (role) =>
+      L.filter((f) => f.role === role && f.m === 2 && prets[f.id]).map((f) => [f.nom, f.num, numero(prets[f.id])]),
     /* visages à donner aux autres joueurs : version allégée, préparée une fois */
     bots(role) {
       return L.filter((f) => f.role === role && f.m === 2 && prets[f.id]).map((f) => {
