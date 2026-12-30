@@ -437,6 +437,12 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Caméra des tirs au but : fixe, derrière le tireur, quel que soit le réglage ; sauf pour le gardien humain face au tir, qui garde la sienne. Boutons, nom du joueur et mini-carte cachés quand on regarde. Nom du tireur annoncé.
 - Contrôle : `tirs_au_but.js`. 60 séances : 631 tirs mal orientés sur 631 avant, 0 après ; 75 % marqués dans les deux cas. 100 matchs : 248 buts avant, 252 après.
 
+## v80 : trot sans sprint, accélération au sprint
+
+- Demande de Thibaut. Joueur humain de champ : sans sprint 4,3 m/s (5,6 avant) et prise de vitesse réduite à 65 % ; au sprint 7,7 m/s, atteints en une seconde environ, départ plus vif (`DEPART` 0,4). Les aides (contenir, recevoir, rattraper son ballon) ne donnent plus la vitesse du sprint sans le bouton.
+- Flou de vitesse dès le départ du sprint (`pointe` dans `game.js`), puis de nouveau quand il dure. Le tremblement de caméra reste réservé au sprint qui dure. Image nette au trot.
+- Contrôles : `endurance.js`, `effort.mjs`. 10 matchs entre bots identiques à la v79.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

@@ -7,6 +7,11 @@ import { steerBall } from './bots.js';
 import { humanKeeper } from './gardien.js';
 import { depense, sprinte, vitesseMax } from './endurance.js';
 
+/* m/s sans sprint : contre un porteur, vers une passe qui arrive, vers son propre ballon trop loin du pied */
+const CONTENIR = 4.8;
+const RECEVOIR = 5;
+const RATTRAPER = 5.2;
+
 /* ---------- Joueur humain ---------- */
 function controlHuman(w, inp, dt) {
   const h = w.human;
@@ -64,7 +69,7 @@ function controlHuman(w, inp, dt) {
       h,
       o.x + (gx / gl) * 2.1 + o.vx * 0.35 + sx,
       o.z + (gz / gl) * 2.1 + o.vz * 0.35 + sz,
-      inp.sprint ? 6.8 : 5.8,
+      inp.sprint ? 6.8 : CONTENIR,
       dt,
       true,
     );
@@ -132,7 +137,7 @@ function controlHuman(w, inp, dt) {
           mm = idle ? q : Math.hypot(dx, dz);
         dx += ((bx / d) * mm - dx) * k;
         dz += ((bz / d) * mm - dz) * k;
-        if (mineP) vmax = Math.max(vmax, 6.4);
+        if (mineP) vmax = Math.max(vmax, h.sprinting ? 6.4 : RECEVOIR);
       }
     }
   }
@@ -145,7 +150,7 @@ function controlHuman(w, inp, dt) {
     if (d > 1.1) {
       dx = bx / d;
       dz = bz / d;
-      vmax = Math.max(vmax, h.vmax) * 1.04;
+      vmax = Math.max(vmax, h.sprinting ? h.vmax : RATTRAPER) * 1.04;
     }
   }
   if (w.owner === h && !w.cmd && !h.wind && m > 0.3 && Math.hypot(w.ball.x - h.x, w.ball.z - h.z) > 1.5) {

@@ -1,5 +1,5 @@
 /* Course, appuis et placement des joueurs. */
-import { elanDepart } from './endurance.js';
+import { elanDepart, reprise } from './endurance.js';
 import { P, clamp, vOf, xOf, zOf } from './base.js';
 import { VIF } from './dribbles.js';
 import { charge, contact } from './duels.js';
@@ -98,13 +98,13 @@ function move(p, dx, dz, vmax, dt) {
         d0 = p.isHuman ? 1.5 : TW.turn;
       if (dem > d0) al = Math.min(al, -Math.min(1, (dem - d0) / 3) * 5.5 * g * dt);
     } // virage serré : on freine pour tourner court, au lieu de glisser sur un grand arc
-    al = clamp(al, -8.8 * g * dt, Math.max(1.2, 8.6 * (1 - 0.085 * sp)) * g * dt);
+    al = clamp(al, -8.8 * g * dt, Math.max(1.2, 8.6 * (1 - 0.085 * sp)) * g * reprise(p) * dt);
     lt = clamp(lt, -9.2 * gt * dt, 9.2 * gt * dt);
     ax = ux * al - uz * lt;
     az = uz * al + ux * lt;
   } else {
     const d = Math.hypot(ax, az),
-      l = 8.6 * g * dt;
+      l = 8.6 * g * reprise(p) * dt;
     if (d > l) {
       ax *= l / d;
       az *= l / d;

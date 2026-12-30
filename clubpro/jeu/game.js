@@ -1494,7 +1494,9 @@ const vueTireur = () => w.so && w.so.i > 0 && !(w.human.line === 'G' && w.so.T !
 let dos = 0;
 let zk = 0.5,
   vit = 0, // part de sprint, 0 à 1, plus forte quand il dure
+  pointe = 0, // départ de sprint, 0 à 1 : flou seulement, la caméra ne tremble pas
   epuise = 0; // part de fatigue visible, 0 à 1
+const FLOU_DEPART = 1.1;
 function camera(b, h, dt, t) {
   vit = damp(
     vit,
@@ -1504,6 +1506,8 @@ function camera(b, h, dt, t) {
     2.6,
     dt,
   );
+  const part = state === 'play' && w && w.mode === 'play' && h.sprinting && Math.hypot(h.vx, h.vz) > 2;
+  pointe = damp(pointe, part ? SIM.departDe(h) : 0, part ? 9 : 5, dt);
   const enJeu = state === 'play' && w && !w.train && h === w.human;
   epuise = damp(epuise, enJeu ? SIM.fatigueDe(h) : 0, enJeu ? 1.6 : 6, dt);
   const po = portrait();
@@ -3674,7 +3678,11 @@ export function tick(dt, adapt) {
     const vu = state === 'play' || state === 'pause',
       souffle = 0.8 + 0.2 * Math.sin(T * 3.5);
     const pres = camMode() === 'pro' ? 0.72 : 1; // de près, le même flou cache davantage le jeu
-    flou(vu ? vit * (camMode() === 'pro' ? 1 : 0.75) : 0, vu ? epuise * souffle * pres : 0, ql <= 2 && C.rendu !== '0');
+    flou(
+      vu ? Math.max(vit, FLOU_DEPART * pointe) * (camMode() === 'pro' ? 1 : 0.75) : 0,
+      vu ? epuise * souffle * pres : 0,
+      ql <= 2 && C.rendu !== '0',
+    );
     st($('fat'), 'opacity', vu ? (epuise * souffle * VOILE_BORDS * pres).toFixed(2) : '0');
   }
 }
