@@ -51,6 +51,7 @@ Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
 
 ## Livrer
 
+0. `node outils/tests/verifier.mjs` doit finir par « TOUT EST BON » (`tout` avant une grosse livraison, `meme` après un rangement).
 1. Un sujet par version. Déplacer du code et changer le jeu sont deux commits différents.
 2. Un déplacement de code doit donner des empreintes identiques avant et après (`outils/tests/empreinte.js`, `empreinte_vue.mjs`).
 3. Règle du match modifiée : 100 matchs avant, 100 après (`outils/tests/bilan.js`).

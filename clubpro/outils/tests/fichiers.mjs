@@ -11,8 +11,9 @@ export default async ({ page }) => {
   const locaux = liste.filter((r) => r[2]);
   const perdus = liste.filter((r) => r[0] >= 400);
   console.log(`${locaux.length} fichiers du jeu chargés, introuvables : ${JSON.stringify(perdus)}`);
+  if (perdus.length) console.log('RATÉ, fichiers introuvables');
   for (const n of ['sons.json', 'pas.json', 'anims.json', 'moteur.json', 'modele.json', 'visages.json']) {
-    if (!locaux.some((r) => r[1].endsWith('/' + n))) console.log('jamais demandé :', n);
+    if (!locaux.some((r) => r[1].endsWith('/' + n))) console.log('RATÉ, jamais demandé :', n);
   }
   console.log('erreurs', JSON.stringify(p.err));
 };

@@ -31,7 +31,7 @@ const PARTENAIRE = `w.owner = w.players.find((p) => p.team === 0 && p !== h && p
 
 export default async ({ page, args }) => {
   for (const [l, h, nom] of ECRANS.filter((e) => !args[0] || e[2] === args[0])) {
-    const p = await page(l, h);
+    const p = await page(l, h, null, 'window.__hold=1'); // le temps n'avance que par tick : même résultat sur un PC chargé
     const etape = async (titre, situation, mot, bouton) => {
       const r = await p.ev(tient(situation, 14));
       controle(nom + ' ' + titre, r[0].startsWith(mot) && r[1] === bouton, r);

@@ -69,15 +69,19 @@ export default async ({ page, args }) => {
       await p.attendre(60);
     }
     const monte = suite.every((v, i) => !i || v >= suite[i - 1]);
+    if (!monte || suite.at(-1) !== 100) console.log('RATÉ', nom, 'barre de chargement');
     console.log(nom, 'prêt en', Date.now() - debut, 'ms ; monte toujours :', monte, JSON.stringify(suite));
     await p.attendre(700);
     console.log(nom, 'écran retiré :', await p.ev('intro.hidden'), '; erreurs', JSON.stringify(p.err));
     if (nom === 'portrait') {
+      if (p.err.length) console.log('RATÉ', nom, 'erreurs');
+      p.tolere = true; // panne voulue
       await p.c('Network.setBlockedURLs', { urls: ['*players.json*'] });
       await p.c('Page.navigate', { url: await p.ev('location.href') });
       await p.attendre(6000);
       await p.shot('panne');
-      console.log('panne :', await p.ev(`introTxt.textContent + ' | bouton ' + !introRe.hidden`));
+      const panne = await p.ev(`introTxt.textContent + ' | bouton ' + !introRe.hidden`);
+      console.log(/échoué/.test(panne) && /true/.test(panne) ? 'ok   ' : 'RATÉ ', 'panne :', panne);
     }
     await p.fermer();
   }
