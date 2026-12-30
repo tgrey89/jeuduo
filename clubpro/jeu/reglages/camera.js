@@ -29,7 +29,7 @@ export const EFFORT = {
   SEUIL_VISIBLE: 0.04, // au-dessous, aucun flou n'est dessiné
 };
 
-/* ---------- jeu/game.js ---------- */
+/* ---------- jeu/affichage/, jeu/partie/ ---------- */
 export const VUE = {
   /* Zone couverte par les ombres (m) : large en match ; à l'accueil, serrée sur l'équipe, sinon l'ombre du corps sur
    lui-même, trop grossière, raie les maillots. */
@@ -59,7 +59,7 @@ export const VUE = {
   ATTENTE_SONS_MS: 15000,
 };
 
-/* ---------- jeu/game.js, caméras du match ---------- */
+/* ---------- jeu/affichage/camera.js, caméras du match ---------- */
 /* recul et hauteur en m, champ en degrés */
 export const VUES = {
   tele: { recul: 37, hauteur: 12.6, champ: { portrait: 34, paysage: 21.5, petit: 19.5 } }, // petit : écran très bas
@@ -73,7 +73,7 @@ export const VUES = {
 };
 export const EFFET_SPRINT = { debut: 4.4, etendue: 1.2 }; // m/s : l'effet commence, puis il est entier 1,2 m/s plus haut
 
-/* ---------- jeu/game.js, caméras des menus ---------- */
+/* ---------- jeu/affichage/camera.js, caméras des menus ---------- */
 /* [distance m, hauteur caméra m, hauteur visée m, champ °, place à l'écran de -1 à 1, verticale] */
 export const CADRES_MENU = {
   menu: { portrait: [6.9, 1.4, 1.0, 31, 0, 0.12], paysage: [5.3, 1.2, 1.0, 27, 0.31, 0] },

@@ -12,7 +12,7 @@ export const AIDE = {
   COURSE_S: 1.2, // joystick tenu ce temps : le déplacement est compris
 };
 
-/* ---------- jeu/game.js, joystick et boutons ---------- */
+/* ---------- jeu/commandes/, joystick et boutons ---------- */
 export const JOYSTICK = {
   RAYON: 46, // px
   A_FOND: 1.05, // part du rayon où commence le mi-sprint

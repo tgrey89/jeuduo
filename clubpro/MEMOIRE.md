@@ -20,7 +20,11 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 |---|---|
 | `index.html` | écrans, réglages, aide |
 | `sim.js` | simulation du match, sans affichage, à 120 pas par seconde (`globalThis.SIM`) ; se teste seule sous node |
-| `game.js` | commandes, caméra, rendu, menus |
+| `game.js` | assemblage : branche les menus, charge les données, lance la boucle, `window.__g` pour les contrôles |
+| `partie/` | `etat.js` (ce qui est partagé : `etat.w` le match, `etat.phase`...), `deroule.js` (début, pause, fin), `image.js` (`tick`), `evenements.js`, `ralenti.js`, `effectif.js` (figures), `tenues.js`, `lieu_match.js`, `sauvegarde.js` (`C`), `mesures.js` |
+| `commandes/` | `joystick.js`, `ordres.js` (PASSE, PROF., CENTRE, TIR, SPRINT), `visee.js`, `gestes.js`, `clavier.js` (et manette), `boutons.js` (places), `doigts.js` (ce qui est tenu) |
+| `affichage/` | `scene.js`, `camera.js`, `pose.js`, `tableau.js` (score, repères, jauges), `annonces.js`, `accueil.js`, `qualite.js`, `adaptation.js` (qualité automatique) |
+| `menus/` | `menu.js` (pages, réglages, « Mon joueur »), `club.js`, `tactique.js`, `competitions.js` |
 | `equipe.js` | équipe autour du joueur sur l'accueil |
 | `zone.js` | zone conseillée au sol ; la place est calculée par `match/zone.js` |
 | `effort.js` | balancement de caméra, flou de sprint et de fatigue |
@@ -118,7 +122,7 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Mise en forme : Prettier 3 avec `.prettierrc.json`. Règles d'écriture : `CLAUDE.md`.
 - Preuve : `outils/tests/empreinte.js` (40 matchs) et `empreinte_vue.mjs` (os, corps, caméra, textes) donnent les mêmes valeurs qu'en v40. À relancer à chaque rangement.
 - `import` : une variable partagée se modifie seulement dans son fichier (exemple : `suisBallon` dans `match/deplacement.js`).
-- Reste à ranger : `game.js`, la fonction `update` de `joueurs/figure.js`, `index.html`.
+- Reste à ranger : la fonction `update` de `joueurs/figure.js`, `index.html`.
 
 ## v42 : courses, tir et ordres
 - `pas.json` refait par `outils/corps/courses.py` : pas de Gameplay Football (domaine public) pour courir, freiner, tourner ; captures CMU gardées seulement à petite vitesse. Course arrière = trot joué à l'envers.
@@ -499,11 +503,21 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Si l'iPhone relance encore, le panneau de la v85 dit à quelle étape. Pistes : fabriquer le visage dans un « worker » que l'on ferme ensuite, ou patron de 1280 au lieu de 1536 ; rendre les cibles lissées de `crowdAtlas` après usage (environ 40 Mo).
 
 
+## v87 : `game.js` coupé en 30 fichiers
+- 3 960 lignes → environ 290 ; le reste dans `partie/`, `commandes/`, `affichage/` et `menus/`. Le jeu n'a pas changé. Dans les notes plus anciennes, « `game.js` » se lit : dans ces dossiers.
+- `w`, `state`, `figs`, `foe`, `snap`... sont devenus `etat.w`, `etat.phase`, `etat.figs`... : un `import` se lit partout mais ne se modifie que dans son fichier.
+- L'ordre des fichiers suit l'ordre des dépendances ; ce qui appelait « vers le haut » (écran du scan, `repos`) est branché dans `game.js`.
+- Découpage fait par un outil qui suit chaque variable (acorn, eslint-scope), pas à la main. Preuve : `empreinte_vue.mjs` identique en paysage (hommes) et en portrait (femmes) : os, corps, caméra, textes, 1 508 images de ralenti. Commandes, menus et pannes : `verifier.mjs tout`, plus `tir`, `ordre` et `ralenti`.
+- `saisie.mjs` échouait une fois sur deux environ, en v86 aussi : la tête filmée regardait au hasard. La caméra se place maintenant en face d'elle avant de filmer.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
+- Scan en direct : tête ou téléphone inclinés de plus de 14° environ, le guide reste sur « Regardez droit devant » sans dire de relever le téléphone.
+- Scan, demandé le 30 décembre : reprendre mieux la forme du visage, oreilles comprises, profondeur du nez et des pommettes.
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.
@@ -512,7 +526,7 @@ Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéq
 - Courses : appuis encore imparfaits en course de côté rapide et au demi-tour.
 - Fluidité : jamais mesurée sur un vrai iPhone.
 - Réseau : three.js et les polices viennent d'Internet ; les mettre dans le dépôt permettrait de jouer hors ligne.
-- Code : ranger `game.js`, la fonction `update` de `joueurs/figure.js` et `index.html`.
+- Code : couper les fonctions trop longues sorties de `game.js` (`tick`, `events`, `hud`, `camera`, `pose`), ranger la fonction `update` de `joueurs/figure.js` et `index.html`.
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.

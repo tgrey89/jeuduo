@@ -18,16 +18,18 @@
 | Progression (`career.js`) | rien d'autre | écran, stockage |
 | Réglages (`reglages/`) | rien d'autre | calcul, import |
 | Visages (`scan/`) | son dossier, ses réglages | envoi d'image vers l'extérieur |
-| Assemblage (`game.js`) | tout ce qui précède | calcul d'une règle du match |
+| Partie en cours (`partie/`, `commandes/`, `affichage/`, `menus/`) | tout ce qui précède | calcul d'une règle du match, `game.js` |
+| Assemblage (`game.js`) | tout ce qui précède | tout ce qui peut aller dans un des dossiers ci-dessus |
 
-Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`.
+Les dépendances vont dans un seul sens : aucun fichier n'importe `game.js`, et deux fichiers ne s'importent jamais en rond (contrôlé par `structure.mjs` ; `match/` et `joueurs/` restent à démêler).
+Une valeur changée par plusieurs fichiers vit dans `partie/etat.js` (`etat.w`, le match en cours) ou `commandes/doigts.js` ; les autres se modifient seulement dans leur fichier.
 
 ## Où ranger
 
 | Dossier | Contenu |
 |---|---|
 | racine | `index.html`, manifeste, icônes, documents ; rien d'autre |
-| `jeu/` | tout le code du match ; `match/` pour les règles, `joueurs/` pour les corps et l'animation, `reglages/` pour toutes les valeurs à ajuster, `tiers/` pour les bibliothèques d'origine, jamais modifiées |
+| `jeu/` | tout le code du match ; `match/` pour les règles, `partie/` pour le déroulé, `commandes/` pour les doigts, le clavier et la manette, `affichage/` pour la scène, les caméras et l'écran de match, `menus/` pour les pages, `joueurs/` pour les corps et l'animation, `reglages/` pour toutes les valeurs à ajuster, `tiers/` pour les bibliothèques d'origine, jamais modifiées |
 | `donnees/` | corps, mouvements, sons, textures, visages générés |
 | `scan/` | scan du visage : son code et ses données, chargés seulement si on s'en sert ou pour les têtes |
 | `outils/` | fabrication et contrôles, jamais chargés par le jeu |
