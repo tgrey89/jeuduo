@@ -3,19 +3,22 @@
    ajuster(M, carte, vues) -> {c, e, cam[]} : identité, expression, caméra de chaque vue (distance comprise : l'effet selfie est corrigé)
    modeler(M, carte, F)    -> positions des sommets, avec le reste d'écart à la photo
    peindre(...)            -> peau dépliée ; tout est calculé sur l'appareil */
+import { SCAN_MULTIVUES } from '../jeu/reglages/scan.js';
 import { fondre, implanter } from './implantation.js';
 import { choisir, lireBarbe, peindreBarbe } from './barbe.js';
 import { unifier } from './teint.js';
 import { gainPhoto } from './exposition.js';
 import { O, mul, projeter, recaler, resoudre, rotv } from './camera.js';
 import { fondreVues, gainsVues, partVue, rangFace } from './peau_vues.js';
-import { biaisVue, ecartsVues, pointVrai, rangerEcarts, sortirEcarts, vuesDeForme } from './multivues.js';
+import { lireOreilles, poserOreilles } from './oreilles.js';
+import { biaisVue, facons, ecartsVues, pointVrai, rangerEcarts, sortirEcarts, vuesDeForme } from './multivues.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, x) => {
     x = cl((x - a) / (b - a), 0, 1);
     return x * x * (3 - 2 * x);
   },
   NL = 468;
+const { TOURS, CONFIANCE, RETENUE_DEFAUT } = SCAN_MULTIVUES;
 const TY = { f32: Float32Array, u16: Uint16Array, i16: Int16Array, i8: Int8Array, u8: Uint8Array };
 export function lireTete(b) {
   const n = new DataView(b).getUint32(0, true),
@@ -67,8 +70,16 @@ export const forme = (M, c, e) => {
     });
   return p;
 };
+/* Défaut du repère dans une vue : décalage de chaque point, en millièmes de cm. */
+function defautLu(fa, b) {
+  const o = new Float64Array(NL * 2);
+  fa.forEach((m, k) => {
+    for (let i = 0; i < o.length; i++) o[i] += m[i] * b[k];
+  });
+  return o;
+}
 /* decal : écarts déjà trouvés entre le modèle et les points, ajoutés avant le calage ; poids : force d'une vue */
-export function ajuster(M, C, vues, decal, poids = 1) {
+export function ajuster(M, C, vues, decal, poids = Math.min(1, CONFIANCE / vues.length)) {
   const K = M.K,
     Q = M.ex.length,
     B0 = surPoints(M.pos, C),
@@ -83,13 +94,17 @@ export function ajuster(M, C, vues, decal, poids = 1) {
     e = new Array(Q).fill(0),
     cam = vues.map((v) => {
       const h = Math.hypot(v.p[10 * 3] - v.p[152 * 3], v.p[10 * 3 + 1] - v.p[152 * 3 + 1]),
-        l = -(v.lacet || 0) / 57.3;
+        l = (v.lacet || 0) / 57.3;
       return { R: rotv(0, l, 0), s: h / 18.5, D: 45, x: v.p[4 * 3], y: (v.p[10 * 3 + 1] + v.p[152 * 3 + 1]) / 2 };
     }),
     nv = vues.length,
-    n = K + Q + nv * 7,
+    FA = vues.map((v) => facons(C, v.lacet || 0)),
+    ND = FA[0].length,
+    TV = 7 + ND /* inconnues d'une vue : caméra, puis défauts du repère */,
+    n = K + Q + nv * TV,
     P = new Float64Array(NL * 3),
     sig = 0.1;
+  cam.forEach((q) => (q.b = new Array(ND).fill(0)));
   let err = 0;
   for (let it = 0; it < 14; it++) {
     P.set(B0);
@@ -104,9 +119,11 @@ export function ajuster(M, C, vues, decal, poids = 1) {
       const q = cam[w],
         R = q.R,
         sd = C.angles ? 0 : Math.sin((v.lacet || 0) / 57.3),
-        o0 = K + Q + w * 7,
+        fa = FA[w],
+        defaut = defautLu(fa, q.b),
+        o0 = K + Q + w * TV,
         /* seules les inconnues de cette vue changent : le reste de la ligne est nul */
-        actifs = [...Array(K + Q + 7).keys()].map((k) => (k < K + Q ? k : o0 + k - K - Q)),
+        actifs = [...Array(K + Q + TV).keys()].map((k) => (k < K + Q ? k : o0 + k - K - Q)),
         { biais, conf } = RB[w];
       for (let i = 0; i < NL; i++) {
         if (PLIS.has(i)) continue;
@@ -120,8 +137,8 @@ export function ajuster(M, C, vues, decal, poids = 1) {
           f = q.D / (q.D - z),
           S = q.s * f,
           g = 1 / (q.D - z),
-          bx = biais[i * 2] / 1000,
-          by = biais[i * 2 + 1] / 1000;
+          bx = (biais[i * 2] + defaut[i * 2]) / 1000,
+          by = (biais[i * 2 + 1] + defaut[i * 2 + 1]) / 1000;
         const rx = (v.p[i * 3] - (S * a + q.x)) / q.s - bx,
           ry = -(v.p[i * 3 + 1] - (-S * b + q.y)) / q.s - by,
           m = Math.hypot(rx, ry),
@@ -154,6 +171,7 @@ export function ajuster(M, C, vues, decal, poids = 1) {
           }
           J[o0 + 3] = f * h;
           J[o0 + 4 + ax] = 1;
+          for (let k = 0; k < ND; k++) J[o0 + 7 + k] = fa[k][i * 2 + ax] / 1000;
           J[o0 + 6] = -h * f * z * g; /* ln s ; translation ; ln D */
           for (let u = 0; u < actifs.length; u++) {
             const r = actifs[u],
@@ -163,6 +181,11 @@ export function ajuster(M, C, vues, decal, poids = 1) {
             for (let t = u; t < actifs.length; t++) H[r * n + actifs[t]] += jr * J[actifs[t]];
           }
         }
+      }
+      for (let k = 0; k < ND; k++) {
+        const p = o0 + 7 + k;
+        H[p * n + p] += RETENUE_DEFAUT;
+        G[p] -= RETENUE_DEFAUT * q.b[k];
       }
       H[(o0 + 6) * n + o0 + 6] += 1 / 0.12;
       G[o0 + 6] += (Math.log(48) - Math.log(q.D)) / 0.12;
@@ -182,7 +205,8 @@ export function ajuster(M, C, vues, decal, poids = 1) {
     for (let k = 0; k < K; k++) c[k] = cl(c[k] + d[k], -3, 3);
     for (let k = 0; k < Q; k++) e[k] = cl(e[k] + d[K + k], 0, 1);
     cam.forEach((q, w) => {
-      const o = K + Q + w * 7;
+      const o = K + Q + w * TV;
+      q.b = q.b.map((x, k) => x + d[o + 7 + k]);
       q.R = mul(rotv(d[o], d[o + 1], d[o + 2]), q.R);
       q.s *= Math.exp(cl(d[o + 3], -0.3, 0.3));
       q.x += d[o + 4] * q.s;
@@ -191,6 +215,7 @@ export function ajuster(M, C, vues, decal, poids = 1) {
     });
     err /= nb;
   }
+  cam.forEach((q, w) => (q.defaut = defautLu(FA[w], q.b)));
   return { c, e, cam, err };
 }
 /* interpolation lisse (noyau |r|) */
@@ -347,7 +372,6 @@ export function poserEcarts(M, C, c, e, ecarts) {
 }
 /* Forme tirée de plusieurs vues : modèle, puis écarts des points du repère. Les vues très tournées ne servent qu'à la peau :
    le repère s'y trompe de plus d'un demi-centimètre. */
-const TOURS = 2;
 export function reconstruire(M, C, vues) {
   const rangs = vuesDeForme(vues);
   const V = rangs.map((k) => vues[k]);
@@ -361,12 +385,15 @@ export function reconstruire(M, C, vues) {
     ecarts = ecartsVues(L, C, F.cam, V, O, ecarts);
   }
   const G = poserEcarts(M, C, F.c, F.e, ecarts);
+  const oreilles = lireOreilles(M, G.posPhoto, V, F.cam);
+  poserOreilles(M, G.pos, oreilles);
+  poserOreilles(M, G.posPhoto, oreilles);
   const P = surPoints(G.posPhoto, C);
   const cam = vues.map((v, k) => {
     const r = rangs.indexOf(k);
     return r < 0 ? cameraVue(C, P, v, F.cam[0]) : F.cam[r];
   });
-  return { F: { ...F, cam }, ecarts, G };
+  return { F: { ...F, cam }, ecarts, G, oreilles };
 }
 /* Caméra d'une vue qui n'a pas servi à la forme, calée sur la tête déjà trouvée. */
 function cameraVue(C, P, v, modele) {
@@ -374,7 +401,7 @@ function cameraVue(C, P, v, modele) {
   const { conf } = biaisVue(C, v.lacet || 0);
   const pts = [];
   let q = {
-    R: rotv(0, -(v.lacet || 0) / 57.3, 0),
+    R: rotv(0, (v.lacet || 0) / 57.3, 0),
     s: h / 18.5,
     D: modele.D,
     x: v.p[4 * 3],
@@ -490,7 +517,7 @@ export function peindre(M, C, F, G, vues, base) {
       for (let i = 0; i < n; i++) {
         projeter(q, L[i * 3], L[i * 3 + 1], L[i * 3 + 2], q0);
         for (let d = 0; d < 3; d++) X[i * 3 + d] = L[i * 3 + d];
-        const [x, y] = pointVrai(C, v, i, q.s);
+        const [x, y] = pointVrai(C, v, i, q.s, q.defaut);
         D[i * 2] = x - q0[0];
         D[i * 2 + 1] = y - q0[1];
       }
@@ -1291,16 +1318,16 @@ const lit = (i, S) => {
   return lu;
 };
 const deB = (t, T) => {
-    const s = atob(t),
-      b = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-    return new T(b.buffer);
-  };
+  const s = atob(t),
+    b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return new T(b.buffer);
+};
 /* Les images des vues de côté sont rendues dès qu'elles sont peintes : ne pas réutiliser `vues` ensuite.
    vues -> fiche : forme (coefficients et points de la vue de face), peau dépliée sans cheveux, implantation */
 export function construire(vues, cheveux, S = 1536, sexe = 'm') {
   const { M, C, fond, zones } = PRETE,
-    { F, G, ecarts } = reconstruire(M, C, vues),
+    { F, G, ecarts, oreilles } = reconstruire(M, C, vues),
     f = rangFace(vues),
     v = vues[f],
     b = lit(fond, S),
@@ -1326,12 +1353,12 @@ export function construire(vues, cheveux, S = 1536, sexe = 'm') {
     gain: X.gain.map((x) => +x.toFixed(3)),
     ir: couleurIris(v),
     ri: rayonIris(v, F.cam[f]),
-    forme: { c: F.c.map((x) => +x.toFixed(3)), e: F.e.map((x) => +x.toFixed(3)), l: rangerEcarts(ecarts) },
+    forme: { c: F.c.map((x) => +x.toFixed(3)), e: F.e.map((x) => +x.toFixed(3)), l: rangerEcarts(ecarts), o: oreilles },
   };
 }
 export function formeDe(q) {
   const { M, C } = PRETE;
-  if (q.l) return poserEcarts(M, C, q.c, q.e, sortirEcarts(q.l)).pos;
+  if (q.l) return poserOreilles(M, poserEcarts(M, C, q.c, q.e, sortirEcarts(q.l)).pos, q.o);
   if (!q.p)
     return forme(
       M,

@@ -4,7 +4,8 @@ import { SCAN_MULTIVUES } from '../jeu/reglages/scan.js';
 import { borne } from './calculs.js';
 
 export const NB_POINTS = 468;
-const { PRECISION_CM, SOUPLESSE_CM, ABERRANT_CM, ECART_MAX_CM, ANGLES_FORME, ECART_ANGLE, LACET_FORME } = SCAN_MULTIVUES;
+const { PRECISION_CM, SOUPLESSE_CM, ABERRANT_CM, ECART_MAX_CM, ANGLES_FORME, ECART_ANGLE, LACET_FORME } =
+  SCAN_MULTIVUES;
 const PAS_COMPACT = 2000; // écarts rangés en 1/2000 cm
 
 /* Biais et confiance d'un point pour une vue tournée de `lacet` degrés, interpolés entre les angles mesurés. */
@@ -16,6 +17,16 @@ export function biaisVue(C, lacet) {
   const t = borne((lacet - A[k]) / (A[k + 1] - A[k]), 0, 1);
   const melange = (T) => T[k].map((x, i) => x * (1 - t) + T[k + 1][i] * t);
   return { biais: melange(C.biaisA), conf: melange(C.confA) };
+}
+
+/* Façons dont le repère se trompe d'une personne à l'autre à cet angle (il place par exemple un nez moyen) : décalages de
+   chaque point, en millièmes de cm. Mesurées à droite, prises en miroir à gauche. */
+export function facons(C, lacet) {
+  if (!C.angles || !C.modes) return [];
+  const pas = C.angles[1] - C.angles[0];
+  const M = C.modes[Math.min(C.modes.length - 1, Math.round(Math.abs(lacet) / pas))];
+  if (lacet >= 0) return M;
+  return M.map((m) => m.map((_, k) => (k % 2 ? 1 : -1) * m[C.miroir[k >> 1] * 2 + (k % 2)]));
 }
 
 /* Résout un système symétrique 3×3. */
@@ -32,11 +43,14 @@ function resoudre3(H, G) {
   ];
 }
 
-/* P : points du modèle ajusté ; cam : caméra de chaque vue ; O : centre de la tête.
+/* P : points du modèle ajusté ; cam : caméra de chaque vue, avec le défaut du repère qu'on y a trouvé ; O : centre de la tête.
    Chaque point est déplacé en relief pour tomber juste dans toutes les vues à la fois. */
 export function ecartsVues(P, C, cam, vues, O, decal) {
   const sortie = new Float32Array(NB_POINTS * 3);
-  const reperes = vues.map((v) => biaisVue(C, v.lacet || 0));
+  const reperes = vues.map((v, w) => {
+    const { biais, conf } = biaisVue(C, v.lacet || 0);
+    return { conf, biais: biais.map((x, k) => x + cam[w].defaut[k]) };
+  });
   for (let i = 0; i < NB_POINTS; i++) {
     let D = decal ? [decal[i * 3], decal[i * 3 + 1], decal[i * 3 + 2]] : [0, 0, 0];
     const depart = [0, 1, 2].map((k) => P[i * 3 + k] - D[k] - O[k]);
@@ -109,10 +123,11 @@ export function vuesDeForme(vues) {
   return [l.indexOf(Math.min(...l))];
 }
 
-/* Place d'un point du repère dans l'image, biais de l'angle retiré. s : pixels par cm. */
+/* Place d'un point du repère dans l'image, biais de l'angle et défaut propre à cette vue retirés. s : pixels par cm. */
 const memoire = new WeakMap();
-export function pointVrai(C, v, i, s) {
+export function pointVrai(C, v, i, s, defaut) {
   if (!memoire.has(v)) memoire.set(v, biaisVue(C, v.lacet || 0).biais);
   const b = memoire.get(v);
-  return [v.p[i * 3] - (b[i * 2] / 1000) * s, v.p[i * 3 + 1] + (b[i * 2 + 1] / 1000) * s];
+  const [x, y] = [0, 1].map((k) => ((b[i * 2 + k] + (defaut ? defaut[i * 2 + k] : 0)) / 1000) * s);
+  return [v.p[i * 3] - x, v.p[i * 3 + 1] + y];
 }

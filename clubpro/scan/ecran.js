@@ -24,7 +24,8 @@ const SEXES = { m: 'Homme', f: 'Femme' },
   };
 const BARBES_NOMS = Object.fromEntries(Object.entries(BARBES).map(([k, b]) => [k, b.nom]));
 /* réglages gardés quand on refait le scan d'un même visage, avec leur valeur de départ */
-const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0, cm: 0, kg: 0 };
+const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0, nez: 0, pommettes: 0, oreilles: 0, cm: 0, kg: 0 };
+const TRAITS = { sRond: 'rondeur', sNez: 'nez', sPomm: 'pommettes', sOrei: 'oreilles' };
 const ERR = {
   visage: 'Aucun visage net trouvé. Recommencez de face, avec plus de lumière.',
   face: "Il manque une image de face. Regardez l'objectif au début.",
@@ -150,7 +151,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     boutons('sSexe', SEXES, f.sexe || 'm');
     boutons('sSexe0', SEXES, sexe);
     montreGabarit(f);
-    $('sRond').value = f.rondeur || 0;
+    for (const [id, champ] of Object.entries(TRAITS)) $(id).value = f[champ] || 0;
     $('sPil').hidden = f.sexe === 'f';
     boutons('sPoil', BARBES_NOMS, f.barbe || 'auto');
     palette('sTei', f.tk, f.lu);
@@ -404,7 +405,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     };
     $(id).onchange = () => change(regle());
   }
-  $('sRond').onchange = (e) => change({ rondeur: +e.target.value });
+  for (const [id, champ] of Object.entries(TRAITS)) $(id).onchange = (e) => change({ [champ]: +e.target.value });
   function fin() {
     enPied = false;
     jeter(vEssai);

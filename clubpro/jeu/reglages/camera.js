@@ -85,4 +85,5 @@ export const CADRES_MENU = {
   club: { portrait: [7, 1.2, 0.95, 32, 0, 0.36], paysage: [4.5, 1.15, 1.0, 27, 0.52, 0] },
   autre: { portrait: [7, 1.1, 0.95, 32, 0, 0.36], paysage: [4.8, 1.0, 1.02, 27, 0.52, 0] },
 };
+export const VISAGE_CM = 175; // taille pour laquelle le cadre « visage » est réglé ; la caméra monte ou descend d'autant
 export const MENU_SEUL = 0.26; // accueil en vertical : place à l'écran quand il n'y a que votre joueur

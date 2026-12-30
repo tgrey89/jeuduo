@@ -102,6 +102,18 @@ async function banc(mode, nos, graine) {
     f.root.updateMatrixWorld(true);
     const p = f.bone('Head', cam.position.clone());
     p.y += 0.06;
+    /* place exacte des points à l'écran, prise sur la tête affichée : elle donne la vraie caméra */
+    let tete = null;
+    f.root.traverse((o) => {
+      if (!tete && o.isSkinnedMesh && o.geometry.attributes.position.count === M.n) tete = o;
+    });
+    const sommets = new Float32Array(M.n * 3);
+    const q = cam.position.clone();
+    for (const i of new Set(C.tri)) {
+      tete.getVertexPosition(i, q).applyMatrix4(tete.matrixWorld);
+      sommets.set([q.x, q.y, q.z], i * 3);
+    }
+    const surface = T.surPoints(sommets, C);
     const vues = [];
     for (const [a, b] of angles) {
       const D = 0.5;
@@ -122,6 +134,11 @@ async function banc(mode, nos, graine) {
       if (!v) continue;
       v.img = g.getImageData(0, 0, W, H);
       v.vrai = (a * 180) / Math.PI;
+      v.exact = [];
+      for (let i = 0; i < NL; i++) {
+        q.set(...surface.slice(i * 3, i * 3 + 3)).project(cam);
+        v.exact.push(((q.x + 1) * W) / 2, ((1 - q.y) * H) / 2);
+      }
       vues.push(v);
     }
     G.scene.remove(f.root);
@@ -165,18 +182,42 @@ async function banc(mode, nos, graine) {
     return [moy(e), +e[Math.floor(e.length * 0.95)].toFixed(2), ...Object.values(parties).map(moy)];
   };
 
+  /* Oreilles : écart moyen en mm une fois les deux visages calés, sur les sommets qui dépassent du crâne. */
+  const bout = [];
+  for (let i = 0; i < M.n; i++) if (Math.abs(M.pos[i * 3]) > 8.1 && M.pos[i * 3 + 1] < 4) bout.push(i);
+  const ecartOreilles = (P, Q) => {
+    const c = caler(
+      ...[P, Q].map((T0) => Float64Array.from(zone.flatMap((i) => [...T0.slice(i * 3, i * 3 + 3)]))),
+      null,
+      zone.length,
+    );
+    let t = 0;
+    for (const i of bout) {
+      const p = [0, 1, 2].map((r) => c.s * [0, 1, 2].reduce((s, d) => s + c.R[r][d] * P[i * 3 + d], 0) + c.t[r]);
+      t += Math.hypot(...p.map((x, d) => x - Q[i * 3 + d])) * 10;
+    }
+    return +(t / bout.length).toFixed(2);
+  };
+
   const rad = (d) => (d * Math.PI) / 180;
   const sortie = [];
   for (const no of nos) {
     const f0 = liste[no];
     const L0 = T.surPoints(T.forme(M, f0.c, f0.e), C);
     const e = traits(L0);
+    /* oreilles collées ou décollées, petites ou grandes */
+    const o = {
+      ecart: alea() * 1.4 - 0.5,
+      haut: 0.88 + alea() * 0.26,
+      large: 0.92 + alea() * 0.16,
+      place: alea() * 0.4 - 0.2,
+    };
     const fiche = {
       ...f0,
       m: 2,
       cote: 1536,
       tk: 'p',
-      forme: { c: f0.c, e: f0.e, l: V.rangerEcarts(e) },
+      forme: { c: f0.c, e: f0.e, l: V.rangerEcarts(e), o: mode === 'biais' ? null : o },
       img: await im(`${u}v${no}.jpg`),
       dens: await im(f0.dens),
     };
@@ -188,7 +229,7 @@ async function banc(mode, nos, graine) {
       sortie.push({
         no,
         L: [...L],
-        vues: filmer(fiche, angles).map((v) => ({ lacet: v.lacet, vrai: v.vrai, p: [...v.p] })),
+        vues: filmer(fiche, angles).map((v) => ({ lacet: v.lacet, vrai: v.vrai, p: [...v.p], exact: v.exact })),
       });
       continue;
     }
@@ -206,6 +247,13 @@ async function banc(mode, nos, graine) {
     const ms = Math.round(performance.now() - t0);
     sortie.push({
       no,
+      coupe: f0.cheveux,
+      vraies: o,
+      lues: N.oreilles,
+      oreilles: [
+        ecartOreilles(T.formeDe({ ...N.F, l: V.rangerEcarts(N.ecarts) }), vraie),
+        ecartOreilles(N.G.pos, vraie),
+      ],
       vues: vues.map((v) => Math.round(v.vrai) + '>' + Math.round(v.lacet)).join(' '),
       ms,
       moyenne: ecart(M.pos, vraie),
@@ -228,6 +276,7 @@ export default async ({ page, ecrire, args }) => {
     console.log('mm : moyenne, 95e centile, nez, mâchoire, joues, menton');
     for (const t of r) {
       console.log('tête', t.no, '|', t.ms, 'ms |', t.vues);
+      console.log('   coupe', t.coupe, '| oreilles vraies', JSON.stringify(t.vraies), '| lues', JSON.stringify(t.lues));
       for (const k of Object.keys(t).filter((q) => Array.isArray(t[q])))
         console.log('  ', k.padEnd(13), t[k].join('  '));
     }

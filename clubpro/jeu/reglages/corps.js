@@ -318,6 +318,14 @@ export const CORPS_CORPULENCE = {
   COU: { part: 0.15, z: 1 }, // élargissement du cou, et place de son axe (cm)
 };
 
+/* ---------- jeu/joueurs/traits.js ---------- */
+export const CORPS_TRAITS = {
+  /* Déplacement (cm) quand le curseur est au bout ; centre et rayons : zone concernée, tête de référence. */
+  NEZ: { centre: [0, 0.3, 12], rayons: [1.5, 2.3, 2.6], avant: 0.7, haut: -0.1 },
+  POMMETTES: { centre: [4.9, 0.4, 7.6], rayons: [2.4, 1.8, 3], avant: 0.35, dehors: 0.4 },
+  OREILLES: { ecart: 0.8 }, // décollement du bord de l'oreille
+};
+
 /* ---------- jeu/joueurs/cou.js ---------- */
 export const CORPS_COU = {
   CREUX: { y: -4.6, haut: 4.2, fond: 1.5 }, // hauteur du milieu, étendue, profondeur

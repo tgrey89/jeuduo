@@ -28,6 +28,7 @@ import { dress, farMat, racine } from './matieres.js';
 import { geoMeches } from './meches.js';
 import { geoBarbe } from './pilosite.js';
 import { arrondir, rondeurDe } from './corpulence.js';
+import { poserTraits } from './traits.js';
 
 const { COUPE2, POIL, LUE, LUE_BARBE, SOUS_PEAU, CHOISIE, NUQUE } = CORPS_TETE;
 export const chargeTete = () =>
@@ -170,6 +171,12 @@ export async function chargeVisages() {
 
 export const autre = (i) => (AUTRES.length ? AUTRES[i % AUTRES.length] : null);
 
+/* Forme du visage, puis ce que le joueur a réglé à la main. */
+function modelee(f, M) {
+  const P = poserTraits(formeDe(f.forme), M, f);
+  return arrondir(sculpterCou(P, M.pos, f.sexe === 'f'), M.pos, rondeurDe(f));
+}
+
 function geoTete(v, bk) {
   if (v.g[bk]) return v.g[bk];
   const { M, C: C2, oe, cl } = PRETE,
@@ -177,7 +184,7 @@ function geoTete(v, bk) {
     r = teteRef(bk),
     J = D.h.chars[bk].joints,
     T = caler(surPoints(M.pos, C2), r.L),
-    P0 = (v.P0 = v.P0 || arrondir(sculpterCou(formeDe(v.f.forme), M.pos, v.f.sexe === 'f'), M.pos, rondeurDe(v.f))),
+    P0 = (v.P0 = v.P0 || modelee(v.f, M)),
     n = M.n,
     pos = new Float32Array(n * 3),
     R = T.R;

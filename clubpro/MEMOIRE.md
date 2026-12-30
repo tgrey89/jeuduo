@@ -520,13 +520,25 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôle : `coequipier.mjs` (photo, réglage, carte, relecture, match).
 
 
+## v89 : forme du visage scanné
+
+- Cause trouvée : `ajuster` (`scan/tete.js`) partait d'une tête tournée du mauvais côté (signe du lacet) et n'atteignait jamais le bon angle ; pour 43° réels il en trouvait 15 à 28. L'étalonnage (`biais_scan.py`) avait le même défaut et le cachait par des corrections allant jusqu'à 5 cm. La vraie caméra vient maintenant de la place exacte des points à l'écran (`exact`, `fidelite.mjs biais`).
+- Le repère place toujours un nez moyen. Ses façons habituelles de se tromper d'une personne à l'autre (8 par angle, `modes` de `carte2.json`, têtes impaires, 302 vues) sont cherchées en même temps que la forme (`facons`, `scan/multivues.js`) et retirées aussi quand la peau est peinte (`pointVrai`).
+- `scan/oreilles.js` : bord des oreilles cherché dans les images ; écartement, hauteur, largeur, place, profondeur. Cachées par les cheveux : oreille du modèle. Rangé dans `forme.o`.
+- `joueurs/traits.js` : curseurs nez, pommettes, oreilles sur l'écran du visage (`nez`, `pommettes`, `oreilles` dans la fiche, 0 par défaut). Ils agissent aussi sur les anciens scans.
+- Mesuré, 8 têtes paires, deux séries de prises de vue (la seconde n'a pas servi à régler la forme, mais les réglages des oreilles ont été choisis sur les deux) : écart moyen 1,52 et 1,35 mm avant, 1,38 et 1,18 après ; nez 1,93 et 1,78, puis 1,86 et 1,54 ; joues 1,64 et 1,43, puis 1,46 et 1,24 ; menton inchangé ou un peu moins bon (2,01 et 1,87, puis 2,09 et 1,93). Oreilles 5,96 et 5,31 sans lecture, 5,10 et 4,66 avec. Une seule photo : pas de gain moyen net. Rien n'est mesurable sur un vrai visage.
+- Essayé et abandonné : lire le profil du nez et de la joue sur les bords de l'image. Bords bien trouvés, mais aucun gain une fois le repère corrigé : 4° d'erreur sur l'angle déplacent le nez de 3,5 mm.
+- Direct : tête à plus de 18° de la position droite, le guide dit de lever ou baisser le menton.
+- Contrôles : `traits.mjs` (curseurs à fond), `saisie.mjs` (tête baissée au départ).
+- Un visage déjà enregistré doit être rescanné pour profiter de la nouvelle forme.
+- Écran « Visage » : la caméra monte ou descend avec la taille choisie (`VISAGE_CM`, 175 cm, dans `jeu/reglages/camera.js`). Avant, en portrait, la tête d'un ami de 1,96 m était coupée. Regardé à 1,96 m et 1,65 m, dans les deux sens.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
-- Scan en direct : tête ou téléphone inclinés de plus de 14° environ, le guide reste sur « Regardez droit devant » sans dire de relever le téléphone.
-- Scan, demandé le 30 décembre : reprendre mieux la forme du visage, oreilles comprises, profondeur du nez et des pommettes.
+- Scan : profondeur du nez encore imparfaite, un vrai profil (90°) la donnerait mais le repère ne le voit pas ; petites taches claires au coin des lèvres des barbus (déjà en v88).
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.
 - Maillot : bord de manche dentelé sous le bras, vu de dos.

@@ -1,12 +1,13 @@
 /* Saisie du visage : caméra en direct, vidéo ou photos. Garde la meilleure image de face et de chaque côté.
    Sortie : liste de vues prêtes pour visage.js. Rien n'est envoyé ni enregistré ici. */
-import { SCAN_SAISIE } from '../jeu/reglages/scan.js';
+import { SCAN_SAISIE, SCAN_TRI } from '../jeu/reglages/scan.js';
 import { ouvrir } from './repere.js';
 import { trieur } from './tri.js';
 import { nettete } from './visage.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
 export { trieur };
-const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, TENUE, DIRECT_MAX, DIRECT_MS } = SCAN_SAISIE;
+const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, FACE, MENTON, TENUE, DIRECT_MAX, DIRECT_MS } =
+  SCAN_SAISIE;
 const grande = document.createElement('canvas'),
   gg = grande.getContext('2d', { willReadFrequently: true });
 const toile = document.createElement('canvas'),
@@ -212,9 +213,12 @@ export async function enDirect(video, trait, dit, stop) {
         else if (t > 0.72) m = 'Reculez un peu';
         else if (v.lum < 48) m = 'Trop sombre : mettez-vous face à une lumière';
         else if (pas === 0) {
-          m = 'Regardez droit devant, bouche fermée';
-          if (k === 'face' && Math.abs(v.tangage + 4) < 14) {
-            if (++ok >= 8) {
+          const leve = v.tangage - SCAN_TRI.TANGAGE_NEUTRE; // négatif : tête baissée, ou téléphone tenu trop haut
+          const droit = Math.abs(leve) < MENTON;
+          if (droit) m = 'Regardez droit devant, bouche fermée';
+          else m = leve < 0 ? 'Levez un peu le menton' : 'Baissez un peu le menton';
+          if (k === 'face' && droit) {
+            if (++ok >= FACE) {
               pas = 1;
               ok = 0;
             }
@@ -237,7 +241,7 @@ export async function enDirect(video, trait, dit, stop) {
           }
         }
       }
-      dit(m, ok / (pas ? TENUE : 8), pas);
+      dit(m, ok / (pas ? TENUE : FACE), pas);
       await attend(Math.max(0, DIRECT_MS - (performance.now() - debut)));
       await new Promise((r) => requestAnimationFrame(r));
     }

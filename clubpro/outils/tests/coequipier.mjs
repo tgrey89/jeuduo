@@ -37,7 +37,8 @@ async function donnePhoto() {
 }
 const clic = (id) => `document.getElementById('${id}').click(); 1`;
 const curseur = (id, v) =>
-  `(() => { const e = document.getElementById('${id}'); e.value = ${v}; e.oninput(); e.onchange(); })()`;
+  `(() => { const e = document.getElementById('${id}'); e.value = ${v};
+    e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); })()`;
 const lus = `[document.getElementById('sTailleV').textContent, document.getElementById('sPoidsV').textContent,
   document.getElementById('sEffet').textContent]`;
 const attends = async (p, quoi, essais = 160) => {
@@ -72,6 +73,10 @@ export default async ({ page, args }) => {
   await p.ev(`document.getElementById('sTaille').scrollIntoView({ block: 'center' }); 1`);
   await p.attendre(700);
   await p.shot(sens + '_reglage');
+  await p.ev(curseur('sOrei', 1));
+  await p.ev(`document.getElementById('sNez').scrollIntoView({ block: 'center' }); 1`);
+  await p.attendre(1500);
+  await p.shot(sens + '_traits');
   await p.ev(clic('sOk'));
   await attends(p, `!!document.querySelector('.carte small')`);
   const carte = await p.ev(`document.querySelector('.carte small').textContent`);
@@ -81,6 +86,8 @@ export default async ({ page, args }) => {
   await p.ev(`document.querySelector('.carte .tete').click(); 1`);
   const relu = await p.ev(lus);
   verifie('fiche rouverte', relu[0] === affiche[0] && relu[1] === affiche[1], relu);
+  const oreilles = await p.ev(`document.getElementById('sOrei').value`);
+  verifie('oreilles gardées', oreilles === '1', oreilles);
   await p.ev(clic('sRet'));
   await p.ev(`document.querySelector('#prof .ok').click(); 1`);
   const moi = await p.ev(`document.getElementById('gTailleV').textContent`);

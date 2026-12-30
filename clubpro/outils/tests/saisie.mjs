@@ -108,8 +108,11 @@ async function essai() {
   const stop = { on: false };
   recul = 2; // le guide demande un visage plus grand dans l'image
   const debut = performance.now();
+  const droite = hausse;
   const tourne = setInterval(() => {
-    const t = (performance.now() - debut) / 1000;
+    /* d'abord vue de trop haut, comme un téléphone levé : le guide doit demander de lever le menton */
+    const t = (performance.now() - debut) / 1000 - 4;
+    hausse = t < 0 ? droite + 0.55 : droite;
     pose(t < 4 ? 0 : 0.85 * Math.sin(((t - 4) / 12) * 2 * Math.PI));
     if (t > 40) stop.on = true;
   }, 80);
@@ -147,6 +150,7 @@ export default async ({ page }) => {
   console.table(r.video);
   if (r.direct) console.table(r.direct);
   console.log('messages :', r.textes.join(' | '));
+  if (!r.textes.some((m) => /Levez un peu le menton/.test(m))) console.log('RATÉ, tête baissée non signalée');
   if (r.photos.length < 5 || r.video.length < 5) console.log('RATÉ, angles manquants');
   if (!r.direct || r.direct.length < 5) console.log('RATÉ, caméra en direct');
   console.log('fiche', r.fiche, r.octets, 'caractères');

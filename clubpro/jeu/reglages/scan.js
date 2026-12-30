@@ -103,13 +103,40 @@ export const SCAN_IMPLANTATION = {
 /* ---------- scan/multivues.js ---------- */
 export const SCAN_MULTIVUES = {
   PRECISION_CM: 0.1, // écart habituel d'un point du repère bien placé
-  SOUPLESSE_CM: 0.35, // écart permis entre le modèle et la vraie tête
+  SOUPLESSE_CM: 0.1, // écart permis entre le modèle et la vraie tête
   ABERRANT_CM: 0.3, // au-delà, le point pèse de moins en moins
   ECART_MAX_CM: 1.6,
-  /* Vues qui donnent la forme : une par angle, sans dépasser 36° où le repère devient trop faux. Rend leurs rangs. */
-  ANGLES_FORME: [0, -15, 15, -30, 30],
+  /* Vues qui donnent la forme : une par angle, sans dépasser 49° où le repère devient trop faux. Rend leurs rangs. */
+  ANGLES_FORME: [0, -15, 15, -30, 30, -43, 43],
   ECART_ANGLE: 9, // degrés
-  LACET_FORME: 36,
+  LACET_FORME: 49,
+  TOURS: 3, // allers-retours entre la forme et les écarts
+  CONFIANCE: 2, // force des points du repère devant la forme moyenne, à partager entre les vues ; 1 au plus pour une vue
+  RETENUE_DEFAUT: 2, // retient les défauts habituels du repère (carte2.json, modes), un par personne
+};
+
+/* ---------- scan/oreilles.js ---------- */
+export const SCAN_OREILLES = {
+  /* Où commence l'oreille : demi-largeur du crâne (cm) à la hauteur y, soit base + pente × y. */
+  RACINE: { base: 7.05, pente: 0.17 },
+  SAILLIE: 1.6, // cm entre le crâne et le bord de l'oreille du modèle
+  CENTRE: { y: 0.8, z: 1, bas: -3, haut: 4.4, arriere: -2.4, avant: 2.4 }, // cm : point fixe et limites
+  /* Différence courante d'une personne à l'autre (cm ; 1 : taille du modèle), et combien de fois on peut la dépasser. */
+  HABITUEL: { ecart: 0.5, haut: 0.12, large: 0.1, place: 0.3, fond: 0.3 },
+  LIMITE: 2.4,
+  CHERCHE: 0.9, // cm : jusqu'où l'on cherche le vrai bord de part et d'autre
+  PAS: 0.05, // cm
+  EPAIS: 0.12, // cm : où lire la couleur, de chaque côté du bord
+  ECART_PEAU: 0.35, // différence de nuance avec la joue, au-delà ce n'est plus de la peau
+  CONTRASTE: 0.6, // différence de couleur d'un bord franc, en logarithme
+  SEUIL: 0.3, // force en dessous de laquelle un bord est ignoré
+  RETENUE: 0.3, // préfère le bord le plus proche
+  PRECISION: 1.5, // cm : un grand nombre rend l'oreille plus proche du modèle
+  POINTS: 40, // points du contour
+  POINTS_MIN: 20, // bords vus, toutes images confondues ; moins : oreilles cachées par les cheveux
+  CACHEE: -0.1, // une oreille passée derrière la joue n'est pas lue
+  OUVERTURE: 1.3, // radians de part et d'autre de la direction où l'oreille dépasse
+  TOURS: 6,
 };
 
 /* ---------- scan/saisie.js ---------- */
@@ -124,6 +151,8 @@ export const SCAN_SAISIE = {
   DIRECT_MAX: 960, // pixels de l'image où l'on cherche le visage ; la vue gardée est reprise en pleine définition
   DIRECT_MS: 70, // au moins ce temps entre deux recherches, soit 14 par seconde au plus
   LOIN: 38, // degrés : le côté du visage est bien vu
+  FACE: 8, // images de face avant de passer aux côtés
+  MENTON: 18, // degrés : tête plus levée ou plus baissée que cela, on demande de la redresser
   TENUE: 16, // images ; quelqu'un qui tourne peu la tête finit quand même
 };
 

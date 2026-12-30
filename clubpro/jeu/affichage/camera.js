@@ -1,7 +1,7 @@
 /* Caméras du match et des menus. */
 import * as THREE from 'three';
 import { balance, creerFlou } from '../effort.js';
-import { CADRES_MENU, EFFET_SPRINT, MENU_SEUL, VUE, VUES } from '../reglages/camera.js';
+import { CADRES_MENU, EFFET_SPRINT, MENU_SEUL, VISAGE_CM, VUE, VUES } from '../reglages/camera.js';
 import { CADRE, cadreCote, degageBas } from '../cadrage.js';
 import { $, P, SIM, cl, damp } from '../partie/base.js';
 import { C, save } from '../partie/sauvegarde.js';
@@ -69,6 +69,11 @@ export function camera(b, h, dt, t) {
     const visage = etat.visages.enPied() ? 'enPied' : etat.visages.essai() ? 'visage' : 'scan';
     const V = [...(CADRES_MENU[cadre === 'scan' ? visage : cadre] || CADRES_MENU.autre)[po ? 'portrait' : 'paysage']];
     if (etat.page === 'menu' && po && nombreEquipe() === 1) V[4] = MENU_SEUL;
+    const { cm } = etat.visages.essai() || {};
+    if (cadre === 'scan' && visage === 'visage' && cm) {
+      V[1] += (cm - VISAGE_CM) / 100;
+      V[2] += (cm - VISAGE_CM) / 100;
+    }
     const a = etat.page === 'menu' && po ? Math.sin(t * 0.16) * 0.06 : 0.1 + Math.sin(t * 0.16) * 0.09,
       [d, hy, ly, fv, nx, ny] = V,
       H = Math.tan(fv * 0.00873) * d,
