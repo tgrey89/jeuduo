@@ -17,7 +17,7 @@ import { histClear } from './ralenti.js';
 import { pleine, setQ } from '../affichage/qualite.js';
 import { installe } from './lieu_match.js';
 import { fillTac } from '../menus/tactique.js';
-import { PG, attrs, fillMenu, sheet } from '../menus/menu.js';
+import { PG, fillMenu, montreFiche, sheet } from '../menus/menu.js';
 import { avisRendu, qEnd } from '../affichage/adaptation.js';
 import { journeeLigue, showCup, showLig } from '../menus/competitions.js';
 
@@ -183,7 +183,7 @@ export function finish() {
     n = Math.min(10, SIM.rating(etat.w) + (etat.dfOk ? 0.8 : 0)),
     st = P0(),
     ov = K.overall(st),
-    { gains } = K.apply(st, C.prof, s, n),
+    { gains, exploits } = K.apply(st, C.prof, s, n),
     up = K.overall(st) - ov;
   C.m++;
   C.g += s.goals;
@@ -244,8 +244,8 @@ export function finish() {
     e.hidden = false;
     const [a, b] = etat.w.score;
     const r = (x, l, y) => `<span class="num">${x}</span><span>${l}</span><span class="num">${y}</span>`;
-    e.innerHTML = `${cs === 'champion' ? '<h1 class="tro">Coupe gagnée !</h1>' : ''}<h1>${etat.w.win === 0 ? 'Victoire' : etat.w.win === 1 ? 'Défaite' : 'Match nul'} ${a} - ${b}${so ? `, ${so.join(' à ')} aux tirs au but` : ''}</h1>${enjeu ? `<p class="enj">${enjeu}</p>` : ''}${df ? `<p class="dfi ${etat.dfOk ? 'oui' : ''}">Défi ${etat.dfOk ? 'réussi' : 'manqué'} : ${df.t}${etat.dfOk ? ' (+0,8 sur la note)' : ''}</p>` : ''}${am ? `<p>${am} vous cherchera davantage au prochain match.</p>` : ''}<div class="note"><span class="num">${n.toFixed(1).replace('.', ',')}</span><p>Votre note. ${gk ? `Arrêts : ${s.saves}. Buts encaissés : ${s.conceded}.` : `Buts : ${s.goals}. Passes décisives : ${s.assists}.`} Passes réussies : ${s.passOk} sur ${s.passes}. Ballons récupérés : ${s.tackles + s.inter + s.duels}. Dribbles réussis : ${s.beat} sur ${s.skills}.</p></div><div class="st">${r(etat.w.shots[0], 'Tirs', etat.w.shots[1])}${r(etat.w.onTarget[0], 'Cadrés', etat.w.onTarget[1])}${r(ps + '%', 'Possession', 100 - ps + '%')}${r(etat.w.fouls[0], 'Fautes', etat.w.fouls[1])}${r(etat.w.cards[0], 'Cartons jaunes', etat.w.cards[1])}</div><h2>Progression${up > 0 ? `, général +${up}` : ''}</h2><div id="attrs2"></div><button class="go" id="x1" type="button">${cs ? (cs === 'suite' ? 'Suite de la coupe' : 'Voir le tableau') : ligOn ? 'Suite du championnat' : 'Rejouer'}</button><h2>Mesures sur ce téléphone</h2>${avisRendu()}${measHTML()}<button class="alt" id="x5" type="button">Copier les mesures</button><button class="alt" id="x2" type="button">Menu</button>`;
-    attrs('attrs2', gains);
+    e.innerHTML = `${cs === 'champion' ? '<h1 class="tro">Coupe gagnée !</h1>' : ''}<h1>${etat.w.win === 0 ? 'Victoire' : etat.w.win === 1 ? 'Défaite' : 'Match nul'} ${a} - ${b}${so ? `, ${so.join(' à ')} aux tirs au but` : ''}</h1>${enjeu ? `<p class="enj">${enjeu}</p>` : ''}${df ? `<p class="dfi ${etat.dfOk ? 'oui' : ''}">Défi ${etat.dfOk ? 'réussi' : 'manqué'} : ${df.t}${etat.dfOk ? ' (+0,8 sur la note)' : ''}</p>` : ''}${am ? `<p>${am} vous cherchera davantage au prochain match.</p>` : ''}<div class="note"><span class="num">${n.toFixed(1).replace('.', ',')}</span><p>Votre note. ${gk ? `Arrêts : ${s.saves}. Buts encaissés : ${s.conceded}.` : `Buts : ${s.goals}. Passes décisives : ${s.assists}.`} Passes réussies : ${s.passOk} sur ${s.passes}. Ballons récupérés : ${s.tackles + s.inter + s.duels}. Dribbles réussis : ${s.beat} sur ${s.skills}.</p></div><div class="st">${r(etat.w.shots[0], 'Tirs', etat.w.shots[1])}${r(etat.w.onTarget[0], 'Cadrés', etat.w.onTarget[1])}${r(ps + '%', 'Possession', 100 - ps + '%')}${r(etat.w.fouls[0], 'Fautes', etat.w.fouls[1])}${r(etat.w.cards[0], 'Cartons jaunes', etat.w.cards[1])}</div><h2>Progression${up > 0 ? `, général +${up}` : ''}</h2>${exploits.map((x) => `<p class="exp">${x.t} : ${K.LABEL[x.k]} progresse plus vite</p>`).join('')}<div id="attrs2" class="fiche"></div><button class="go" id="x1" type="button">${cs ? (cs === 'suite' ? 'Suite de la coupe' : 'Voir le tableau') : ligOn ? 'Suite du championnat' : 'Rejouer'}</button><h2>Mesures sur ce téléphone</h2>${avisRendu()}${measHTML()}<button class="alt" id="x5" type="button">Copier les mesures</button><button class="alt" id="x2" type="button">Menu</button>`;
+    montreFiche('attrs2', gains);
     $('x5').onclick = (e) => measCopy(e.target);
     $('x1').onclick = cs
       ? () => {

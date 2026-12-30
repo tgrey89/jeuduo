@@ -77,11 +77,11 @@ export const EFFET_SPRINT = { debut: 4.4, etendue: 1.2 }; // m/s : l'effet comme
 /* [distance m, hauteur caméra m, hauteur visée m, champ °, place à l'écran de -1 à 1, verticale] */
 export const CADRES_MENU = {
   menu: { portrait: [6.9, 1.4, 1.0, 31, 0, 0.12], paysage: [5.3, 1.2, 1.0, 27, 0.31, 0] },
-  moi: { portrait: [4.2, 1.5, 1.38, 30, 0, 0.46], paysage: [2.75, 1.5, 1.33, 27, 0.52, 0] },
+  moi: { portrait: [4.2, 1.5, 1.38, 30, 0, 0.46], paysage: [3.1, 1.5, 1.27, 27, 0.17, 0] },
   gabarit: { portrait: [11.6, 3.3, 0.95, 30, 0, 0.63], paysage: [5.2, 1.25, 1.02, 27, 0.17, 0] },
   scan: { portrait: [3.9, 1.5, 1.38, 30, 0, 0.5], paysage: [2.75, 1.5, 1.33, 27, 0.52, 0] },
   visage: { portrait: [2.35, 1.7, 1.56, 24, 0, 0.5], paysage: [1.55, 1.7, 1.645, 24, 0.52, 0] },
-  enPied: { portrait: [6, 1.3, 1.04, 30, 0, 0.44], paysage: [3.7, 1.25, 1.06, 27, 0.52, 0] },
+  enPied: { portrait: [8.6, 1.3, 1.0, 30, 0, 0.5], paysage: [5, 1.25, 1.02, 27, 0.52, 0] },
   club: { portrait: [7, 1.2, 0.95, 32, 0, 0.36], paysage: [4.5, 1.15, 1.0, 27, 0.52, 0] },
   autre: { portrait: [7, 1.1, 0.95, 32, 0, 0.36], paysage: [4.8, 1.0, 1.02, 27, 0.52, 0] },
 };

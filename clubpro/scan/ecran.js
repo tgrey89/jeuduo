@@ -24,7 +24,7 @@ const SEXES = { m: 'Homme', f: 'Femme' },
   };
 const BARBES_NOMS = Object.fromEntries(Object.entries(BARBES).map(([k, b]) => [k, b.nom]));
 /* réglages gardés quand on refait le scan d'un même visage, avec leur valeur de départ */
-const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0 };
+const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0, cm: 0, kg: 0 };
 const ERR = {
   visage: 'Aucun visage net trouvé. Recommencez de face, avec plus de lumière.',
   face: "Il manque une image de face. Regardez l'objectif au début.",
@@ -89,7 +89,8 @@ const frange = (v, p, h) => {
     }).length >= 3
   );
 };
-export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profils, repos }) {
+/* tailles : taille et poids, voir jeu/partie/tailles.js */
+export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profils, repos, tailles }) {
   let sexe = 'm',
     L = [],
     prets = {},
@@ -119,6 +120,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
   const donne = (id, role) => {
     L = L.map((f) => (f.id === id ? { ...f, role } : role === 'moi' && f.role === 'moi' ? { ...f, role: 'eq' } : f));
     C.vis = (L.find((f) => f.role === 'moi') || {}).id || '';
+    if (role === 'moi') tailles.adopte(L.find((f) => f.id === id));
     save();
   };
   const msg = (t, p) => {
@@ -147,12 +149,24 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     boutons('sCoif', COUPES_NOMS[f.sexe || 'm'], f.cheveux);
     boutons('sSexe', SEXES, f.sexe || 'm');
     boutons('sSexe0', SEXES, sexe);
-    $('sPoids').value = f.poids || 0;
+    montreGabarit(f);
     $('sRond').value = f.rondeur || 0;
     $('sPil').hidden = f.sexe === 'f';
     boutons('sPoil', BARBES_NOMS, f.barbe || 'auto');
     palette('sTei', f.tk, f.lu);
     palette('sPoilT', f.btk, vEssai && vEssai.H && vEssai.H.poilBarbe);
+  }
+  /* textes et curseurs seulement : appelé aussi pendant que le doigt glisse */
+  function montreGabarit(f) {
+    [$('sTaille').min, $('sTaille').max] = tailles.bornes;
+    [$('sPoids').min, $('sPoids').max] = tailles.bornesPoids(f, f.cm);
+    $('sTaille').value = f.cm;
+    $('sPoids').value = f.kg;
+    $('sTailleV').textContent = tailles.metres(f.cm);
+    $('sPoidsV').textContent = f.kg + ' kg';
+    $('sTaille').setAttribute('aria-valuetext', tailles.metres(f.cm));
+    $('sPoids').setAttribute('aria-valuetext', f.kg + ' kg');
+    $('sEffet').textContent = tailles.mots(f);
   }
   function palette(id, choix, photo) {
     $(id).replaceChildren(
@@ -183,9 +197,16 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     Object.assign(essai, o);
     essai.teinte = essai.tk && essai.tk !== 'auto' ? TEINTES[essai.tk] : essai.lu;
     essai.barbeTeinte = essai.btk && essai.btk !== 'auto' ? TEINTES[essai.btk] : null;
-    enPied = 'poids' in o;
+    enPied = 'cm' in o;
     refait();
     montre();
+  }
+  /* poids : la même chose en part, de -1 mince à 1 fort ; c'est elle qui modèle le corps et le visage */
+  function regleGabarit({ cm, kg }) {
+    const [mini, maxi] = tailles.bornesPoids(essai, cm);
+    const gab = { cm, kg: Math.min(maxi, Math.max(mini, kg)) };
+    Object.assign(essai, gab, { poids: tailles.part(essai, gab) });
+    return gab;
   }
   /* trace pour comprendre une page relancée faute de mémoire */
   const etape = (texte) => window.GARDE?.etape(texte && 'scan, ' + texte);
@@ -224,6 +245,7 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
             : { nom: C.name, num: +C.num, role: 'moi' };
     etape('pose du visage sur le joueur');
     essai = { m: 2, sexe, ...o, ...id0, lu, yeuxImg: !!o.ir, vues: V.length, ...garde };
+    if (!essai.cm) regleGabarit(tailles.depart(essai));
     essai.teinte = essai.tk !== 'auto' ? TEINTES[essai.tk] : lu;
     edite = null;
     vue(true);
@@ -369,7 +391,19 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     const v = e.target.dataset.v;
     if (v) change({ btk: v });
   };
-  $('sPoids').onchange = (e) => change({ poids: +e.target.value });
+  /* la taille change : la silhouette reste la même, le poids suit */
+  const parTaille = () => regleGabarit({ cm: +$('sTaille').value, kg: tailles.suit(essai, +$('sTaille').value) });
+  const parPoids = () => regleGabarit({ cm: essai.cm, kg: +$('sPoids').value });
+  for (const [id, regle] of [
+    ['sTaille', parTaille],
+    ['sPoids', parPoids],
+  ]) {
+    $(id).oninput = () => {
+      regle();
+      montreGabarit(essai);
+    };
+    $(id).onchange = () => change(regle());
+  }
   $('sRond').onchange = (e) => change({ rondeur: +e.target.value });
   function fin() {
     enPied = false;
@@ -502,8 +536,10 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     const f = L.find((x) => x.id === id);
     if (!f || !prets[id]) return;
     fin();
+    const gab = tailles.depart(f);
     edite = f.id;
     essai = { ...f, img: prets[id].img, yeuxImg: f.m === 2 ? !!f.ir : prets[id].yi, dens: prets[id].dens };
+    regleGabarit(gab);
     vue(true);
     refait();
     montre();
@@ -589,7 +625,9 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
           redessine();
           allege();
         };
-        z.append(t, s);
+        const g = document.createElement('small');
+        g.textContent = f.cm ? `${tailles.metres(f.cm)}, ${f.kg} kg` : 'Taille au hasard';
+        z.append(t, g, s);
         d.append(b, z);
         return d;
       }),

@@ -18,7 +18,7 @@ const regle = (cm, bout) => `(() => {
   else document.getElementById('gNeutre').click();
   for (let i = 0; i < 90; i++) __g.tick(1 / 60);
   return document.getElementById('gTailleV').textContent + ' ' + document.getElementById('gPoidsV').textContent + ' | '
-    + [...document.querySelectorAll('#gStats .gl')].map((l) => l.innerText.replace(/\\s+/g, ' ')).join(', ');
+    + [...document.querySelectorAll('#fiche .fl')].map((l) => l.innerText.replace(/\\s+/g, ' ')).join(', ');
 })()`;
 
 export default async ({ page, args }) => {

@@ -15,6 +15,7 @@ import { etat, inp } from './partie/etat.js';
 import { R, ZONE, arrow, cam, disc, key, post, ring, scene, stadium } from './affichage/scene.js';
 import { KIT, setKits } from './partie/tenues.js';
 import { dispose, newFigs } from './partie/effectif.js';
+import { tailles } from './partie/tailles.js';
 import { vignette } from './affichage/vignette.js';
 import { nextCam } from './affichage/camera.js';
 import { buildMenuFig, equipe, montreTout } from './affichage/accueil.js';
@@ -152,6 +153,7 @@ etat.visages = creerScan({
   C,
   save,
   portrait: vignette,
+  tailles,
   profils: () => sheet('prof'),
   repos,
   ouvre: () => sheet('scan'),

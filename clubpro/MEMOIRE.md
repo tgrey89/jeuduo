@@ -39,7 +39,8 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 | `pelouse.js`, `pelouse_carte.js`, `atelier.js` | pelouse, lignes et brins ; carte unique du terrain (clarté, fatigue, terre) ; toile et hasard communs aux décors |
 | `career.js` | progression du joueur, coupe (enregistré sur l'appareil) |
 | `clubs.js`, `blasons.js` | les sept clubs adverses (nom, devise, tenues, joueurs, vedette, style) ; dessin des blasons |
-| `match/gabarit.js`, `ecran_gabarit.js` | taille et poids : effets sur les qualités, tirage des autres joueurs ; réglage dans « Mon joueur » |
+| `match/gabarit.js`, `ecran_gabarit.js`, `partie/tailles.js` | taille et poids : effets sur les qualités, tirage des autres joueurs ; réglage dans « Mon joueur » ; réglage des amis scannés |
+| `fiche.js` | fiche du joueur : qualités, physique, exploits |
 | `joueurs/memoire_tetes.js` | jette les têtes que plus personne ne porte |
 | `championnat.js`, `ecran_championnat.js` | championnat : règles et classement ; écran |
 | `son.js`, `sons.json` | sons |
@@ -509,6 +510,14 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - L'ordre des fichiers suit l'ordre des dépendances ; ce qui appelait « vers le haut » (écran du scan, `repos`) est branché dans `game.js`.
 - Découpage fait par un outil qui suit chaque variable (acorn, eslint-scope), pas à la main. Preuve : `empreinte_vue.mjs` identique en paysage (hommes) et en portrait (femmes) : os, corps, caméra, textes, 1 508 images de ralenti. Commandes, menus et pannes : `verifier.mjs tout`, plus `tir`, `ordre` et `ralenti`.
 - `saisie.mjs` échouait une fois sur deux environ, en v86 aussi : la tête filmée regardait au hasard. La caméra se place maintenant en face d'elle avant de filmer.
+
+
+## v88 : fiche unique du joueur, taille et poids des amis, exploits
+- `jeu/fiche.js` : une seule liste à la place des deux (effets du gabarit en blanc, qualités en jaune). Or : la note ; vert ou rouge : ce que la taille et le poids ajoutent ou retirent ; trait blanc : plafond ; trait fin dessous : chemin vers le prochain point. Même fiche en fin de match, avec les points gagnés. Réglages : `FICHE` (`reglages/joueurs.js`).
+- Exploits (`EXPLOITS`, `career.js`) : doublé, coup du chapeau, deux passes décisives, etc. Ils donnent de l'expérience en plus dans une qualité, au-delà du plafond par match, et se comptent dans `ex` (progression du profil). Les plafonds et les règles du match ne changent pas.
+- Amis scannés : `cm` et `kg` dans la fiche du visage, réglés à l'écran « Visage » et repris en match (`gabaritBot`). `poids` (-1 à 1) reste, calculé à partir d'eux : il modèle le corps et le visage. Une fiche plus ancienne garde une taille au hasard jusqu'à ce qu'on l'ouvre et l'enregistre.
+- `partie/tailles.js` fait le lien entre le scan et les règles : `scan/` ne connaît pas le match. Un ami est réglé par rapport à un joueur moyen (`PROFIL_AMI`), car sa place change selon la vôtre.
+- Contrôle : `coequipier.mjs` (photo, réglage, carte, relecture, match).
 
 
 ## À améliorer

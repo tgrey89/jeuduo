@@ -1,6 +1,7 @@
 /* Pages des menus, accueil, « Mon joueur » et réglages. */
 import { resumeAccueil } from '../ecran_championnat.js';
 import { creerEcranGabarit } from '../ecran_gabarit.js';
+import { fiche } from '../fiche.js';
 import { $, SIM, cl } from '../partie/base.js';
 import { C, K, P0, isGK, save } from '../partie/sauvegarde.js';
 import { etat } from '../partie/etat.js';
@@ -9,37 +10,10 @@ import { estFemme, gabaritMoi, moi, partDuVisage } from '../partie/effectif.js';
 import { buildMenuFig } from '../affichage/accueil.js';
 import { rendu } from '../affichage/qualite.js';
 
-/* Radar des qualités : trait clair = plafond du profil, plein = niveau actuel. */
-function radarSVG(st, p) {
-  const ks = K.keys(p),
-    c = 66,
-    R = 46,
-    pt = (i, v) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 3,
-        r = R * Math.max(0, (v - 30) / 70);
-      return (c + Math.cos(a) * r).toFixed(1) + ',' + (c + Math.sin(a) * r).toFixed(1);
-    },
-    poly = (f) => ks.map((k, i) => pt(i, f(k))).join(' ');
-  return `<svg viewBox="0 0 132 132" role="img" aria-label="Radar des qualités">${[65, 100].map((v) => `<polygon points="${poly(() => v)}" fill="none" stroke="#2b3857"/>`).join('')}<polygon points="${poly((k) => K.PROFILES[p].cap[k])}" fill="none" stroke="#c9d3e6" stroke-dasharray="3 3"/><polygon points="${poly((k) => st.r[k])}" fill="rgba(242,183,5,.35)" stroke="#f2b705" stroke-width="2"/>${ks
-    .map((k, i) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 3;
-      return `<text x="${(c + Math.cos(a) * 56).toFixed(0)}" y="${(c + Math.sin(a) * 56 + 4).toFixed(0)}" text-anchor="middle" font-size="10" font-weight="700" fill="#dfe6f2">${K.LABEL[k].slice(0, 3).toUpperCase()}</text>`;
-    })
-    .join('')}</svg>`;
-}
-export function attrs(id, gains) {
-  const st = P0(),
-    p = C.prof,
-    cap = K.PROFILES[p].cap;
-  $(id).innerHTML =
-    `<div class="pf">${radarSVG(st, p)}<div><span class="ov num">${K.overall(st)}</span> général, plafond ${Math.round(Object.values(cap).reduce((a, b) => a + b) / 6)}<p>${st.m ? `${st.m} match${st.m > 1 ? 's' : ''} avec ce profil, note moyenne ${(st.sum / st.m).toFixed(1).replace('.', ',')}` : 'Aucun match avec ce profil'}</p>${st.notes.length ? `<div class="nt" role="img" aria-label="Notes des derniers matchs : ${st.notes.join(', ')}">${st.notes.map((n) => `<i style="height:${Math.max(6, ((n - 3) / 7) * 100)}%"></i>`).join('')}</div>` : ''}</div></div>` +
-    K.keys(p)
-      .map(
-        (k) =>
-          `<div class="at"><span>${K.LABEL[k]}</span><div class="bar" title="Plafond ${cap[k]}"><i style="width:${st.r[k]}%"></i><u style="left:${cap[k]}%"></u></div><span class="num">${st.r[k]}</span><span class="up">${gains && gains[k] ? '+' + gains[k] : ''}</span></div>`,
-      )
-      .join('') +
-    `<p>Chaque qualité monte avec ce que vous réussissez en match. Même total de départ et même plafond pour les 7 profils.</p>`;
+/* gains : points gagnés au dernier match */
+export function montreFiche(id, gains) {
+  const o = { profil: C.prof, femme: estFemme(moi()), gab: gabaritMoi(), mv: SIM.MV[C.prof], etat: P0() };
+  $(id).innerHTML = fiche(o, gains);
 }
 const SLOTN = {
   0: 'Gardien',
@@ -113,14 +87,15 @@ export function fillMenu() {
     $(id)
       .querySelectorAll('button')
       .forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === String(C[k])));
-  attrs('attrs');
+  montreFiche('fiche');
   montrerGabarit();
 }
 const montrerGabarit = creerEcranGabarit(
   $,
-  () => ({ profil: C.prof, femme: estFemme(moi()), gab: gabaritMoi(), mv: SIM.MV[C.prof], notes: P0().r }),
+  () => ({ profil: C.prof, femme: estFemme(moi()), gab: gabaritMoi() }),
   (gab, fini) => {
     C.gab = gab && { ...gab, f: partDuVisage() };
+    montreFiche('fiche');
     if (fini) save();
     if (etat.ready) buildMenuFig();
   },

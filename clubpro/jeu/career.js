@@ -1,7 +1,7 @@
 /* ============================================================
    CARRIÈRE — profils, progression, équilibre. Aucune dépendance au rendu, au DOM ni au moteur.
    Entrées : CAREER.fresh(profil) ; CAREER.apply(etat, profil, statsDuMatch, note)
-   Sorties : { gains:{attribut:points}, xp } ; CAREER.simAttr(profil, etat) pour le moteur (échelle 1 à 10, volontairement resserrée)
+   Sorties : { gains:{attribut:points}, xp, exploits } ; CAREER.simAttr(profil, etat) pour le moteur (échelle 1 à 10, volontairement resserrée)
    Règle d'équité : tous les profils partent du même total et plafonnent au même total.
    ============================================================ */
 (function (root) {
@@ -57,6 +57,24 @@
   };
   /* Coût du prochain point : bas au début, puis de plus en plus haut. */
   const cost = (gained) => 4.2 * (1 + 0.034 * gained * gained);
+  /* Exploits du match : une expérience en plus dans la qualité concernée, au-delà du plafond par match. */
+  const EXPLOITS = [
+    { id: 'double', t: 'Doublé', k: 'shot', xp: 8, f: (s) => s.goals === 2 },
+    { id: 'triple', t: 'Coup du chapeau', k: 'shot', xp: 16, f: (s) => s.goals >= 3 },
+    { id: 'passeur', t: 'Deux passes décisives', k: 'pass', xp: 10, f: (s) => s.assists >= 2 },
+    { id: 'dribbleur', t: 'Trois défenseurs éliminés', k: 'drib', xp: 8, f: (s) => (s.beat || 0) >= 3 },
+    {
+      id: 'mur',
+      t: 'Six ballons récupérés',
+      k: 'def',
+      xp: 8,
+      f: (s) => s.tackles + s.inter + (s.duels || 0) >= 6,
+    },
+    { id: 'arrets', t: 'Quatre arrêts', k: 'ref', xp: 10, f: (s) => (s.saves || 0) >= 4 },
+    { id: 'zero', t: 'Cage inviolée', k: 'hand', xp: 8, f: (s) => (s.saves || 0) >= 1 && !s.conceded },
+    { id: 'grand', t: 'Grand match', k: 'stam', xp: 6, f: (s, note) => note >= 8.5 },
+  ];
+  const exploitsDe = (p, s, note) => EXPLOITS.filter((x) => keys(p).includes(x.k) && x.f(s, note));
   const CAPXP = 26; // plafond d'expérience par qualité et par match
   function xpOf(p, s, note) {
     const bonus = Math.max(0, note - 5) * 1.1,
@@ -77,8 +95,14 @@
   }
   function apply(st, p, s, note) {
     const xp = xpOf(p, s, note),
+      exploits = exploitsDe(p, s, note),
       gains = {},
       cap = PROFILES[p].cap;
+    st.ex = st.ex || {};
+    for (const x of exploits) {
+      st.ex[x.id] = (st.ex[x.id] || 0) + 1;
+      xp[x.k] += x.xp;
+    }
     for (const k of keys(p)) {
       st.x[k] += xp[k];
       gains[k] = 0;
@@ -98,7 +122,7 @@
     st.sum += note;
     st.notes.push(Math.round(note * 10) / 10);
     if (st.notes.length > 10) st.notes.shift();
-    return { gains, xp };
+    return { gains, xp, exploits };
   }
   const overall = (st) => {
     const v = Object.values(st.r);
@@ -265,5 +289,21 @@
       c.t[c.n + 1] = nx;
     },
   };
-  root.CAREER = { DEFIS, defi, LIGUE, CUP, PROFILES, LABEL, START, keys, fresh, apply, overall, next, simAttr, cost };
+  root.CAREER = {
+    DEFIS,
+    EXPLOITS,
+    defi,
+    LIGUE,
+    CUP,
+    PROFILES,
+    LABEL,
+    START,
+    keys,
+    fresh,
+    apply,
+    overall,
+    next,
+    simAttr,
+    cost,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

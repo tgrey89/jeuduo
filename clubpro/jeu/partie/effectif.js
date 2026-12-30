@@ -2,7 +2,7 @@
 import { Figure, autre, trierLesTetes } from '../players.js';
 import { tirage } from '../atelier.js';
 import { VUE } from '../reglages/camera.js';
-import { SIM } from './base.js';
+import { SIM, cl } from './base.js';
 import { C } from './sauvegarde.js';
 import { etat } from './etat.js';
 import { scene } from '../affichage/scene.js';
@@ -35,6 +35,9 @@ export const estFemme = (v) => !!v && String(v.h)[0] === 'f'; // rien tant que l
 export const partDuVisage = () => (etat.visages.actif() ? +etat.visages.actif().f.poids || 0 : 0);
 export function gabaritMoi() {
   const femme = estFemme(moi());
+  /* un visage en cours de réglage se montre avec sa propre taille */
+  const essai = etat.visages.essai();
+  if (essai && essai.cm) return { cm: essai.cm, kg: essai.kg, femme };
   const f = partDuVisage();
   if (C.gab && C.gab.f === f) return { cm: C.gab.cm, kg: C.gab.kg, femme };
   const { cm } = C.gab || GAB.habituel(C.prof, femme);
@@ -44,6 +47,9 @@ const graineDe = (texte) => [...texte].reduce((s, c) => (s * 31 + c.charCodeAt(0
 /* Tiré au hasard une fois pour toutes : le même joueur garde sa taille d'un match à l'autre. */
 export function gabaritBot(p, ami) {
   const femme = estFemme(ami ? ami.v : visageBot(p));
+  const choisi = ami && ami.v.f;
+  if (choisi && choisi.cm)
+    return { cm: choisi.cm, kg: cl(choisi.kg, ...GAB.bornesPoids(p.prof, femme, choisi.cm)), femme };
   const g = GAB.tireGabarit(p.prof, femme, tirage(graineDe('place ' + p.slot + (p.team ? etat.foe.id : 'moi')) + 1));
   if (ami) g.kg = GAB.poidsPour(p.prof, femme, g.cm, +ami.v.f.poids || 0);
   return { ...g, femme };

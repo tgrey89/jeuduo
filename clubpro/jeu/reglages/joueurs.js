@@ -83,10 +83,15 @@ export const GABARIT = {
   HASARD_KG: 4.5,
   BORNE_CM: 11,
   BORNE_KG: [-8, 11],
+  PROFIL_AMI: 'finisseur', // gabarit moyen auquel se comparent les visages enregistrés
 };
 
-/* ---------- jeu/ecran_gabarit.js ---------- */
-export const NOTES_PHYSIQUES = {
+/* ---------- jeu/fiche.js ---------- */
+export const FICHE = {
   MILIEU: 65, // note d'une qualité physique moyenne
-  TETE_CM: 1.1, // points de jeu de tête par cm au-dessus de 179
+  TAILLE_MOYENNE: 179, // cm
+  TETE_CM: 1.1, // points de jeu de tête par cm au-dessus de la taille moyenne
+  /* points affichés pour une unité d'effet du gabarit, voir GABARIT.EFFETS */
+  POINTS: { top: 50, acc: 110, turn: 110, duel: 90, tir: 12, saut: 80, acro: 55, plongeon: 30, usure: -90 },
+  LISIBLE: 2, // points : un écart plus petit n'est pas annoncé
 };

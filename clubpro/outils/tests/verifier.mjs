@@ -44,6 +44,8 @@ const COURTS = [
 ];
 const LONGS = [
   vue('saisie du scan', 'saisie.mjs'),
+  vue('coequipier paysage', 'coequipier.mjs', 'paysage'),
+  vue('coequipier portrait', 'coequipier.mjs', 'portrait'),
   regle('gabarits', 'gabarits.js', SIM),
   vue('aide paysage', 'aide.mjs', 'paysage'),
   vue('pannes paysage', 'pannes.mjs', 'paysage'),
