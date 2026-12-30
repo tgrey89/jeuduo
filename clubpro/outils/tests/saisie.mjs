@@ -23,20 +23,47 @@ async function essai() {
   G.figs().forEach((x) => x.root.position.set(0, -50, 0));
   f.root.position.set(0, 0, 0);
   f.detail(true);
-  for (let i = 0; i < 60; i++) f.update({ x: 0, z: 0, vx: 0, vz: 0, fx: 0, fz: 1 }, 1 / 60);
-  f.root.updateMatrixWorld(true);
-  const p = f.bone('Head', cam.position.clone());
+  const p = cam.position.clone();
+  const bouge = () => {
+    for (let i = 0; i < 60; i++) f.update({ x: 0, z: 0, vx: 0, vz: 0, fx: 0, fz: 1 }, 1 / 60);
+    f.root.updateMatrixWorld(true);
+    f.bone('Head', p);
+  };
   const toile = document.createElement('canvas');
   toile.width = W;
   toile.height = H;
   const g = toile.getContext('2d');
   let recul = 3;
-  const pose = (a) => {
-    cam.position.set(p.x + Math.sin(a) * recul, p.y + 0.1, p.z + Math.cos(a) * recul);
+  let biais = 0;
+  let hausse = 0.033;
+  const pose = (angle) => {
+    const a = angle + biais;
+    cam.position.set(p.x + Math.sin(a) * recul, p.y + hausse * recul, p.z + Math.cos(a) * recul);
     cam.lookAt(p.x, p.y, p.z);
     rendu.call(R, G.scene, cam);
     g.drawImage(R.domElement, 0, 0);
   };
+  /* le joueur regarde où il veut : on place la caméra bien en face de lui avant de commencer */
+  const RAD = Math.PI / 180;
+  const releve = () => (pose(0), repere.voir(toile));
+  const enFace = () => {
+    biais = 0;
+    hausse = 0.033;
+    for (let i = 0; i < 8; i++) {
+      const v = releve();
+      if (!v) return null;
+      if (Math.abs(v.lacet) < 3 && Math.abs(v.tangage + 4) < 4) return v;
+      biais += v.lacet * RAD * 0.8;
+      hausse += (v.tangage + 4) * RAD * 0.8;
+    }
+    return null;
+  };
+  let depart = null;
+  for (let i = 0; i < 10 && !depart; i++) {
+    bouge();
+    depart = enFace();
+  }
+  if (!depart) throw Error('tête jamais de face');
   const juge = (tri) => {
     const vues = tri.vues();
     const c = document.createElement('canvas');
@@ -106,6 +133,7 @@ async function essai() {
     photos: juge(photos),
     video: vuesVideo,
     direct: direct && juge(direct),
+    depart: [depart.lacet, depart.tangage].map(Math.round),
     textes,
     fiche: Object.keys(o.forme),
     octets: o.forme.l.length,
@@ -114,6 +142,7 @@ async function essai() {
 export default async ({ page }) => {
   const p = await page(600, 600);
   const r = JSON.parse(await p.ev(`(${essai})()`));
+  console.log('tête au départ : lacet, tangage', r.depart.join(', '));
   console.table(r.photos);
   console.table(r.video);
   if (r.direct) console.table(r.direct);

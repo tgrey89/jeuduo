@@ -103,7 +103,15 @@ export default async ({ page }) => {
     verifier(Math.max(...db) - Math.min(...db) < ECART_FAMILLE_DB, `niveaux inégaux : ${f}`);
   }
 
-  const demandes = nomsDemandes(await p.ev(`fetch('jeu/game.js').then((r) => r.text())`));
+  /* le code qui demande des sons : tous les fichiers de l'assemblage chargés par la page */
+  const code = await p.ev(`(async () => {
+    const dossiers = ['/partie/', '/affichage/', '/commandes/', '/menus/'];
+    const adresses = performance.getEntriesByType('resource').map((r) => r.name);
+    const voulus = adresses.filter((n) => dossiers.some((d) => n.includes('/jeu' + d)));
+    const textes = await Promise.all(voulus.map((n) => fetch(n).then((r) => r.text())));
+    return textes.join(' ');
+  })()`);
+  const demandes = nomsDemandes(code);
   for (const n of NOMS_INTERNES) demandes.add(n);
   for (let i = 1; i <= 6; i++) demandes.add('chant' + i);
   for (const n of demandes) verifier(sons[n] || familles[n], `son absent : ${n}`);
