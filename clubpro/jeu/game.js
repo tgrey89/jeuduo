@@ -13,6 +13,8 @@ import { NOM, VERSION } from './version.js';
 import { creerReperes } from './reperes.js';
 import { creerZone } from './zone.js';
 import { creerAide, presDuBut } from './aide.js';
+import { BOUTONS_PLACE, JOYSTICK } from './reglages/interface.js';
+import { surveilleEcran } from './rotation.js';
 import { adversaire, cloture, creerSaison, finie, joueJournee, scoreForfait } from './championnat.js';
 import { bilanJournee, ecranChampionnat, resumeAccueil } from './ecran_championnat.js';
 import { creerEquipe } from './equipe.js';
@@ -733,21 +735,15 @@ async function measCopy(b) {
   }
 }
 /* ---------- Placement des boutons (réglable, par orientation) ---------- */
-const BD = {
-    bPass: [72, 12, 70],
-    bShoot: [14, 70, 70],
-    bThru: [72, 128, 70],
-    bCross: [130, 70, 70],
-    bSprint: [168, 6, 60],
-    bSkill: [150, 148, 60],
-  },
+const BD = BOUTONS_PLACE,
   ori = () => (innerWidth > innerHeight ? 'L' : 'P');
 function layout() {
   const o = (C.btn && C.btn[ori()]) || {},
     k = C.bs || 1;
   for (const id in BD) {
-    const [r, b, s] = o[id] ? [...o[id], BD[id][2]] : [14 + (BD[id][0] - 14) * k, 10 + (BD[id][1] - 10) * k, BD[id][2]],
-      z = s * k,
+    const z = BD[id][2] * k,
+      bord = 14 + (BD[id][0] - 14) * k,
+      [r, b] = o[id] || [C.left ? innerWidth - bord - z : bord, 10 + (BD[id][1] - 10) * k],
       e = $(id);
     e.style.width = e.style.height = z + 'px';
     e.style.right = cl(r, 0, innerWidth - z) + 'px';
@@ -799,6 +795,7 @@ canvas.addEventListener('pointerdown', (e) => {
     endReplay();
     return;
   }
+  if (e.isPrimary && sid !== null) relacheTout(); // seul doigt posé : l'ancien est parti sans prévenir
   if (state !== 'play' || sid !== null || (C.left ? e.clientX < innerWidth * 0.45 : e.clientX > innerWidth * 0.55))
     return;
   sid = e.pointerId;
@@ -817,9 +814,9 @@ canvas.addEventListener('pointermove', (e) => {
   if (e.pointerId !== sid) return;
   let dx = e.clientX - sx,
     dy = e.clientY - sy;
-  const r = 46,
+  const r = JOYSTICK.RAYON,
     d = Math.hypot(dx, dy);
-  far = d > r * (far ? 1.25 : 1.45);
+  far = d > r * (far ? JOYSTICK.RELACHE : JOYSTICK.A_FOND);
   stick.style.borderColor = far ? '#f2b705' : '';
   if (d > r) {
     dx *= r / d;
@@ -835,15 +832,29 @@ canvas.addEventListener('pointermove', (e) => {
   jy = dy / r;
   knob.style.transform = `translate(${dx}px,${dy}px)`;
 });
+function lacheJoystick() {
+  far = false;
+  stick.style.borderColor = '';
+  sid = null;
+  jx = jy = 0;
+  stick.style.display = 'none';
+}
 const su = (e) => {
-  if (e.pointerId === sid) {
-    far = false;
-    stick.style.borderColor = '';
-    sid = null;
-    jx = jy = 0;
-    stick.style.display = 'none';
-  }
+  if (e.pointerId === sid) lacheJoystick();
 };
+/* Oublie tous les doigts, sans lancer l'action des boutons lâchés. perdus : seulement ceux des boutons encore marqués. */
+function relacheTout(perdus) {
+  const marques = [...document.querySelectorAll('#pad .btn.down')];
+  if (sid !== null) lacheJoystick();
+  if (perdus && !marques.length) return;
+  for (const b of marques) b.classList.remove('down');
+  for (const k in held) held[k] = -1;
+  spT = false;
+  skAt = -1;
+  suite = fleches = '';
+  sa.on = false;
+  drag = null;
+}
 canvas.addEventListener('pointerup', su);
 canvas.addEventListener('pointercancel', su);
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -1398,13 +1409,15 @@ addEventListener('keyup', (e) => {
 function readInput() {
   let x = jx,
     y = jy,
-    s = spT;
+    s = spT,
+    aFond = far;
   const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.KeyQ || keys.ArrowLeft ? 1 : 0),
     ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.KeyZ || keys.ArrowUp ? 1 : 0);
   if (kx || ky) {
     const l = Math.hypot(kx, ky);
     x = kx / l;
     y = ky / l;
+    aFond = true;
   }
   if (keys.ShiftLeft || keys.ShiftRight) s = true;
   for (const g of navigator.getGamepads ? navigator.getGamepads() : []) {
@@ -1414,6 +1427,7 @@ function readInput() {
     if (Math.hypot(a, b) > 0.18) {
       x = a;
       y = b;
+      aFond = Math.hypot(a, b) > JOYSTICK.MANETTE;
     }
     {
       const u = g.axes[2] || 0,
@@ -1456,7 +1470,8 @@ function readInput() {
   }
   inp.mx = rgt[0] * x - fwd[0] * y;
   inp.mz = rgt[1] * x - fwd[1] * y;
-  inp.sprint = s || far;
+  inp.sprint = s;
+  inp.course = aFond;
   if (held.shoot >= 0 && (keys.KeyU || keys.KeyO)) style = keys.KeyO ? 'chip' : 'fin';
   const d = defending();
   if (suite && performance.now() - sg.t > 190) finSuite();
@@ -3358,14 +3373,11 @@ $('eRst').onclick = () => {
 };
 $('eSide').onclick = () => {
   C.left = !C.left;
-  const o = {},
-    z = C.bs || 1;
-  for (const id in BD) {
-    const q = $(id).getBoundingClientRect();
-    o[id] = [q.left, innerHeight - q.bottom];
+  /* les places par défaut changent de côté d'elles-mêmes ; celles choisies à la main, dans les deux sens de l'écran */
+  for (const [sens, places] of Object.entries(C.btn || {})) {
+    const largeur = sens === ori() ? innerWidth : innerHeight;
+    for (const id in places) places[id][0] = largeur - places[id][0] - BD[id][2] * (C.bs || 1);
   }
-  C.btn = C.btn || {};
-  C.btn[ori()] = o;
   layout();
 };
 /* pendant qu'un pouce tient le joystick, le navigateur n'envoie pas de « click » pour le deuxième doigt */
@@ -3380,6 +3392,7 @@ auDoigt($('bCam'), nextCam);
 auDoigt($('bPause'), pause);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    relacheTout();
     pause();
     son.veille(true);
   } else son.veille(false);
@@ -3391,9 +3404,12 @@ function resize() {
   cam.updateProjectionMatrix();
   snap = true;
 }
-addEventListener('resize', () => {
-  resize();
-  layout();
+surveilleEcran({
+  ajuste: () => {
+    resize();
+    layout();
+  },
+  relache: relacheTout,
 });
 resize();
 layout();

@@ -20,6 +20,7 @@ export const MAITRISE = {
   PIED_SPRINT: 0.02, // le pied va chercher le ballon un peu plus loin en sprint
   ECART_TROT: [0.4, 0.12],
   ECART_SPRINT: [1.0, 0.4],
+  MI_SPRINT: 0.35, // joystick à fond : part du chemin entre les valeurs du trot et celles du sprint
   TOUCHE_RATEE: 0.35, // écart en plus d'une touche trop forte, maîtrise nulle
   ECART_MAX: 1.05, // au-delà, le ballon ne serait plus à lui
   VIRAGE_TROT: [8.6, 12], // vitesse à laquelle le ballon change de côté

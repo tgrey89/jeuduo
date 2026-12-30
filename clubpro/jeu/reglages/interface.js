@@ -12,6 +12,28 @@ export const AIDE = {
   COURSE_S: 1.2, // joystick tenu ce temps : le déplacement est compris
 };
 
+/* ---------- jeu/game.js, joystick et boutons ---------- */
+export const JOYSTICK = {
+  RAYON: 46, // px
+  A_FOND: 1.05, // part du rayon où commence le mi-sprint
+  RELACHE: 0.88, // part du rayon où l'on revient au trot
+  MANETTE: 0.92, // même seuil pour le stick d'une manette
+};
+/* px : distance au bord droit, distance au bas, taille. À gauche en mode gaucher. */
+export const BOUTONS_PLACE = {
+  bPass: [72, 12, 70],
+  bShoot: [14, 70, 70],
+  bThru: [72, 128, 70],
+  bCross: [130, 70, 70],
+  bSprint: [10, 150, 60],
+  bSkill: [150, 148, 60],
+};
+
+/* ---------- jeu/rotation.js ---------- */
+export const ROTATION = {
+  RELECTURES_MS: [60, 250, 600, 1200], // iOS annonce la rotation avant de donner la nouvelle taille
+};
+
 /* ---------- jeu/reperes.js ---------- */
 export const REPERES = {
   TERRAIN: { demiLargeur: 22.5, demiLongueur: 35 }, // m

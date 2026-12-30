@@ -472,6 +472,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Reste en dur : des coefficients de calcul dans l'ancien code, surtout `bots.js`, `gardien.js`, `lecture.js`, `frappes.js`, `possession.js` et `game.js`. À sortir quand on touche à la partie concernée.
 
 
+## v84 : trois allures, rotation de l'écran, bouton SPRINT déplacé
+- Allures (`match/endurance.js`, `reglages/vitesse.js`) : joystick poussé un peu, trot 12 km/h ; à fond (`inp.course`), mi-sprint 17 km/h, l'énergie remonte encore un peu ; bouton SPRINT (`inp.sprint`), vraie pointe. Le joystick seul ne sprinte plus. À bout de souffle, seul le trot reste.
+- Énergie du sprint : 0,13 → 0,16 par seconde (6,1 s d'une traite), usure du match 0,6 → 0,7.
+- Ballon en mi-sprint : `MAITRISE.MI_SPRINT`, 35 % du chemin entre trot et sprint. Mesuré, contrôle moyen : 0,77 / 0,96 / 1,31 m au plus loin.
+- Rotation : un doigt posé pendant la rotation n'était jamais relâché ; le joystick restait mort et SPRINT enfoncé. `jeu/rotation.js` remesure l'écran quatre fois et relâche tout ; plus aucun doigt sur l'écran, ou jeu masqué : tout est relâché aussi.
+- Gaucher : les places par défaut passent à gauche dans les deux sens de l'écran (avant, seulement dans celui où l'on avait appuyé sur « Autre côté »).
+- SPRINT en haut à droite des boutons par défaut (`BOUTONS_PLACE`). Des boutons déplacés à la main gardent leur place.
+- Écran de chargement : conseil « Tournez le téléphone », en portrait, aux quatre premiers lancements (clé `clubpro-tourne`).
+- Contrôles : `outils/tests/rotation.mjs` (droitier, gaucher), `outils/tests/allures.js`. 100 matchs de bots : 251 buts, comme avant. La rotation est reproduite par émulation sur PC, pas sur un iPhone.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

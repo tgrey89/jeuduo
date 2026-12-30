@@ -6,7 +6,7 @@ const { DUREE_S, LISIBLE_S, REUSSI_S, PAUSE_S, RAPPELS, PRES_DU_BUT_M, COURSE_S 
 const CONSEILS = [
   {
     cle: 'bouge',
-    texte: 'Pouce gauche : courir. Tirez plus loin pour sprinter.',
+    texte: 'Pouce gauche : trottiner. À fond : courir.',
     quand: (s) => !s.gardien && !s.seance,
   },
   {
@@ -20,6 +20,12 @@ const CONSEILS = [
     bouton: 'bPass',
     texte: 'PASSE : plus vous appuyez, plus elle va loin.',
     quand: (s) => s.ballon && !s.seance,
+  },
+  {
+    cle: 'sprint',
+    bouton: 'bSprint',
+    texte: 'SPRINT : une pointe, mais le ballon s’éloigne.',
+    quand: (s) => s.ballon && s.court && !s.presse && !s.seance,
   },
   { cle: 'geste', bouton: 'bSkill', texte: 'GESTE + joystick de côté : crochet.', quand: (s) => s.ballon && s.presse },
   {

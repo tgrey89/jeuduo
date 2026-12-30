@@ -14,6 +14,9 @@ export const POIDS = {
 const PART_PREPARATION = 0.12;
 const DUREE_BUT_MS = 650;
 const DUREE_FONDU_MS = 450;
+/* Conseil « tournez le téléphone », en portrait seulement : aux premiers lancements, puis plus jamais. */
+const CONSEIL_LANCEMENTS = 4;
+const CONSEIL_CLE = 'clubpro-tourne';
 
 const total = Object.values(POIDS).reduce((a, b) => a + b, 0);
 const lus = {};
@@ -26,6 +29,19 @@ for (const e of document.querySelectorAll('.ver')) {
   e.textContent = 'v' + VERSION;
   e.setAttribute('aria-label', NOM + ', version ' + VERSION);
 }
+
+function conseilTourner() {
+  if (innerWidth > innerHeight) return;
+  try {
+    const fois = +localStorage.getItem(CONSEIL_CLE) || 0;
+    if (fois >= CONSEIL_LANCEMENTS) return;
+    localStorage.setItem(CONSEIL_CLE, fois + 1);
+  } catch {
+    return; // navigation privée : pas de mémoire, on ne répète pas
+  }
+  $('introTourne').hidden = false;
+}
+conseilTourner();
 
 function montrer(part) {
   if (enPanne) return;

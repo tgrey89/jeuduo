@@ -3,7 +3,7 @@ import { CONDUITE } from '../reglages/ballon.js';
 import { P, clamp } from './base.js';
 import { FOUL } from './arrets.js';
 import { VIF } from './dribbles.js';
-import { distance, maitrise, virage } from './maitrise.js';
+import { distance, effortDe, maitrise, virage } from './maitrise.js';
 
 const { SUIVI } = CONDUITE;
 const DTB = 1 / 120;
@@ -27,7 +27,7 @@ function closeControl(w, p, dx, dz, dt) {
   if (b.y > 0.6 || d > 1.7 || p.hands) return false;
   const m = Math.hypot(dx, dz),
     sp = Math.hypot(p.vx, p.vz),
-    run = p.sprinting && !(p.isHuman && w.cmd),
+    effort = p.isHuman && w.cmd ? 0 : effortDe(p),
     k = maitrise(w, p);
   let ux = p.fx,
     uz = p.fz;
@@ -41,7 +41,7 @@ function closeControl(w, p, dx, dz, dt) {
     p.bdz = d > 0.1 ? rz / l : uz;
   }
   /* changement de direction : une touche qui coupe la trajectoire (le ballon file en ligne droite vers sa nouvelle place, il ne tourne pas autour du joueur) */
-  const rate = virage(k, run) * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.4 : 1),
+  const rate = virage(k, effort) * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.4 : 1),
     cx = ux - p.bdx,
     cz = uz - p.bdz,
     c = Math.hypot(cx, cz);
@@ -64,7 +64,7 @@ function closeControl(w, p, dx, dz, dt) {
     hz = Math.abs(Math.sin(n * 12.9898 + p.slot * 7.3 + p.team) * 43758.5453) % 1; // chaque touche est un peu différente
   const mv = Math.min(1, sp / 3),
     avance = p.dph + sp / foulee(sp) / SUIVI, // rattrape le retard du suivi : le ballon revient au pied quand le pied le touche
-    reach = distance(k, p, run, avance - Math.floor(avance), hz, mv);
+    reach = distance(k, p, effort, avance - Math.floor(avance), hz, mv);
   const bl = Math.hypot(p.bdx, p.bdz),
     sv = 0.05 * mv + (p.cutS || 1) * Math.max(0, 0.55 - bl) * 0.45,
     px = -uz,

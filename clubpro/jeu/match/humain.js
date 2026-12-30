@@ -9,7 +9,7 @@ import { humanKeeper } from './gardien.js';
 import { allureBalle } from './maitrise.js';
 import { depense, sprinte, vitesseMax } from './endurance.js';
 
-const { CONTENIR, RECEVOIR, RATTRAPER } = AIDES_COURSE;
+const { CONTENIR, CONTENIR_MI, CONTENIR_SPRINT, RECEVOIR, RATTRAPER } = AIDES_COURSE;
 /* ---------- Joueur humain ---------- */
 function controlHuman(w, inp, dt) {
   const h = w.human;
@@ -67,7 +67,7 @@ function controlHuman(w, inp, dt) {
       h,
       o.x + (gx / gl) * 2.1 + o.vx * 0.35 + sx,
       o.z + (gz / gl) * 2.1 + o.vz * 0.35 + sz,
-      inp.sprint ? 6.8 : CONTENIR,
+      inp.sprint ? CONTENIR_SPRINT : inp.course ? CONTENIR_MI : CONTENIR,
       dt,
       true,
     );
@@ -116,7 +116,7 @@ function controlHuman(w, inp, dt) {
       dz *= 0.55;
     }
   }
-  sprinte(h, !!inp.sprint && m > 0.5);
+  sprinte(h, !!inp.sprint && m > 0.5, !!inp.course && m > 0.5);
   let vmax = vitesseMax(h);
   if (w.owner === h) vmax *= allureBalle(w, h);
   if (!w.owner && w.mode === 'play' && h.kickCd <= 0 && w.ball.y < 2) {

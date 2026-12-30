@@ -20,9 +20,10 @@ export const ALLURE = {
 /* ---------- jeu/match/endurance.js ---------- */
 export const ENDURANCE = {
   /* réserve du moment */
-  SPRINT: 0.13, // part vidée par seconde de sprint
+  SPRINT: 0.16, // part vidée par seconde de sprint
   CALME: 0.13, // part rendue par seconde, à l'arrêt ou au pas
   COURSE: 0.075, // part rendue par seconde, en trottinant
+  COURSE_MI: 0.025, // part rendue par seconde, en mi-sprint
   PAS_MS: 2.2, // m/s : au-dessous, il marche
   VIDE: 0.02, // le sprint s'arrête
   REPRISE: 0.2, // le sprint redevient possible
@@ -32,7 +33,7 @@ export const ENDURANCE = {
   /* réserve du match, part perdue sur tout un match si l'on ne fait que cela */
   USURE_PRESENCE: 0.14,
   USURE_COURSE: 0.3, // à 6 m/s de moyenne, sans sprint
-  USURE_SPRINT: 0.6,
+  USURE_SPRINT: 0.7,
   PLANCHER: 0.12,
   QUALITE: 0.06, // effet d'un point d'endurance sur les dépenses, 3 étant la moyenne
   /* départ de sprint */
@@ -40,8 +41,11 @@ export const ENDURANCE = {
   DEPART: 0.4, // accélération en plus, au premier instant
   REPOS_S: 0.8, // sans sprint avant d'avoir droit à une nouvelle pointe
   LONG_S: [1.6, 4.2], // début et plein effet d'un sprint qui dure
-  TROT: 3.35, // m/s (12 km/h) : course sans sprint
-  REPRISE_TROT: 0.65, // part de l'accélération gardée sans sprint
+  /* trois allures : joystick poussé un peu, joystick à fond, bouton SPRINT (sa pointe est dans ALLURE) */
+  TROT: 3.35, // m/s (12 km/h)
+  MI_SPRINT: 4.7, // m/s (17 km/h) : sous ALLURE.COURT_VITE, la pointe ne s'use pas
+  REPRISE_TROT: 0.65, // part de l'accélération gardée au trot
+  REPRISE_MI: 0.8, // et en mi-sprint
   LOURD: 0.24, // part de vitesse perdue, réserve du moment vide
   POINTE: 0.08, // part de vitesse de pointe perdue, réserve du match à zéro
 };
@@ -50,6 +54,8 @@ export const ENDURANCE = {
 export const AIDES_COURSE = {
   /* m/s sans sprint : contre un porteur, vers une passe qui arrive, vers son propre ballon trop loin du pied */
   CONTENIR: 4,
+  CONTENIR_MI: 5.2, // joystick à fond
+  CONTENIR_SPRINT: 6.8,
   RECEVOIR: 4.3,
   RATTRAPER: 4.3,
 };
