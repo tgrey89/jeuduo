@@ -323,8 +323,8 @@ export const CORPS_CORPULENCE = {
   /* Épaississement : [hauteur entre hanche (0) et cou (1), étendue, largeur, devant, derrière], en part du rayon */
   BUSTE: [
     [0, 0.17, 0.18, 0.16, 0.2],
-    [0.27, 0.2, 0.33, 0.88, 0.16],
-    [0.64, 0.17, 0.1, 0.24, 0.1],
+    [0.27, 0.24, 0.17, 0.42, 0.14],
+    [0.64, 0.22, 0.2, 0.2, 0.12],
   ],
   CUISSE: 0.2,
   MOLLET: 0.1,
@@ -380,7 +380,7 @@ export const CORPS_TOMBE = {
   SECTEURS: 32, // parts autour du corps
   BANDES: 20, // tranches de la poitrine à l'ourlet
   RENTREE: 0.06, // m rentrés au plus par mètre descendu ; 0 : maillot qui tombe droit
-  RENTREE_LOURD: 0.3, // en plus pour le poids le plus fort : sous le ventre le tissu revient vers le corps
+  RENTREE_LOURD: 0.1, // en plus pour le poids le plus fort : sous le ventre le tissu revient vers le corps
   RETENUE: 0.8, // part du mouvement des cuisses retirée au maillot ; 1 : l'ourlet ne suit que le bassin
   HAUT_TORSE: 0.74, // départ du tombé : 0 au bassin, 1 au cou
   RAMPE: 0.05, // m : mise en route progressive sous la poitrine
@@ -549,6 +549,7 @@ export const CORPS_MATIERES = {
   /* part de couleur retirée à la lumière du décor, teinte chaude rendue, force des reflets du décor */
   PEAU: { NEUTRE: 0.85, CHAUD: ['1.05', '1.0', '.96'], REFLET: 0.6, ENVELOPPE: 0.9 }, // ENVELOPPE : 0 lumière dure, 1 très douce
   SOUS_MAILLOT: { RECUL: 0.12, BAS: 0.455, HAUT: 0.49 }, // m, puis hauteurs dans la texture : début et plein effet
+  TISSU_RUGOSITE: 0.7, // 1 : coton mat ; plus bas, le léger brillant d'un maillot de sport
 };
 
 /* ---------- jeu/joueurs/pilosite.js ---------- */

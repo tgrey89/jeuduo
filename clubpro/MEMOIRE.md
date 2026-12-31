@@ -632,6 +632,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Pente du tissu, médiane et 99e centile : 0,06 et 0,28 après. Regardé sur PC, accueil en portrait, ancienne et nouvelle image l'une sous l'autre : plus de ligne ni d'éventail, les coutures du bord restent.
 - Reste : le maillot gonfle encore au ventre sur les joueurs lourds (forme, pas relief).
 
+## v99 : maillot qui tombe droit sur les joueurs lourds
+
+- Demande de Thibaut : « meilleurs maillots, encore plus réalistes ». Sur un joueur lourd le maillot faisait une poche sous le ventre et des bosses sur les côtés du dos ; dès 9 kg de plus que le poids habituel, le joueur avait un gros ventre.
+- Cause : la corpulence grossissait surtout le ventre (`CORPS_CORPULENCE.BUSTE`, devant 0,88) et le tissu revenait vers le corps sous le ventre (`CORPS_TOMBE.RENTREE_LOURD` 0,3).
+- Un joueur lourd est maintenant trapu : ventre devant 0,42 et largeur 0,17, poitrine élargie à 0,2 ; `RENTREE_LOURD` 0,1. Les joueurs au poids habituel ne changent pas.
+- Tissu un peu moins mat : `CORPS_MATIERES.TISSU_RUGOSITE` 0,7 (0,8 avant ; à 0,58 des taches claires apparaissaient la nuit).
+- `tenue.mjs` mesure de combien le maillot dépasse la poitrine au ventre : 7,3 cm en v98 au poids le plus fort (le contrôle échoue), 1,5 à 2 cm après, sur les 15 gabarits. Verdict : 4 cm au plus.
+- Regardé sur PC : gros plans face, trois quarts, profil, dos, à l'arrêt et en course ; planches des gabarits ; accueil en portrait et en paysage, ancienne et nouvelle image l'une sous l'autre.
+- Reste : au poids le plus fort le dos est large et les bras touchent le maillot ; manches larges ; col et bords de manches sans matière propre.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

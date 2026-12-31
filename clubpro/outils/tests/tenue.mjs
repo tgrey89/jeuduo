@@ -1,6 +1,8 @@
 /* Tenue sur tous les gabarits : mesure (peau qui perce, tissu retourné ou étiré) et planches. args : nom [liste base]
-   node vue.mjs tenue.mjs <sortie>. Verdict : au plus ETIREES_MAX mailles étirées par corps (80 à 400 en v95 : manches déchirées). */
+   node vue.mjs tenue.mjs <sortie>. Verdict : au plus ETIREES_MAX mailles étirées par corps (80 à 400 en v95 : manches déchirées),
+   et un maillot qui ne dépasse pas la poitrine de plus de VENTRE_MAX_CM au ventre (7 cm en v98 : poche sous le ventre). */
 const ETIREES_MAX = 60;
+const VENTRE_MAX_CM = 4;
 async function film(bases){
 const G=window.__g,R=G.R;window.__hold=1;let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;G.visite('moi','jour');for(let i=0;i<12;i++)G.tick(1/60);
 const T=await import('three');const {Figure}=await import('./jeu/joueurs/figure.js');const {geo}=await import('./jeu/joueurs/corps.js');const {D,BI}=await import('./jeu/joueurs/donnees.js');
@@ -28,6 +30,7 @@ for(const b of bases){
   for(let i=0;i<n;i++){const nom=D.h.bones[ji[i*4]];let cache=/Hips|Spine/.test(nom)&&P[i*3+1]<J[BI('LeftArm')][1]-.02;const m=nom.match(/^(Left|Right)(Arm|UpLeg)$/);if(m){const a=J[BI(nom)],e=J[BI(m[1]+(m[2]==='Arm'?'ForeArm':'Leg'))],d=e.map((x,k)=>x-a[k]),l=d.reduce((s,x)=>s+x*x,0),t=d.reduce((s,x,k)=>s+x*(P[i*3+k]-a[k]),0)/l;cache=t<(m[2]==='Arm'?OURLET:HS)-.09}C[i*3]=1;C[i*3+1]=0;C[i*3+2]=cache?1:0;C[i*3+0]=cache?1:.3}
   sg.setAttribute('color',new T.BufferAttribute(C,3));
   const m={cas:b+(w>0?'+':w<0?'-':''),et,mx:+(mx*100).toFixed(1),perce:0,envers:0,lieu};
+  {const os=kg.attributes.skinIndex.array,yh=J[0][1],yn=J[BI('Neck')][1];let zv=-9,zp=-9;for(let i=0;i<Pk.length/3;i++){if(!(U[i*2]<.715&&U[i*2+1]>.59)||!/Hips|Spine/.test(D.h.bones[os[i*4]]))continue;const u=(Pk[i*3+1]-yh)/(yn-yh);if(u>.15&&u<.4)zv=Math.max(zv,Pk[i*3+2]);if(u>.55&&u<.75)zp=Math.max(zp,Pk[i*3+2])}m.ventre=+((zv-zp)*100).toFixed(1)}
   [0,5.5].forEach((v,ip)=>{f.act=null;let z=0;for(let i=0;i<107;i++){z+=v/60;f.update({x:0,z,vx:0,vz:v,ix:0,iz:v,fx:0,fz:1,lookX:0,lookZ:z+30},1/60)}f.root.updateMatrixWorld(true);
    R.setSize(L,H,false);vues.forEach((d,i)=>{const a=d*Math.PI/180;cam.position.set(5.4*Math.sin(a),1.15,z+5.4*Math.cos(a));cam.lookAt(0,.95,z);R.setRenderTarget(null);R.render(G.scene,cam);g2.drawImage(R.domElement,(col*3+i)*L,ip*H,L,H)});
    const mats=f.meshes.map(q=>q.material),vis=f.meshes.map(q=>q.visible);f.meshes.forEach((q,i)=>{if(i>1)q.visible=false});f.meshes[1].material=peau;const par=f.root.parent;sc2.add(f.root);
@@ -42,6 +45,8 @@ for(const b of bases){
  pl[b]=c.toDataURL('image/jpeg',.9);
 }
 return JSON.stringify({res,pl})}
-export default async({page,ecrire,args})=>{const [nom='g',l='a_v,a_s,a_p,b_v,b_s,b_p,c_v,c_s,c_p,d_v,d_s,d_p,f_v,f_s,f_p']=args;const p=await page(600,600,{v:6,aide:false,len:'120'});const o=JSON.parse(await p.ev(`(${film})(${JSON.stringify(l.split(','))})`));for(const b in o.pl)ecrire(`${nom}_${b}.jpg`,o.pl[b]);for(const m of o.res)console.log(m.cas.padEnd(5),'étiré',m.et,'max',m.mx,'perce',m.perce,'envers',m.envers,JSON.stringify(m.lieu));console.log(JSON.stringify(p.err));
+export default async({page,ecrire,args})=>{const [nom='g',l='a_v,a_s,a_p,b_v,b_s,b_p,c_v,c_s,c_p,d_v,d_s,d_p,f_v,f_s,f_p']=args;const p=await page(600,600,{v:6,aide:false,len:'120'});const o=JSON.parse(await p.ev(`(${film})(${JSON.stringify(l.split(','))})`));for(const b in o.pl)ecrire(`${nom}_${b}.jpg`,o.pl[b]);for(const m of o.res)console.log(m.cas.padEnd(5),'étiré',m.et,'max',m.mx,'perce',m.perce,'envers',m.envers,'ventre',m.ventre,JSON.stringify(m.lieu));console.log(JSON.stringify(p.err));
 const pire=Math.max(...o.res.map((m)=>m.et));
-if(!(pire<=ETIREES_MAX)||p.err.length)console.log(`RATÉ : ${pire} mailles étirées sur un corps`);};
+if(!(pire<=ETIREES_MAX)||p.err.length)console.log(`RATÉ : ${pire} mailles étirées sur un corps`);
+const ventre=Math.max(...o.res.map((m)=>m.ventre));
+if(!(ventre<=VENTRE_MAX_CM))console.log(`RATÉ : le maillot dépasse la poitrine de ${ventre} cm au ventre`);};

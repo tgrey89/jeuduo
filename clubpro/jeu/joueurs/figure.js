@@ -1,5 +1,5 @@
 /* Le joueur animé : squelette, gestes, appuis. */
-import { CORPS_FIGURE } from '../reglages/corps.js';
+import { CORPS_FIGURE, CORPS_MATIERES } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { Marche } from '../mm.js';
 import { Allure } from './allures.js';
@@ -107,7 +107,7 @@ export class Figure {
         map: kitTexture(o.kit),
         normalMap: TX.kit_n,
         normalScale: new THREE.Vector2(1, 1),
-        roughness: 0.8,
+        roughness: CORPS_MATIERES.TISSU_RUGOSITE,
         side: THREE.DoubleSide,
       }),
       'kit',
