@@ -1,6 +1,7 @@
 /* Vol du ballon, montants et filets. */
 import { P, clamp, ev } from './base.js';
 import { _b } from './passes.js';
+import { sol } from './sol.js';
 
 /* ---------- Ballon ---------- */
 function stepBall(b, dt) {
@@ -29,10 +30,16 @@ function stepBall(b, dt) {
     if (b.vy < -0.55) {
       const n = -b.vy,
         h = Math.hypot(b.vx, b.vz),
-        e = clamp(0.66 - 0.011 * n, 0.5, 0.64),
+        e = clamp(0.66 - 0.011 * n, 0.5, 0.64) * sol.REBOND,
         k =
           h > 0.1
-            ? Math.max(0, 1 - Math.min(0.55 * (1 + e) * n, h * 0.27 * (1 - 0.6 * Math.min(1, (b.top || 0) / 60))) / h)
+            ? Math.max(
+                0,
+                1 -
+                  (Math.min(0.55 * (1 + e) * n, h * 0.27 * (1 - 0.6 * Math.min(1, (b.top || 0) / 60))) *
+                    sol.FREIN_REBOND) /
+                    h,
+              )
             : 1; // rebond : l'herbe freine selon la force d'appui, un ballon rasant file
       b.vy = e * n;
       b.vx *= k;
@@ -43,7 +50,7 @@ function stepBall(b, dt) {
       b.vy = 0;
       const h = Math.hypot(b.vx, b.vz);
       if (h > 0) {
-        const n = Math.max(0, h - (1.9 + 0.02 * h) * dt) / h;
+        const n = Math.max(0, h - (sol.ROULEMENT + 0.02 * h) * dt) / h;
         b.vx *= n;
         b.vz *= n;
       }
@@ -58,7 +65,7 @@ function predict(b, t, o) {
     o.z = b.z;
     return o;
   }
-  const a = 2.8,
+  const a = sol.ROULEMENT_PREVU,
     tt = Math.min(t, s / a),
     d = s * tt - 0.5 * a * tt * tt;
   o.x = b.x + (b.vx / s) * d;

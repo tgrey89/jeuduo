@@ -20,6 +20,7 @@ import {
   tring,
 } from '../affichage/scene.js';
 import { heure } from '../affichage/eclairage.js';
+import { imageTemps } from '../affichage/temps.js';
 import { camMode, camera, ct, epuise, flou, pointe, vit } from '../affichage/camera.js';
 import { montreEquipe } from '../affichage/accueil.js';
 import { aim } from '../commandes/appuis.js';
@@ -290,6 +291,7 @@ export function tick(dt, adapt) {
   );
   stadium.grass(cam, list);
   stadium.update(dt, etat.ex);
+  imageTemps(dt, ct, b, list, etat.phase === 'play' || etat.phase === 'replay');
   sons(dt);
   const vueG = etat.w && etat.phase === 'play' && etat.w.human.line === 'G' && camMode() === 'pro',
     dG = etat.w

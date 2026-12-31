@@ -36,6 +36,7 @@ const COURTS = [
   regle('tirs_au_but', 'tirs_au_but.js', SIM, '40'),
   regle('championnat', 'championnat.js'),
   regle('heure', 'heure.js'),
+  regle('sol', 'sol.js', SIM),
   vue('fichiers', 'fichiers.mjs'),
   vue('sons', 'sons.mjs'),
   vue('foulee homme', 'foulee.mjs', '3.35,4.2,5.6,7.5', 'finisseur', 'a'),
@@ -61,9 +62,12 @@ const LONGS = [
   vue('touches', 'touches.mjs'),
   vue('heures paysage', 'heures.mjs', 'paysage'),
   vue('heures portrait', 'heures.mjs', 'portrait'),
+  vue('meteo paysage', 'meteo.mjs', 'paysage'),
+  vue('meteo portrait', 'meteo.mjs', 'portrait'),
   vue('accueil paysage', 'accueil.mjs', 'paysage'),
   vue('accueil portrait', 'accueil.mjs', 'portrait'),
-  vue('championnat ecran', 'championnat.mjs'),
+  vue('championnat ecran paysage', 'championnat.mjs', 'paysage'),
+  vue('championnat ecran portrait', 'championnat.mjs', 'portrait'),
 ];
 
 function lance(commande) {

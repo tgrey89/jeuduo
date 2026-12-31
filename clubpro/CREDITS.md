@@ -42,6 +42,7 @@ Tous coupés, filtrés et mélangés par `outils/son/fabriquer.py` ; le résulta
 | Blocking Arm With Hand | mmasonghi | https://freesound.org/s/321810/ | CC0 1.0 |
 | Applause 07.wav | kwahmah_02 | https://freesound.org/s/324182/ | CC BY 3.0 |
 | Applause 08.wav | kwahmah_02 | https://freesound.org/s/324189/ | CC BY 3.0 |
+| Heavy Rain | maksinkster | https://freesound.org/s/329760/ | CC0 1.0 |
 | boo 01.wav | Corsica_S | https://freesound.org/s/336997/ | CC BY 3.0 |
 | Marching band drumming in parade | SoundsAreGr8 | https://freesound.org/s/340936/ | CC0 1.0 |
 | Body fall_04.wav | Adam_N | https://freesound.org/s/346692/ | CC0 1.0 |

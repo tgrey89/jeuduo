@@ -23,6 +23,7 @@ import { suitAttente } from './service.js';
 import { neuve, respire } from './endurance.js';
 import { POINTE_MAX, VIF_S, pointeBot, pointeHumain, useAllure } from './allure.js';
 import { donneGabarit, neutre } from './gabarit.js';
+import { poseSol } from './sol.js';
 
 function mkPlayer(team, slot, w) {
   const f = FORM[slot];
@@ -217,6 +218,7 @@ function create(seed, opts) {
     trainT: 0,
     dir: -1,
     offside: !!opts.offside,
+    meteo: opts.meteo || 'sec', // 'sec', 'mouille' ou 'pluie'
     cards: [0, 0],
     fouls: [0, 0],
     foulT: 0,
@@ -335,6 +337,7 @@ function step(w, inp, dt) {
   w.t += dt;
   const b = w.ball;
   suisBallon(b);
+  poseSol(w.meteo);
   for (const p of w.players)
     p.lk = p !== w.owner && ((p.line === 'G' && !p.cours) || (p.line !== 'G' && !p.isHuman)) && w.mode !== 'goal';
   for (const p of w.players) {

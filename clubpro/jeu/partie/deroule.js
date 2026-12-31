@@ -2,6 +2,7 @@
 import { son } from '../son.js';
 import { adversaire, scoreForfait } from '../championnat.js';
 import { heureAccueil, heureDuMatch } from '../heure.js';
+import { meteoAccueil, meteoDuMatch } from '../meteo.js';
 import { DOMICILE, lieuCoupe, lieuLibre, lieuLigue } from '../lieu.js';
 import { $, SIM } from './base.js';
 import { C, K, P0, isGK, save } from './sauvegarde.js';
@@ -71,6 +72,13 @@ export function start(ev, train, cup, lig) {
   entG = {};
   C.ent = C.ent || {};
   setKits();
+  const rendezVous = {
+    train,
+    tour: cupOn ? C.cup.n : undefined,
+    journee: ligOn && C.lig.saison ? C.lig.saison.resultats.length : undefined,
+  };
+  etat.heure = heureDuMatch(C.heure, rendezVous, Math.random);
+  etat.meteo = meteoDuMatch(C.meteo, rendezVous, Math.random);
   etat.w = SIM.create((Date.now() % 1e6) + 1, {
     humanSlot: +C.pos,
     half: train ? 1e5 : +C.len,
@@ -89,6 +97,7 @@ export function start(ev, train, cup, lig) {
     train,
     gab: gabaritsDuMatch(),
     offside: C.off && !train,
+    meteo: etat.meteo,
   });
   newFigs();
   etat.lieu = train
@@ -98,12 +107,6 @@ export function start(ev, train, cup, lig) {
       : cupOn
         ? lieuCoupe(C.cup)
         : lieuLibre(Math.random);
-  const rendezVous = {
-    train,
-    tour: cupOn ? C.cup.n : undefined,
-    journee: ligOn && C.lig.saison ? C.lig.saison.resultats.length : undefined,
-  };
-  etat.heure = heureDuMatch(C.heure, rendezVous, Math.random);
   installe();
   stadium.deployer();
   equipe.vider();
@@ -136,6 +139,7 @@ export function toMenu() {
   buildMenuFig();
   etat.lieu = DOMICILE;
   etat.heure = heureAccueil(C.heure);
+  etat.meteo = meteoAccueil(C.meteo);
   installe();
   sheet('menu');
   for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'aide', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;

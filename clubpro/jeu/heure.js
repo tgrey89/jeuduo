@@ -5,21 +5,24 @@ export const VARIEE = 'a';
 
 function auSort(parts, hasard) {
   let reste = hasard();
-  for (const [heure, part] of Object.entries(parts)) {
+  for (const [nom, part] of Object.entries(parts)) {
     reste -= part;
-    if (reste < 0) return heure;
+    if (reste < 0) return nom;
   }
-  return 'nuit';
+  return Object.keys(parts).pop();
 }
 
-/* choix : réglage du joueur ; match : { tour } en coupe, { journee } en championnat, { train }, ou {} en match libre.
-   Coupe et championnat ont une heure fixe : un match rejoué se rejoue à la même heure. */
-export function heureDuMatch(choix, { train, tour, journee }, hasard) {
-  if (choix !== VARIEE) return choix;
-  if (train) return CALENDRIER.entrainement;
-  if (tour !== undefined) return CALENDRIER.coupe[tour];
-  if (journee !== undefined) return CALENDRIER.championnat[journee % CALENDRIER.championnat.length];
-  return auSort(CALENDRIER.libre, hasard);
+/* match : { tour } en coupe, { journee } en championnat, { train }, ou {} en match libre.
+   Coupe et championnat sont fixes : un match rejoué se rejoue dans les mêmes conditions. */
+export function duCalendrier(calendrier, { train, tour, journee }, hasard) {
+  if (train) return calendrier.entrainement;
+  if (tour !== undefined) return calendrier.coupe[tour];
+  if (journee !== undefined) return calendrier.championnat[journee % calendrier.championnat.length];
+  return auSort(calendrier.libre, hasard);
 }
+
+/* choix : réglage du joueur */
+export const heureDuMatch = (choix, match, hasard) =>
+  choix === VARIEE ? duCalendrier(CALENDRIER, match, hasard) : choix;
 
 export const heureAccueil = (choix) => (choix === VARIEE ? 'nuit' : choix);

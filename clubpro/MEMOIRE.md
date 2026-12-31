@@ -565,8 +565,21 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Essayé, sans effet pour l'attaquant : augmenter seulement la préférence dans `choosePass`.
 - Matchs entre bots : 100 identiques à la v91. Contrôle : `ballons.js`, cas 4, avec verdict, dans `verifier.mjs tout`.
 
+## v93 : pluie et terrain mouillé
+
+- Réglage « Météo » : Variée, Sec, Mouillé (l'averse est passée), Pluie. Variée : temps fixe en coupe et en championnat, comme l'heure ; tiré au sort en match libre (sec 60 %, mouillé 15 %, pluie 25 %) ; toujours sec à l'entraînement. Tout est dans `reglages/meteo.js`.
+- Règles (`match/sol.js`, fiches `SOLS`) : le ballon roule plus loin (à 11 m/s : 22, 26 puis 28 m), file au rebond, rebondit moins haut ; on freine et on tourne moins bien (arrêt depuis 7 m/s : 2,7, 3,0 puis 3,2 m) ; le gardien repousse des frappes qu'il bloquait. Les bots en tiennent compte (`ROULEMENT_PREVU`).
+- 100 matchs entre bots par temps, sec, mouillé, pluie : 253, 257, 247 buts ; 957, 965, 952 tirs ; passes réussies 77, 77, 76 % ; frappes bloquées par le gardien 83, 55, 34. Au sec, matchs identiques à la v92.
+- Image : `pelouse.js` (`EAU_GLSL`) fonce l'herbe, renvoie le ciel et étire les quatre mâts vers la caméra ; `affichage/pluie.js` (gouttes et éclats, tout sur la carte graphique) ; `affichage/gerbes.js` (eau soulevée par le ballon, les pieds, les tacles, déduite des positions : marche aussi au ralenti) ; `CIEL_DE_PLUIE` corrige les fiches d'heure. Il ne pleut pas sous les toits (`BORD_M`).
+- Qualité basse : moins de gouttes (`QUALITES`, `p`), puis plus d'éclats ni d'eau soulevée.
+- Son : boucle « pluie » de 9 s (Freesound 329760, CC0), 6 dBA sous la rumeur du public. `son.meteo(nom)`.
+- Conseil affiché une fois au premier match mouillé (`aide.js`).
+- Pas fait : maillots et cheveux mouillés, parapluies ou capuches dans le public.
+- Contrôles : `sol.js` (règles et calendrier), `meteo.mjs` (image). `vue.mjs` joue au sec si le scénario ne dit rien.
+
+
 ## À améliorer
-Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.

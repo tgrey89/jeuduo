@@ -16,13 +16,14 @@ export function installe() {
   const eux = { ...etat.foe, kit: kitAdverse };
   const [hote, visiteur] = chezNous ? [nous(), eux] : [etat.foe, nous()];
   const plan = etat.lieu === NEUTRE ? STADES.finale : chezNous ? MAISON : STADES[etat.foe.id];
-  const k = JSON.stringify([etat.lieu, etat.heure, hote, visiteur]);
-  eclairer(etat.heure);
+  const k = JSON.stringify([etat.lieu, etat.heure, etat.meteo, hote, visiteur]);
+  eclairer(etat.heure, etat.meteo);
   if (k !== stadeK) {
     stadeK = k;
     stadium.recevoir(plan, hote, visiteur);
   }
   son.ambiance(plan.chants);
+  if (son.meteo) son.meteo(etat.meteo);
   dressCrowd(hote.kit);
 }
 function dressCrowd(a) {

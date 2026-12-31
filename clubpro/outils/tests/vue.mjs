@@ -22,6 +22,8 @@ async function page(w=844,h=390,reglages=null,avant=''){const t=await(await fetc
   const c=(method,params={})=>new Promise(r=>{at[++id]=r;ws.send(JSON.stringify({id,method,params}));});
   await c('Runtime.enable');await c('Page.enable');await c('Network.enable');await c('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:true});await c('Emulation.setTouchEmulationEnabled',{enabled:true});
   const ev=async s=>{const d=await c('Runtime.evaluate',{expression:s,awaitPromise:true,returnByValue:true});if(d.result.exceptionDetails)throw new Error((d.result.exceptionDetails.exception?.description||'erreur').slice(0,900));return d.result.result.value;};
+  /* au sec sauf demande contraire : un contrôle ne dépend pas du temps tiré au sort */
+  if(reglages)reglages={meteo:'sec',...reglages};
   if(reglages)await c('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('clubpro',${JSON.stringify(JSON.stringify(reglages))})`});
   if(avant)await c('Page.addScriptToEvaluateOnNewDocument',{source:avant});
   await c('Page.navigate',{url:`http://127.0.0.1:${port}/`});let ok=false;for(let i=0;i<250&&!ok;i++){ok=await ev("!!window.__g&&!document.getElementById('go').disabled").catch(()=>false);if(!ok)await zz(150);}if(!ok)err.push('le jeu ne démarre pas');

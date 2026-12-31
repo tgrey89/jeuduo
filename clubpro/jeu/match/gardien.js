@@ -3,6 +3,7 @@ import { NIVEAUX, NOTES } from '../reglages/niveaux.js';
 import { GARDIEN } from '../reglages/gardien.js';
 import { ATT, D2R, KR, P, clamp, ev, gauss, rot, vOf, zOf } from './base.js';
 import { intercept, stepBall } from './ballon.js';
+import { sol } from './sol.js';
 import { elan } from './arrets.js';
 import { face, goTo, inArea, move, nearestOpp } from './deplacement.js';
 import { _b, bestPass, doKick, passTo } from './passes.js';
@@ -401,7 +402,7 @@ function stepPlonge(w, k, dt) {
         if (
           d.type === 'pieds' ||
           (sp < 9 && d.type !== 'haut') ||
-          (sp < (up ? 22 : ax < 1.5 ? 18 : 13) + (k.isHuman ? NOTES.mains.vol * w.attr.hand : 0) &&
+          (sp < (up ? 22 : ax < 1.5 ? 18 : 13) + (k.isHuman ? NOTES.mains.vol * w.attr.hand : 0) - sol.GANTS_MS &&
             (d.type === 'haut' ? w.rnd() < 0.62 : m < 0.23))
         ) {
           d.pris = true;

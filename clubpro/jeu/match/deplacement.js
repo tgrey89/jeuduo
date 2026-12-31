@@ -7,6 +7,7 @@ import { VIF } from './dribbles.js';
 import { charge, contact } from './duels.js';
 import { TW } from './equipes.js';
 import { biais } from './lecture.js';
+import { sol } from './sol.js';
 
 const { MV, BOTMV } = PROFILS;
 /* Bots : mêmes styles, écarts réduits, sinon les attaquants vifs débordent sans cesse les centraux. */
@@ -41,8 +42,9 @@ function move(p, dx, dz, vmax, dt) {
       (p.stag > 0 ? 0.4 : 1) *
       (p.burst > 0 ? 1.3 : 1) *
       elanDepart(p),
-    g = g0 * p.mv.acc * (p.sk && p.sk.kind !== 'feinte' ? 1.7 : 1),
-    gt = g0 * p.mv.turn * (p.sk && VIF.test(p.sk.kind) ? 2.6 : 1);
+    g = g0 * p.mv.acc * sol.ELAN * (p.sk && p.sk.kind !== 'feinte' ? 1.7 : 1),
+    gt = g0 * p.mv.turn * sol.APPUIS * (p.sk && VIF.test(p.sk.kind) ? 2.6 : 1);
+  const frein = (g / sol.ELAN) * sol.APPUIS;
   let ax = p.ix - p.vx,
     az = p.iz - p.vz;
   if (sp > 0.6) {
@@ -55,7 +57,7 @@ function move(p, dx, dz, vmax, dt) {
         d0 = p.isHuman ? 1.5 : TW.turn;
       if (dem > d0) al = Math.min(al, -Math.min(1, (dem - d0) / 3) * 5.5 * g * dt);
     } // virage serré : on freine pour tourner court, au lieu de glisser sur un grand arc
-    al = clamp(al, -8.8 * g * dt, Math.max(1.2, 8.6 * (1 - 0.085 * sp)) * g * reprise(p) * dt);
+    al = clamp(al, -8.8 * frein * dt, Math.max(1.2, 8.6 * (1 - 0.085 * sp)) * g * reprise(p) * dt);
     lt = clamp(lt, -9.2 * gt * dt, 9.2 * gt * dt);
     ax = ux * al - uz * lt;
     az = uz * al + ux * lt;

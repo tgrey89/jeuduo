@@ -27,6 +27,7 @@ import { relacheTout } from './commandes/joystick.js';
 import { press, release } from './commandes/ordres.js';
 import { pleine, rendu, resize } from './affichage/qualite.js';
 import { heureAccueil } from './heure.js';
+import { meteoAccueil } from './meteo.js';
 import { installe } from './partie/lieu_match.js';
 import { fillMenu, sheet } from './menus/menu.js';
 import './menus/club.js';
@@ -249,11 +250,12 @@ window.__g = {
   R,
   inp,
   start,
-  /* contrôle des stades : match chez ce club, ou chez nous avec 'moi', à l'heure donnée ; rend la durée en ms et le nombre de spectateurs */
-  visite: (id, heure = 'nuit') => {
+  /* contrôle des stades : match chez ce club, ou chez nous avec 'moi', à l'heure et par le temps donnés ; rend la durée en ms et le nombre de spectateurs */
+  visite: (id, heure = 'nuit', meteo = 'sec') => {
     start(null);
     etat.lieu = id === 'moi' ? DOMICILE : id === 'finale' ? NEUTRE : EXTERIEUR;
     etat.heure = heure;
+    etat.meteo = etat.w.meteo = meteo;
     if (K.CUP.CLUBS[id]) etat.foe = K.CUP.CLUBS[id];
     setKits();
     newFigs();
@@ -263,6 +265,7 @@ window.__g = {
     return [performance.now() - debut, stadium.crowd];
   },
   heure: () => etat.heure,
+  meteo: () => etat.meteo,
   menu: toMenu,
   startReplay,
   HIST,
@@ -278,6 +281,7 @@ loadPlayers('')
     fillMenu();
     buildMenuFig();
     etat.heure = heureAccueil(C.heure);
+    etat.meteo = meteoAccueil(C.meteo);
     installe();
     chauffe();
     await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);

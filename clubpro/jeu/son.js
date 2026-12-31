@@ -3,7 +3,7 @@
 import { SON } from './reglages/son.js';
 import { lireSuivi } from './chargement.js';
 
-const { DEBUT_BOUCLE, CHANTS_CORNER, FONDU_CHANT, SEUIL_PLAFOND, PLAFOND, ENTREE_MAX } = SON;
+const { DEBUT_BOUCLE, CHANTS_CORNER, FONDU_CHANT, SEUIL_PLAFOND, PLAFOND, ENTREE_MAX, PLUIE } = SON;
 export const { BOUCLE } = SON;
 /* « but », « but1 », « but2 »... forment la famille « but » : on demande la famille, la variante est tirée au sort. */
 const familles = {};
@@ -23,6 +23,9 @@ let ac = null,
   last = -1,
   raw = null,
   clap = 0;
+/* Pluie : sa boucle n'est lancée qu'au premier match pluvieux. */
+let pluie = null;
+let pleut = false;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   rnd = (a, b) => a + Math.random() * (b - a);
 function plafond() {
@@ -154,7 +157,7 @@ export const son = {
     s.connect(f);
     f.connect(g);
     g.connect(out);
-    s.start(0, rnd(0.2, 20));
+    s.start(0, DEBUT_BOUCLE + rnd(0, BOUCLE[k]));
     return { g: g.gain, f: f.frequency };
   },
   /* Variante d'une famille, jamais deux fois de suite la même ; un nom exact hors famille reste tel quel. */
@@ -256,6 +259,18 @@ export const son = {
     style = s;
     last = -1;
   },
+  /* Temps du match : 'sec', 'mouille' ou 'pluie' ; seule la pluie fait du bruit. */
+  meteo(nom) {
+    pleut = nom === 'pluie';
+  },
+  reglerPluie(scene) {
+    if (pleut && !pluie) pluie = this.loop('pluie');
+    if (!pluie) return;
+    const { volume, coupure } = PLUIE[scene];
+    const t = ac.currentTime;
+    pluie.g.setTargetAtTime(pleut && !this.mute ? volume : 0, t, PLUIE.FONDU_S);
+    pluie.f.setTargetAtTime(coupure, t, PLUIE.FONDU_S);
+  },
   corner() {
     if (!ready || this.mute) return;
     this.taireChant(0.4);
@@ -294,6 +309,7 @@ export const son = {
     amb.f.setTargetAtTime(s.menu ? 1500 : 3200 + 4500 * s.ex, t, 0.5);
     ten.g.setTargetAtTime(m * q * cl(s.danger * 1.1 + s.ex * 0.4 - 0.12, 0, 1.25), t, s.danger > 0.5 ? 0.35 : 0.9);
     ten.f.setTargetAtTime(1800 + 5500 * s.danger, t, 0.4);
+    this.reglerPluie(s.menu ? 'menu' : s.pause ? 'pause' : 'match');
     if (s.menu || s.pause) {
       this.taireChant(0.4);
       return;

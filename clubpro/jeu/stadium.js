@@ -386,18 +386,18 @@ export function buildStadium(scene, ads, moteur) {
     }
   }
   const reglerMats = creerMats(scene);
-  /* fiche : voir HEURES dans reglages/lumiere.js. À appeler avant `recevoir`. */
+  /* fiche : rendue par ficheLumiere (affichage/eclairage.js). À appeler avant `recevoir`. */
   S.eclairer = (fiche) => {
     S.heure = fiche;
     reglerMats(fiche.mats);
     S.u.eclat.value.setRGB(...fiche.public.eclat);
     S.u.lointain.value.setRGB(...fiche.public.lointain);
     S.u.etoffe.value = fiche.etoffe;
-    S.clarteBrins.value = fiche.brins;
+    S.mouiller(fiche.eau, fiche.nom, fiche.brins);
     lueur.opacity = fiche.lueurPanneaux;
     lueur.visible = fiche.lueurPanneaux > 0;
   };
-  S.eclairer(HEURES.nuit);
+  S.eclairer({ ...HEURES.nuit, nom: 'nuit', eau: 0 });
   S.hit = (z, x, y) => {
     const q = S.nets[z < 0 ? 0 : 1];
     q.k = 1;

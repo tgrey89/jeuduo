@@ -20,6 +20,7 @@ Tout ce qui s'ajuste est ici, un fichier par thème. On change une valeur, on re
 | Caméras, secousses, flou | `camera.js` | `VUES`, `EFFORT`, `CADRES_MENU` |
 | Lumière de jour, du soir, de nuit | `lumiere.js` | `HEURES` |
 | Heure de chaque match | `lumiere.js` | `CALENDRIER` |
+| Temps de chaque match, pluie, terrain mouillé | `meteo.js` | `CALENDRIER_METEO`, `SOLS`, `ASPECTS`, `PLUIE`, `GERBES` |
 | Qualité d'image | `lumiere.js` | `QUALITES` |
 | Tribunes, public, drapeaux, pelouse | `stade.js` | un bloc par sujet |
 | Corps, bras, démarches, coiffures | `corps.js` | `CORPS_…` |

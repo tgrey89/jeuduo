@@ -8,7 +8,7 @@ const RESSEMBLANCE_MIN = 0.85;
 const SAUT_NIVEAU_DB = 3;
 const TIRAGES = 200;
 /* Noms demandés à l'intérieur de son.js, que la lecture du code ne trouve pas. */
-const NOMS_INTERNES = ['passe', 'tir', 'sifc', 'sif2', 'siff', 'sifl', 'amb', 'tension', 'ooh', 'appl'];
+const NOMS_INTERNES = ['passe', 'tir', 'sifc', 'sif2', 'siff', 'sifl', 'amb', 'tension', 'pluie', 'ooh', 'appl'];
 
 /* Écoute ce qui part vers le haut-parleur, après le compresseur. */
 const ESPION = `{

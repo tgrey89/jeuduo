@@ -20,9 +20,9 @@ import soundfile as sf
 from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 
 SR = 32000
-BOUCLE = {'amb': 28, 'tension': 22}  # secondes ; mêmes valeurs dans jeu/son.js
+BOUCLE = {'amb': 28, 'tension': 22, 'pluie': 9}  # secondes ; mêmes valeurs dans jeu/reglages/son.js
 QUEUE = 0.4  # secondes du début recopiées après la boucle : le raccord tombe loin du bord du mp3
-DEBIT_FOULE, DEBIT_CHANT, DEBIT_TERRAIN = 56, 48, 56  # kbit/s
+DEBIT_FOULE, DEBIT_CHANT, DEBIT_TERRAIN, DEBIT_PLUIE = 56, 48, 56, 32  # kbit/s
 CRETE = 0.86  # terrain
 CRETE_FOULE = 0.7  # le mp3 dépasse un peu la crête d'origine
 CRETE_SIFFLET = 0.5  # l'oreille est très sensible à 2,9 kHz
@@ -338,6 +338,27 @@ def chants():
     return {k: niveau(filtre(x, 'low', 6500), -19) for k, x in s.items()}
 
 
+# ---------------------------------------------------------------- pluie
+
+
+PLUIE = ((1.0, 2.9), (5.6, 11.6))  # secondes sans vent ni manipulation dans l'enregistrement
+PLUIE_BANDE = [350, 7000]  # Hz : sous 350 il ne reste que du grondement de vent
+PLUIE_GOUTTE = 3.0  # une goutte tombée près du micro ne dépasse pas 3 fois le niveau moyen
+PLUIE_DB = -24
+
+
+def adoucir(x, plafond):
+    """Couche en douceur ce qui dépasse : une grosse goutte isolée ferait entendre le retour de la boucle."""
+    p = plafond * np.sqrt(np.mean(x**2))
+    return p * np.tanh(x / p)
+
+
+def pluie():
+    morceaux = [adoucir(filtre(source('329760', a, b), 'band', PLUIE_BANDE), PLUIE_GOUTTE) for a, b in PLUIE]
+    x = aplanir(texture(morceaux, BOUCLE['pluie'] + 2, 31, 1.6))
+    return {'pluie': niveau(boucler(x, BOUCLE['pluie'], 1.0)[:, :1], PLUIE_DB)}
+
+
 # ---------------------------------------------------------------- terrain : sons secs, son.js ajoute distance et écho
 
 
@@ -508,7 +529,7 @@ def encoder(x, debit):
         format='MP3',
         subtype='MPEG_LAYER_III',
         bitrate_mode='CONSTANT',
-        compression_level=1 - (debit - 32) / 288,
+        compression_level=min(0.999, 1 - (debit - 32) / 288),  # la bibliothèque refuse 1
     )
     return f.getvalue()
 
@@ -524,12 +545,15 @@ def main():
     dossier = o.sources
     verifier(o.telecharger)
     foule = {**boucles(), **chants(), **buts(), **reactions()}
+    temps = pluie()
     tout = {}
-    for k, x in {**foule, **terrain(), **sifflets()}.items():
+    for k, x in {**foule, **temps, **terrain(), **sifflets()}.items():
         x = limiter(x, CRETE_FOULE if k in foule else CRETE)
         if k in BOUCLE:
             x = np.concatenate([x, x[: int(QUEUE * SR)]])
         debit = DEBIT_CHANT if k.startswith('chant') else DEBIT_FOULE if k in foule else DEBIT_TERRAIN
+        if k in temps:
+            debit = DEBIT_PLUIE
         d = encoder(x, debit)
         tout[k] = base64.b64encode(d).decode()
         if o.mp3:

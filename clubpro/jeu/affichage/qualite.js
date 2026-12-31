@@ -4,6 +4,7 @@ import { $ } from '../partie/base.js';
 import { C } from '../partie/sauvegarde.js';
 import { etat } from '../partie/etat.js';
 import { COARSE, R, cam, fls, key, post, stadium } from './scene.js';
+import { allegerTemps } from './temps.js';
 
 export function resize() {
   R.setSize(innerWidth, innerHeight, false);
@@ -19,6 +20,7 @@ export function setQ(k) {
   R.setSize(innerWidth, innerHeight, false);
   stadium.bladeOK = !!q.b;
   fls.visible = !!q.f;
+  allegerTemps(q.p);
   if (key.shadow.mapSize.x !== q.s) {
     key.shadow.mapSize.set(q.s, q.s);
     if (key.shadow.map) {

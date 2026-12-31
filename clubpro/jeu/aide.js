@@ -47,6 +47,12 @@ const CONSEILS = [
     quand: (s) => s.mode === 'gardien',
   },
   {
+    cle: 'mouille',
+    info: true,
+    texte: 'Terrain mouillé : le ballon file, on freine moins vite.',
+    quand: (s) => s.mouille && !s.seance && !s.gardien,
+  },
+  {
     cle: 'zone',
     info: true, // rien à réussir : montré une seule fois
     texte: 'Zone bleue : votre place selon la tactique.',

@@ -45,6 +45,7 @@ function conseille(dt, mode) {
     presse: ballon && etat.w.players.some((p) => p.team === 1 && Math.hypot(p.x - h.x, p.z - h.z) < PRESSE_M),
     court: Math.hypot(inp.mx, inp.mz) > 0.3,
     zone: !!ZONE.place(),
+    mouille: etat.meteo !== 'sec',
   });
 }
 /* couleur visible d'un maillot : celle du motif s'il est presque noir */

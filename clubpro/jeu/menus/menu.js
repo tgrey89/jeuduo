@@ -10,6 +10,7 @@ import { estFemme, gabaritMoi, moi, partDuVisage } from '../partie/effectif.js';
 import { buildMenuFig } from '../affichage/accueil.js';
 import { rendu } from '../affichage/qualite.js';
 import { heureAccueil } from '../heure.js';
+import { meteoAccueil } from '../meteo.js';
 import { installe } from '../partie/lieu_match.js';
 
 /* gains : points gagnés au dernier match */
@@ -83,6 +84,7 @@ export function fillMenu() {
     ['sMix', 'mix'],
     ['sMini', 'mini'],
     ['sHeure', 'heure'],
+    ['sMeteo', 'meteo'],
     ['sRep', 'reps'],
     ['sAide', 'aides'],
     ['sZone', 'zones'],
@@ -141,15 +143,21 @@ $('sRep').onclick = (e) => {
     fillMenu();
   }
 };
-$('sHeure').onclick = (e) => {
-  if (!e.target.dataset.v) return;
-  C.heure = e.target.dataset.v;
-  save();
-  fillMenu();
-  if (!etat.ready || etat.phase !== 'menu') return;
-  etat.heure = heureAccueil(C.heure);
-  installe();
-};
+/* heure et météo se voient tout de suite derrière le menu */
+for (const [id, cle] of [
+  ['sHeure', 'heure'],
+  ['sMeteo', 'meteo'],
+])
+  $(id).onclick = (e) => {
+    if (!e.target.dataset.v) return;
+    C[cle] = e.target.dataset.v;
+    save();
+    fillMenu();
+    if (!etat.ready || etat.phase !== 'menu') return;
+    etat.heure = heureAccueil(C.heure);
+    etat.meteo = meteoAccueil(C.meteo);
+    installe();
+  };
 $('sZone').onclick = (e) => {
   if (e.target.dataset.v) {
     C.zone = e.target.dataset.v === '1';

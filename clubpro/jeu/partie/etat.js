@@ -12,6 +12,7 @@ export const etat = {
   foe: window.CAREER.CUP.CLUBS.rivage, // club adverse
   lieu: DOMICILE,
   heure: 'nuit', // 'jour', 'soir' ou 'nuit'
+  meteo: 'sec', // 'sec', 'mouille' ou 'pluie'
   dfOk: false, // défi du match réussi
   rp: null, // ralenti en cours de lecture
   wantReplay: false, // un but vient d'être marqué : ralenti à lancer

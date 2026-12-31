@@ -61,7 +61,7 @@ export const HEURES = {
     reflets: { ciel: 0x7fb0ea, horizon: 0xdbe8f2, tribunes: 0x6d6f74, pelouse: 0x55793a, force: 1, soleil: 90 },
   },
 };
-export const BROUILLARD = { couleur: 0x2a3752, debut: 60, fin: 210 }; // m ; la couleur suit ensuite le stade ou l'heure
+export const BROUILLARD = { couleur: 0x2a3752, debut: 60, fin: 210 }; // m ; au départ, puis meteo.js (ASPECTS) ; la couleur suit le stade ou l'heure
 
 /* Réglage « Variée » : heure de chaque match. */
 export const CALENDRIER = {
@@ -72,13 +72,13 @@ export const CALENDRIER = {
 };
 
 /* Qualité d'image, de la plus belle à la plus légère : le jeu descend d'un cran quand le téléphone ralentit.
-   d : finesse, s : taille des ombres, b : halo, f : décor fin. On retire d'abord le décor, la netteté en dernier. */
+   d : finesse, s : taille des ombres, b : halo, f : décor fin, p : part des gouttes de pluie. On retire d'abord le décor, la netteté en dernier. */
 export const QUALITES = [
-  { d: 2, s: 2048, b: 1, f: 1 },
-  { d: 2, s: 1024, b: 0, f: 1 },
-  { d: 2, s: 1024, b: 0, f: 0 },
-  { d: 1.75, s: 1024, b: 0, f: 0 },
-  { d: 1.5, s: 512, b: 0, f: 0 },
+  { d: 2, s: 2048, b: 1, f: 1, p: 1 },
+  { d: 2, s: 1024, b: 0, f: 1, p: 0.8 },
+  { d: 2, s: 1024, b: 0, f: 0, p: 0.6 },
+  { d: 1.75, s: 1024, b: 0, f: 0, p: 0.45 },
+  { d: 1.5, s: 512, b: 0, f: 0, p: 0.3 },
 ];
 
 /* ---------- jeu/game.js, pendant un scan du visage ---------- */

@@ -4,7 +4,7 @@
 /* ---------- jeu/son.js ---------- */
 export const SON = {
   /* Durée des boucles, en secondes ; mêmes valeurs dans outils/son/fabriquer.py. */
-  BOUCLE: { amb: 28, tension: 22 },
+  BOUCLE: { amb: 28, tension: 22, pluie: 9 },
   /* On saute le début du mp3 : son raccord n'est pas net. */
   DEBUT_BOUCLE: 0.12,
   /* Claquements qui accélèrent jusqu'à la clameur : joués une seule fois, et sur nos corners. */
@@ -14,4 +14,11 @@ export const SON = {
   SEUIL_PLAFOND: 0.7,
   PLAFOND: 0.98,
   ENTREE_MAX: 3,
+  /* Pluie : volume et coupure des aigus. Sous la rumeur du public ; plus sourde au menu et à la pause, comme les autres boucles. */
+  PLUIE: {
+    match: { volume: 0.5, coupure: 5000 }, // Hz
+    pause: { volume: 0.17, coupure: 1800 },
+    menu: { volume: 0.13, coupure: 1500 },
+    FONDU_S: 0.6,
+  },
 };

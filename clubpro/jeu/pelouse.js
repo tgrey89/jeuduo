@@ -1,5 +1,6 @@
 /* Pelouse : terrain, lignes, usure et brins en relief. */
 import { PELOUSE } from './reglages/stade.js';
+import { EAU } from './reglages/meteo.js';
 import * as THREE from 'three';
 import { canvas, rnd } from './atelier.js';
 import { SOLEIL_GLSL, recoitOmbre, suitSoleil } from './ombre_tribune.js';
@@ -110,29 +111,60 @@ float lm=pitchLines(gp,fw)*(.80+.30*k.r)*(1.-.45*terre);
 lm*=mix(1.,smoothstep(.10,.40,b.g+.1),near*.75);
 gc=mix(gc,vec3(.62,.66,.58)*(.72+.4*li),clamp(lm,0.,1.)*.93);
 gc*=mix(1.,.62+.62*b.g,near*.8);
-diffuseColor.rgb=gc;
+diffuseColor.rgb=gc*mix(1.,${EAU.SOMBRE.toFixed(2)},eau);
+`;
+
+const EAU_GLSL = `
+/* Terrain mouillé : l'herbe fonce, renvoie le ciel et étire les lampes des mâts vers la caméra. L'eau reste là où l'herbe est usée. */
+if(eau>0.){
+  float flaque=smoothstep(.35,.85,k.b)*eau;
+  float relief=mix(.10,.34,near)*(1.-.75*flaque);
+  vec3 n=normalize(vec3((b.r-.45)*relief,1.,(b.b-.3)*relief));
+  vec3 r=reflect(-vd,n);
+  float rasant=pow(1.-max(dot(vd,n),0.),3.);
+  /* de près, l'eau perle sur le haut des brins ; entre eux, l'herbe reste sombre */
+  float film=(eau*(.55+.9*k.a)+flaque*.6)*mix(.6+.8*b.g,2.1*smoothstep(.3,.85,b.r)*b.g+.08,near);
+  vec3 brillant=cielEau*smoothstep(.02,.45,r.y)*min(.05+.75*rasant,.42)*film;
+  for(int i=0;i<4;i++){
+    vec3 m=vec3(i<2?-1.:1.,1.,i%2==0?-1.:1.)*vec3(${EAU.MATS_M.map((v) => v.toFixed(1)).join()});
+    vec3 l=normalize(m-vW);
+    /* traînée : étroite de côté, longue vers la caméra, comme une lampe dans l'eau */
+    float cote=max(dot(normalize(r.xz),normalize(l.xz)),0.),haut=r.y-l.y;
+    brillant+=vec3(1.,.98,.92)*matsEau*(pow(cote,260.)*exp(-haut*haut*5.)+.22*pow(cote,24.)*exp(-haut*haut*4.))*(.12+.9*rasant)*film;
+  }
+  totalEmissiveRadiance+=brillant;
+}
 `;
 
 /* R : moteur de rendu ; S : le stade ; reçoit blades, bladeOK et grass(caméra, joueurs) */
 export function creerPelouse(scene, S, R) {
   const bt = bladeTex();
   const ct = cartePelouse(R);
+  const mouille = {
+    eau: { value: 0 },
+    cielEau: { value: new THREE.Color() },
+    matsEau: { value: 0 },
+  };
   const pm = new THREE.MeshLambertMaterial({ color: 0xffffff });
   pm.onBeforeCompile = (sh) => {
     sh.uniforms.bt = { value: bt };
     sh.uniforms.ct = { value: ct };
+    Object.assign(sh.uniforms, mouille);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D bt,ct;varying vec3 vW;' + GRASS_GLSL + BRINS_GLSL,
+        '#include <common>\nuniform sampler2D bt,ct;uniform float eau,matsEau;uniform vec3 cielEau;varying vec3 vW;' +
+          GRASS_GLSL +
+          BRINS_GLSL,
       )
       .replace('#include <map_fragment>', SOL_GLSL)
       .replace(
         '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.38);',
+        '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.38);' +
+          EAU_GLSL,
       );
     recoitOmbre(sh);
   };
@@ -182,7 +214,14 @@ export function creerPelouse(scene, S, R) {
       if(e*h<.002)wp=vec3(0.,-9.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     fragmentShader: `uniform float L;varying vec3 vc;void main(){gl_FragColor=vec4(vc*L,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
-  S.clarteBrins = bm.uniforms.L;
+  /* part : 0 sèche à 1 trempée ; heure : 'jour', 'soir' ou 'nuit' ; brins : leur clarté au sec */
+  S.mouiller = (part, heure, brins) => {
+    const { ciel, mats } = EAU.REFLETS[heure];
+    mouille.eau.value = part;
+    mouille.cielEau.value.setRGB(...ciel);
+    mouille.matsEau.value = mats;
+    bm.uniforms.L.value = brins * (1 + (EAU.SOMBRE - 1) * part);
+  };
   const blades = new THREE.Mesh(bg, bm);
   blades.frustumCulled = false;
   blades.visible = false;
