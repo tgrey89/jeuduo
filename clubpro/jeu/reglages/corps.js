@@ -360,6 +360,25 @@ export const CORPS_COU = {
   MUSCLE: { haut: [6, -3, -1.6], bas: [1.6, -12.5, 4.6], rayon: 1.15, homme: 0.35, femme: 0.2 }, // à 0,55 le muscle faisait une bosse sur le côté de la nuque
 };
 
+/* ---------- jeu/joueurs/habiller.js ---------- */
+export const CORPS_HABILLAGE = {
+  VOISINS: 16, // points de peau qui guident chaque point du tissu
+  PORTEE: 0.03, // m : distance sur laquelle leur influence baisse
+  PASSES: 12, // lissage du déplacement le long du tissu
+};
+
+/* ---------- jeu/joueurs/tombe.js ---------- */
+export const CORPS_TOMBE = {
+  SECTEURS: 32, // parts autour du corps
+  BANDES: 20, // tranches de la poitrine à l'ourlet
+  RENTREE: 0.06, // m rentrés au plus par mètre descendu ; 0 : maillot qui tombe droit
+  RENTREE_LOURD: 0.3, // en plus pour le poids le plus fort : sous le ventre le tissu revient vers le corps
+  RETENUE: 0.8, // part du mouvement des cuisses retirée au maillot ; 1 : l'ourlet ne suit que le bassin
+  HAUT_TORSE: 0.74, // départ du tombé : 0 au bassin, 1 au cou
+  RAMPE: 0.05, // m : mise en route progressive sous la poitrine
+  LISSAGES: 6, // passes d'adoucissement
+};
+
 /* ---------- jeu/joueurs/deformation.js ---------- */
 export const CORPS_DEFORMATION = {
   PETIT: 0.001, // m : pas de dérivée, pour les normales
@@ -519,6 +538,7 @@ export const CORPS_MATIERES = {
   /* Matières : occlusion des creux, tissu (maille et reflet rasant), peau (lumière qui diffuse sous la surface, grain, transpiration). */
   /* Les photos de peau sont plus foncées aux jambes qu'aux bras : gain mesuré, par texture (avant-bras / cuisse). */
   JAMBES: { a: [1.14, 1.21, 1.14], b: [1.07, 1.08, 1.13], c: [1.29, 1.38, 1.26], d: [1.3, 1.4, 1.28] },
+  SOUS_MAILLOT: { RECUL: 0.12, BAS: 0.455, HAUT: 0.49 }, // m, puis hauteurs dans la texture : début et plein effet
 };
 
 /* ---------- jeu/joueurs/pilosite.js ---------- */
@@ -533,7 +553,7 @@ export const CORPS_PILOSITE = {
 /* ---------- jeu/joueurs/silhouette.js ---------- */
 export const CORPS_SILHOUETTE = {
   /* Bas du corps : short au-dessus du genou et moins large, cuisses et mollets dessinés, chaussettes montées sous le genou, chaussure basse à crampons. t : 0 hanche, 1 genou (cuisse) ; 0 genou, 1 cheville (jambe). */
-  HS: 0.6,
+  HS: 0.73,
 };
 
 /* ---------- jeu/joueurs/tenue.js ---------- */

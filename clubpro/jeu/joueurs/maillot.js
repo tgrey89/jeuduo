@@ -3,7 +3,7 @@ import { CORPS_MAILLOT } from '../reglages/corps.js';
 import { lisse } from './calculs.js';
 
 const { NA, NH, HAUT, BAS, COTES, JEU, RENTRE, LISSAGE } = CORPS_MAILLOT;
-const estMaillot = (U, i) => U[i * 2] < 0.715 && U[i * 2 + 1] > 0.59;
+export const estMaillot = (U, i) => U[i * 2] < 0.715 && U[i * 2 + 1] > 0.59;
 const estShort = (U, i) => U[i * 2] < 0.8 && U[i * 2 + 1] < 0.585 && !(U[i * 2 + 1] < 0.31 && U[i * 2] > 0.69);
 
 /* moyenne glissante le long d'une ligne ; boucle : la ligne se referme (tour du corps) */
@@ -57,7 +57,7 @@ function bordLibre(P, U, idx) {
 }
 
 /* Normales refaites là où le tissu a bougé ; les sommets confondus (coutures) partagent la leur. */
-function normales(P, N, idx, part) {
+export function normales(P, N, idx, part) {
   const M = new Map();
   for (let t = 0; t < idx.length; t += 3) {
     const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]];
@@ -83,7 +83,7 @@ function normales(P, N, idx, part) {
 const autour = (P, i, zc) => ((Math.atan2(P[i * 3], P[i * 3 + 2] - zc) / (2 * Math.PI)) * NA + NA) % NA;
 
 /* Milieu du tissu d'avant en arrière. */
-function milieu(P, L) {
+export function milieu(P, L) {
   let z0 = 9;
   let z1 = -9;
   for (const i of L) {

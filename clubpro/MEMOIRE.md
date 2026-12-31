@@ -599,6 +599,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `aide.mjs` échouait une fois sur deux ou trois dans le passage complet, jamais lancé seul : les boutons lisent l'horloge du PC (double appui, appui trop tôt après un ballon gagné). Le contrôle fait maintenant avancer lui-même cette horloge (`__horloge`).
 - Reste : le col du maillot laisse un petit jour derrière la nuque, vu de dessus.
 
+## v96 : la tenue tombe juste sur tous les gabarits
+
+- Retours de Thibaut : maillots « trop froissés », « pas naturel comparé à des images de joueurs réels », à vérifier « pour tous les gabarits ».
+- Mesuré en v95 (`tenue.mjs`) : seul le corps de référence avait une tenue propre ; les autres avaient 80 à 404 mailles étirées (manches déchirées, ourlet tiré).
+- `joueurs/habiller.js` : chaque corps porte la tenue du corps de référence, déplacée comme la peau la plus proche (`CORPS_HABILLAGE`), puis lissée le long du tissu.
+- `joueurs/tombe.js` : sous la poitrine le maillot tombe presque droit (`tomber`, `CORPS_TOMBE`) ; son ourlet suit le bassin et non les cuisses (`retenir`).
+- `matieres.js`, `glisserShort` : le haut du short est dessiné un peu plus loin, il reste sous le maillot quand le genou monte (`SOUS_MAILLOT`). Short plus long (`HS` 0,6 puis 0,73).
+- `tex/kit_n.jpg` refait : tissu simulé dans Blender sur le joueur du jeu, grandes ondulations d'une maille de sport, sans petits plis. Scripts dans `outils/relief/`.
+- Après : 0 à 46 mailles étirées selon le corps, arête la plus longue 3,8 à 7,5 cm. Fabrication d'une tenue : 23 à 33 ms puis 29 à 36 ms par corps, sur PC.
+- `tenue.mjs` (15 corps, trois poids, arrêt et course) a un verdict, au plus 60 mailles étirées ; il échoue sur la v95. Ajouté à `verifier.mjs tout`.
+- Regardé sur PC : les 15 corps de face, de profil et de dos, à l'arrêt et en course. Reste : un joueur très lourd garde un ventre en ballon (forme du corps). Pas vu sur iPhone.
 
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.

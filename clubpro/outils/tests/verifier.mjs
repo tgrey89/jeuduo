@@ -61,6 +61,7 @@ const LONGS = [
   vue('reperes paysage', 'reperes.mjs', 'paysage'),
   vue('reperes portrait', 'reperes.mjs', 'portrait'),
   vue('touches', 'touches.mjs'),
+  vue('tenue', 'tenue.mjs'),
   vue('heures paysage', 'heures.mjs', 'paysage'),
   vue('heures portrait', 'heures.mjs', 'portrait'),
   vue('meteo paysage', 'meteo.mjs', 'paysage'),

@@ -12,6 +12,8 @@ import { reperer } from './coiffure.js';
 import { CARTE, tete } from './visage.js';
 import { epaissir } from './corpulence.js';
 import { muscler } from './athlete.js';
+import { retenir, tomber } from './tombe.js';
+import { habiller } from './habiller.js';
 
 /* Positions stockées en 1/8000 m, normales en 1/127 : trois gabarits pour quatre visages sans alourdir le téléchargement. */
 const dec = (a, s) => {
@@ -21,11 +23,25 @@ const dec = (a, s) => {
   return f;
 };
 
+/* Tenue du corps k, avant retouches : celle du corps de référence, ajustée à sa morphologie. */
+function tenueDe(k) {
+  const { kit, skin } = D.h.chars.a_s;
+  if (k === 'a_s') return dec(kit, 8000);
+  const ji = arr(D.h.parts.skin.ji);
+  const exclus = new Set(D.h.bones.flatMap((os, i) => (/Hand|ForeArm|Head|Neck|Foot|Toe/.test(os) ? [i] : [])));
+  const maille = arr(D.h.parts.kit.idx);
+  return habiller(dec(kit, 8000), maille, dec(skin, 8000), dec(D.h.chars[k].skin, 8000), (i, j) => !exclus.has(ji[j * 4]));
+}
+
 function geo(k, part) {
   const key = k + part;
   if (D.geo[key]) return D.geo[key];
   const { base } = D.h.chars[k];
-  if (base) return (D.geo[key] = epaissir(k, geo(base, part)));
+  if (base) {
+    D.geo[key] = epaissir(k, geo(base, part));
+    if (part === 'kit') tomber(k, D.geo[key]);
+    return D.geo[key];
+  }
   const g = new THREE.BufferGeometry(),
     c = D.h.chars[k];
   let P, s;
@@ -36,8 +52,8 @@ function geo(k, part) {
     s = D.h.parts[part];
     P = [c[part], c[part + 'N']];
   }
-  const P0 = dec(P[0], 8000);
-  const N0 = dec(P[1], 127);
+  const P0 = part === 'kit' ? tenueDe(k) : dec(P[0], 8000);
+  const N0 = dec(part === 'kit' ? D.h.chars.a_s.kitN : P[1], 127);
   if (part !== 'hair') modeler(k, part, P0, arr(s.ji), arr(s.jw), arr(s.uv));
   if (part === 'kit') {
     const ji = arr(s.ji);
@@ -51,16 +67,17 @@ function geo(k, part) {
   }
   g.setAttribute('position', new THREE.BufferAttribute(P0, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(N0, 3));
+  const ombre = (part === 'kit' ? D.h.chars.a_s : c)[part + 'A'];
   g.setAttribute(
     'ao',
-    c[part + 'A']
-      ? new THREE.BufferAttribute(arr(c[part + 'A']), 1, true)
+    ombre
+      ? new THREE.BufferAttribute(arr(ombre), 1, true)
       : new THREE.BufferAttribute(new Uint8Array(P[0][1] / 3).fill(225), 1, true),
   );
   g.setAttribute('uv', new THREE.BufferAttribute(arr(s.uv), 2));
   g.setIndex(new THREE.BufferAttribute(arr(s.idx), 1));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(arr(s.ji), 4));
-  g.setAttribute('skinWeight', new THREE.BufferAttribute(arr(s.jw), 4, true));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(arr(s.ji).slice(), 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(arr(s.jw).slice(), 4, true));
   if (s.idx0) {
     const l = new THREE.BufferGeometry();
     for (const a in g.attributes) l.setAttribute(a, g.attributes[a]);
@@ -118,6 +135,10 @@ function geo(k, part) {
   }
   if (part === 'kit') chausser(k, g);
   if (part !== 'hair') muscler(k, g, part === 'kit');
+  if (part === 'kit') {
+    tomber(k, g);
+    retenir(g);
+  }
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
   return (D.geo[key] = g);
 }

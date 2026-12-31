@@ -106,8 +106,8 @@ export class Figure {
       new THREE.MeshStandardMaterial({
         map: kitTexture(o.kit),
         normalMap: TX.kit_n,
-        normalScale: new THREE.Vector2(0.75, 0.75),
-        roughness: 0.72,
+        normalScale: new THREE.Vector2(1, 1),
+        roughness: 0.8,
         side: THREE.DoubleSide,
       }),
       'kit',
@@ -301,7 +301,7 @@ export class Figure {
               : i
                 ? far(m, 'skin')
                 : (this.kitFar = dress(
-                    new THREE.MeshLambertMaterial({ map: m.map, side: THREE.DoubleSide }),
+                    new THREE.MeshLambertMaterial({ map: m.map, normalMap: TX.kit_n, side: THREE.DoubleSide }),
                     'kit',
                     true,
                   )),

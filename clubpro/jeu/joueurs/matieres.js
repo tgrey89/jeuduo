@@ -6,7 +6,7 @@ import { recoitOmbre } from '../ombre_tribune.js';
 import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
-const { JAMBES } = CORPS_MATIERES;
+const { JAMBES, SOUS_MAILLOT } = CORPS_MATIERES;
 const estJambe = () =>
   ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((os) => `abs(float(skinIndex.x)-${BI(os)}.)<.5`).join('||');
 
@@ -23,6 +23,18 @@ function accorde(sh, gain) {
       '#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),gainJambe,vJambe);',
     );
 }
+
+/* Le haut du short est dessiné comme s'il était un peu plus loin : quand le genou monte, il reste sous le maillot. */
+const glisserShort = (code) =>
+  code.replace(
+    '#include <project_vertex>',
+    `#include <project_vertex>
+if(uv.x<.8&&uv.y<.585&&!(uv.y<.31&&uv.x>.69)){
+  float recul=${SOUS_MAILLOT.RECUL.toFixed(3)}*smoothstep(${SOUS_MAILLOT.BAS.toFixed(3)},${SOUS_MAILLOT.HAUT.toFixed(3)},uv.y);
+  vec4 loin=projectionMatrix*vec4(mvPosition.xyz*(1.+recul/length(mvPosition.xyz)),1.);
+  gl_Position.z=loin.z/loin.w*gl_Position.w;
+}`,
+  );
 
 function dress(m, kind, far, rac) {
   const gt = kind === 'skin' && m.userData.gant,
@@ -42,6 +54,7 @@ function dress(m, kind, far, rac) {
             ? `vGt=(abs(float(skinIndex.x)-${BI('LeftHand')}.)<.5||abs(float(skinIndex.x)-${BI('RightHand')}.)<.5)?skinWeight.x:0.;`
             : ''),
       );
+    if (kind === 'kit') sh.vertexShader = glisserShort(sh.vertexShader);
     if (gt) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGt;');
     if (rac) sh.uniforms.rac = { value: rac.c };
     let f = sh.fragmentShader.replace(
