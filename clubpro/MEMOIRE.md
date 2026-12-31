@@ -624,6 +624,13 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `scan.mjs` : la tête d'essai regarde maintenant l'appareil (au repos elle baissait la tête, paupières sur les yeux). Sous la lampe jaune, la peau d'une tête du jeu ressort encore trop orangée : le blanc des yeux du jeu est plus clair que celui d'une vraie photo et le scan ne s'y fie pas.
 - Contrôles passés : `tetes`, `coiffures`, `balance`, `pilosite`, `traits`, `scan`, `fidelite`, puis `verifier.mjs tout`. Pas essayé sur iPhone : mémoire du scan à surveiller (deux lectures de plus).
 - Reste : couture au milieu du visage avec une seule photo tournée, sourire figé dans la forme, lunettes fines non vues, cheveux lus trop gris au soleil, taches orangées au coin des yeux atténuées seulement, aucun message au joueur quand la photo est mauvaise.
+## v98 : maillot moins froissé
+
+- Retour de Thibaut sur l'accueil en v97 : « couture, pli du maillot, ça va pas », « pas naturel ». Une ligne sombre descendait sur la poitrine et des plis en éventail partaient du flanc.
+- Cause : le relief `tex/kit_n.jpg` gardait les plis fins et les points de pincement de la simulation de tissu.
+- `outils/relief/compose.py` reçoit la largeur sous laquelle un pli est effacé (`flou`, 2,6 puis 8 points sur 1024) ; la hauteur des plis passe de 1,1 à 0,45 et agit aussi sur les ombres des creux. Commande : `python compose.py report.npz joueur.json kit_n.jpg 0.45 8`.
+- Pente du tissu, médiane et 99e centile : 0,06 et 0,28 après. Regardé sur PC, accueil en portrait, ancienne et nouvelle image l'une sous l'autre : plus de ligne ni d'éventail, les coutures du bord restent.
+- Reste : le maillot gonfle encore au ventre sur les joueurs lourds (forme, pas relief).
 
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
