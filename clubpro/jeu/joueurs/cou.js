@@ -1,7 +1,7 @@
 /* Cou : creux de la nuque sous le crâne, cou plus fin que la mâchoire, muscles qui vont de l'oreille à la gorge.
    Le modèle de tête donne un cou presque cylindrique. Unités : cm, dans le repère de la tête. */
 import { CORPS_COU } from '../reglages/corps.js';
-const { CREUX, TAILLE, SILLON, MUSCLE } = CORPS_COU;
+const { CREUX, TAILLE, SILLON, MUSCLE, GORGE, BAS_NUQUE } = CORPS_COU;
 const cloche = (t) => Math.exp(-t * t);
 const lisse = (x, a, b) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -31,8 +31,17 @@ export function sculpterCou(P, ref, femme) {
     const arriere = 1 - lisse(z, -5, 0.5);
     const creux = cloche((y - CREUX.y) / CREUX.haut) * arriere;
     P[i * 3 + 2] += creux * (CREUX.fond + SILLON.fond * cloche(a / SILLON.large));
+    /* le bas de la nuque avance : sinon il ressort en bourrelet au-dessus du col, surtout tête levée */
+    const bas = cloche((y - BAS_NUQUE.y) / BAS_NUQUE.haut) * lisse(y, BAS_NUQUE.bord[0], BAS_NUQUE.bord[1]);
+    P[i * 3 + 2] += BAS_NUQUE.fond * bas * arriere * cloche(a / BAS_NUQUE.large);
     const sousMachoire = 1 - lisse(y + 0.6 * Math.max(0, z), -4.5, -2.5);
     P[i * 3] *= 1 - taille * cloche((y - TAILLE.y) / TAILLE.haut) * Math.max(arriere, sousMachoire);
+    /* la gorge recule sous le menton : sans ce creux, le cou descend tout droit depuis le menton comme un goitre */
+    const devant = lisse(z, 0, 3) * (1 - lisse(y + 0.6 * Math.max(0, z), GORGE.sous[0], GORGE.sous[1]));
+    P[i * 3 + 2] -= GORGE.fond * devant * cloche((y - GORGE.y) / GORGE.haut) * cloche(a / GORGE.large);
+    /* le dessous du menton remonte vers la mâchoire : il part vers l'arrière avant de descendre */
+    const { z: zm, y: ym, haut, rayon } = GORGE.menton;
+    P[i * 3 + 1] += haut * cloche((z - zm) / rayon) * cloche((y - ym) / rayon) * cloche(a / GORGE.large);
     const bosse = force * cloche(loinDuMuscle(a, y, z) / MUSCLE.rayon) * lisse(y, -3, -5);
     if (bosse < 0.01) continue;
     const r = Math.hypot(x, z) || 1;

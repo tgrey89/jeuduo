@@ -31,16 +31,21 @@ const PARTENAIRE = `w.owner = w.players.find((p) => p.team === 0 && p !== h && p
   Object.assign(w.ball, { x: w.owner.x, y: 0.11, z: w.owner.z, vx: 0, vz: 0 });
   w.lastTouchTeam = w.possTeam = 0;`;
 
+const HORLOGE = `window.__hold = 1;
+  { let instant = 1e6; performance.now = () => instant; window.__horloge = (ms) => (instant += ms); }`;
+
 export default async ({ page, args }) => {
   for (const [l, h, nom] of ECRANS.filter((e) => !args[0] || e[2] === args[0])) {
-    const p = await page(l, h, null, 'window.__hold=1'); // le temps n'avance que par tick : même résultat sur un PC chargé
+    /* le temps n'avance que par tick, et l'horloge des boutons (double appui, appui trop tôt) que par __horloge :
+       lue sur le PC, elle faisait échouer une validation de temps en temps quand il était chargé */
+    const p = await page(l, h, null, HORLOGE);
     const etape = async (titre, situation, mot, bouton) => {
       const r = await p.ev(tient(situation, 14));
       controle(nom + ' ' + titre, r[0].startsWith(mot) && r[1] === bouton, r);
       await p.shot(nom + '_' + titre);
       if (!bouton) return;
       /* situation remise juste avant l'appui : le match a continué pendant la photo */
-      await p.ev(`{ const { w } = __g; const h = w.human; ${situation} }
+      await p.ev(`{ __horloge(1000); const { w } = __g; const h = w.human; ${situation} }
         document.getElementById('${bouton}').dispatchEvent(
         new PointerEvent('pointerdown', { bubbles: true, pointerId: 5 })); __g.tick(1 / 60); 1`);
       const fait = await p.ev(`document.getElementById('aide').classList.contains('fait')`);

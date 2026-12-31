@@ -350,9 +350,14 @@ export const CORPS_TRAITS = {
 /* ---------- jeu/joueurs/cou.js ---------- */
 export const CORPS_COU = {
   CREUX: { y: -4.6, haut: 4.2, fond: 1.5 }, // hauteur du milieu, étendue, profondeur
-  TAILLE: { y: -6.2, haut: 3.6, homme: 0.02, femme: 0.07 }, // part de largeur retirée
+  TAILLE: { y: -6.2, haut: 3.6, homme: 0.07, femme: 0.09 }, // part de largeur retirée ; à 0,02 le cou d'un homme était aussi large que sa mâchoire
+  /* creux de la gorge : hauteur du milieu, étendue, recul (cm), demi-largeur, et limite sous la mâchoire (y + 0,6 z) */
+  GORGE: { y: -10, haut: 3, fond: 2, large: 4.5, sous: [-6.5, -4.5], menton: { z: 4.5, y: -9.5, haut: 0.8, rayon: 2 } },
   SILLON: { large: 1.1, fond: 0.4 }, // entre les deux muscles de la nuque
-  MUSCLE: { haut: [6, -3, -1.6], bas: [1.6, -12.5, 4.6], rayon: 1.15, homme: 0.55, femme: 0.22 },
+  /* bas de la nuque ramené vers l'avant (cm) : hauteur du milieu, étendue, avancée, demi-largeur ; bord : hauteurs entre
+     lesquelles l'effet s'éteint, pour que le cou rejoigne le corps sous le maillot */
+  BAS_NUQUE: { y: -11, haut: 3, fond: 1.6, large: 5, bord: [-15, -13.5] },
+  MUSCLE: { haut: [6, -3, -1.6], bas: [1.6, -12.5, 4.6], rayon: 1.15, homme: 0.35, femme: 0.2 }, // à 0,55 le muscle faisait une bosse sur le côté de la nuque
 };
 
 /* ---------- jeu/joueurs/deformation.js ---------- */

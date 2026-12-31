@@ -589,6 +589,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Avis de Thibaut : « déjà mieux ». À confirmer sur iPhone. Un téléphone rend mal les graves : si la passe courte se perd sous le public, monter `SON.CHOCS.passe.volume`. Recevoir une passe ne fait toujours aucun bruit. Le filet n'a pas changé.
 
 
+## v95 : nuque sans bourrelet
+
+- Retour de Thibaut, plusieurs fois : « boule bizarre » à l'arrière du cou, de profil. Règle dure inscrite dans le skill `visages-cheveux`.
+- Cause mesurée sur la tête de référence : sous le creux de la nuque, la peau repartait de 3,3 cm vers l'arrière avant le col et ressortait en bourrelet ; le muscle du cou (0,55) ajoutait une bosse sur le côté.
+- `joueurs/cou.js` : le bas de la nuque avance (`CORPS_COU.BAS_NUQUE`, 1,6 cm au plus, éteint sous le maillot pour rejoindre le corps), creux de la gorge sous le menton (`GORGE`), cou d'homme plus fin que la mâchoire (`TAILLE` 0,07), muscle adouci (0,35).
+- Recul de la nuque entre le dessous du crâne et le col : 3,3 puis 1,9 cm. `nuque.mjs` le mesure (au plus 2,5), il échoue sur la v94 ; ajouté à `verifier.mjs`.
+- Regardé sur PC : les 16 têtes, face, profils, trois quarts dos et dos ; gros plan de la nuque rasée, homme et femme, à quatre instants de l'animation. Pas vu sur iPhone.
+- `aide.mjs` échouait une fois sur deux ou trois dans le passage complet, jamais lancé seul : les boutons lisent l'horloge du PC (double appui, appui trop tôt après un ballon gagné). Le contrôle fait maintenant avancer lui-même cette horloge (`__horloge`).
+- Reste : le col du maillot laisse un petit jour derrière la nuque, vu de dessus.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
