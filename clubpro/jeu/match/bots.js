@@ -1,7 +1,7 @@
 /* Décisions des bots de champ. */
 import { ALLURES_BOTS as ALLURES } from '../reglages/vitesse.js';
 import { NIVEAUX } from '../reglages/niveaux.js';
-import { BOTS } from '../reglages/bots.js';
+import { BOTS, SERVICE } from '../reglages/bots.js';
 import { ATT, BOTERR, D2R, P, clamp, gauss, rot, segDist, vOf, zOf } from './base.js';
 import { _h, brake, intercept } from './ballon.js';
 import { offsideLine } from './arrets.js';
@@ -12,6 +12,7 @@ import { startWind } from './frappes.js';
 import { skill } from './dribbles.js';
 import { JIT, blocked, choosePass, part, passP, spaceAt, suite, worth, xgAt } from './lecture.js';
 import { DROIT_DEVANT, choixGeste, fragile, humeur, passeLevee, passeRatee, temper } from './variete.js';
+import { delaiPasse, impatience, sertLibre } from './service.js';
 import { PRESSE_APPEL, enAppel, passeAppel, repondAppel } from './appel.js';
 
 /* ---------- Bots de champ ---------- */
@@ -67,7 +68,8 @@ function carrier(w, p, dt) {
       keep = 0;
     const v0 = Math.hypot(p.vx, p.vz),
       appele = enAppel(w, T),
-      h = w.human;
+      h = w.human,
+      ouvre = appele ? OUVRE : h && h.team === T && h.line !== 'G' ? SERVICE.OUVRE * impatience(w) : 0;
     for (let i = 0; i < 10; i++) {
       const a = i * 36 * D2R,
         ux = Math.sin(a),
@@ -96,8 +98,8 @@ function carrier(w, p, dt) {
               : worth(T, x, z)) -
           (1 - pk) * (0.02 + 0.4 * worth(1 - T, x, z)) -
           turn +
-          // appelé : il se décale pour ouvrir le couloir
-          (appele && pk > 0.6 ? OUVRE * passP(w, T, x, z, h.x + h.vx * 0.6, h.z + h.vz * 0.6, null) : 0);
+          // appelé, ou joueur sans ballon depuis longtemps : il se décale pour ouvrir le couloir
+          (ouvre && pk > 0.6 ? ouvre * passP(w, T, x, z, h.x + h.vx * 0.6, h.z + h.vz * 0.6, null) : 0);
       if (s > bd) {
         bd = s;
         bx = ux;
@@ -110,7 +112,10 @@ function carrier(w, p, dt) {
     p.free = keep;
     // un défenseur seul à prendre : il est tenté de le provoquer
     if (q && q.line !== 'G' && press < 5 && p.skT <= 0 && !p.sk) bd += 0.1 * envieGeste(w, p);
-    if (p.holdT > (p.gg > 0 || vOf(T, p.z) > 56 ? 0.1 : press < 2 ? w.tw[T].h2 : w.tw[T].hold * hum.hold)) {
+    if (
+      p.holdT >
+      (p.gg > 0 || vOf(T, p.z) > 56 ? 0.1 : press < 2 ? w.tw[T].h2 : delaiPasse(w, p, w.tw[T].hold * hum.hold))
+    ) {
       const pass = choosePass(w, p),
         xg = xgAt(T, p.x, p.z) * blocked(w, p) * (press < 1.5 ? 0.8 : 1),
         face = (gx * p.fx + gz * p.fz) / dg,
@@ -152,6 +157,8 @@ function carrier(w, p, dt) {
     if (appele && !(p.intent && p.intent.t === 'shoot' && dg < TIR_FRANC)) {
       const reponse = p.holdT > 0.1 ? repondAppel(w, p, press, p.intent) : null;
       if (reponse) p.intent = reponse;
+    } else if (!call && !(p.intent && p.intent.t !== 'pass') && p.holdT > SERVICE.DECISION_S) {
+      p.intent = sertLibre(w, p) || p.intent;
     }
   }
   /* dribble : seulement en avançant, face à un défenseur proche, et quand la passe n'est pas meilleure */

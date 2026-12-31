@@ -7,6 +7,7 @@ import { passSpeed } from './passes.js';
 import { TW, VEDETTE } from './equipes.js';
 import { chanceLevee, dureeVol, enContre, essaisLeves, humeur, surprendDefenseur, temper } from './variete.js';
 import { coutRecul } from './appel.js';
+import { enviePasse } from './service.js';
 
 const { JIT, LEADS, AVANT_M, COTE_M, POSTES } = LECTURE;
 function xgAt(T, x, z) {
@@ -279,7 +280,7 @@ function choosePass(w, p) {
       if (m === p.fedBy && !(m.gg > 0)) s -= w.tw[T].ret; // ne pas se renvoyer le ballon sans avancer
       if (d0 > 16 && press > 1.8 && pr > 0.6)
         s += w.tw[T].long * Math.min(1, (sp - 3) / 4) * Math.min(1, (d0 - 16) / 8 + 0.4); // renversement vers un partenaire seul
-      if (m.isHuman) s += 0.026 * (w.ent[p.slot] || 0) * pr + 0.014 * pr + (demande ? w.tw[T].call * pr : 0);
+      if (m.isHuman) s += 0.026 * (w.ent[p.slot] || 0) * pr + enviePasse(w, p) * pr + (demande ? w.tw[T].call * pr : 0);
       if (m.line === 'G') s -= 0.012;
       if (!L && d0 < 15 && (m.z - p.z) * att < 7) s -= lasse;
       s -= recul;

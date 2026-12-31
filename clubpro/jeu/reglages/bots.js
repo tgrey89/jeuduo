@@ -217,6 +217,21 @@ export const APPEL = {
   VIREMENT: 0.5, // chance de réussite demandée pour changer de partenaire en plein geste
 };
 
+/* ---------- jeu/match/service.js ---------- */
+/* Vos partenaires vous cherchent, même sans appel. Unité des trois premières : valeur d'une passe (une bonne passe vaut
+   0,01 à 0,05 ; votre appel, 0,35). */
+export const SERVICE = {
+  PREFERENCE: 0.014, // toujours
+  LIBRE: 0.06, // en plus si vous êtes seul, couloir ouvert
+  ATTENTE: 0.05, // en plus quand vous attendez depuis longtemps
+  ATTENTE_S: [3, 12], // secondes sans ballon : début, puis effet entier
+  PORTEE_M: [5, 26], // distances où le porteur vous voit libre
+  RISQUE: [0.45, 0.25], // chance de réussite demandée si vous êtes libre : vous venez de jouer, puis vous attendez
+  RECUL_M: 4, // derrière lui de plus que cela, il ne vous sert que si vous attendez depuis longtemps
+  DECISION_S: 0.4, // il décide au bout de ce temps s'il vous voit libre, au lieu de TW.hold
+  OUVRE: 0.12, // combien il se décale pour vous trouver quand vous attendez
+};
+
 /* ---------- jeu/match/zone.js ---------- */
 export const PLACEMENT = {
   PAS_M: [4, 7.5], // places essayées autour du poste, à ces distances

@@ -19,6 +19,7 @@ import { stepRestart } from './remises.js';
 import { startShootout, stepShootout } from './tirs_au_but.js';
 import { trainReset } from './entrainement.js';
 import { humeurs } from './variete.js';
+import { suitAttente } from './service.js';
 import { neuve, respire } from './endurance.js';
 import { POINTE_MAX, VIF_S, pointeBot, pointeHumain, useAllure } from './allure.js';
 import { donneGabarit, neutre } from './gabarit.js';
@@ -258,6 +259,7 @@ function create(seed, opts) {
   w.courtes = [0, 0];
   w.nonVu = null;
   w.appel = null;
+  w.attente = 0;
   setDir(w);
   for (let T = 0; T < 2; T++)
     for (let s = 0; s < 8; s++) {
@@ -464,6 +466,7 @@ function step(w, inp, dt) {
     w.elan[1] = clamp(d, -1, 1) * f;
   }
   humeurs(w);
+  suitAttente(w, dt);
   lecture(w, dt);
   roles(w);
   tiersHomme(w);

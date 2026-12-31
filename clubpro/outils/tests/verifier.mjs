@@ -51,6 +51,7 @@ const LONGS = [
   vue('coequipier paysage', 'coequipier.mjs', 'paysage'),
   vue('coequipier portrait', 'coequipier.mjs', 'portrait'),
   regle('gabarits', 'gabarits.js', SIM),
+  regle('ballons du joueur', 'ballons.js', SIM, '24', '1', '120', '0', '4'),
   vue('aide paysage', 'aide.mjs', 'paysage'),
   vue('pannes paysage', 'pannes.mjs', 'paysage'),
   vue('effort paysage', 'effort.mjs', 'paysage'),

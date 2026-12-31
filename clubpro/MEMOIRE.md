@@ -555,6 +555,16 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - `outils/tests/foulee.mjs` : planche d'images et mesures jugées (mains, pieds, buste, coudes, cadence), dans `verifier.mjs`. La v89 y échoue aux quatre vitesses. Piège : `char: 'f'` est un homme ; les femmes vont de `i` à `p`.
 - Aucune règle du match changée.
 
+## v92 : les coéquipiers servent le joueur
+
+- Retour de joueurs testeurs : trop peu de ballons, pas assez de passes des coéquipiers.
+- Mesuré en v91 : libre et couloir ouvert, le joueur n'était servi que dans 15 à 25 % des passes s'il n'appuyait pas sur APPEL (89 à 94 % avec). Cause : sans appel, le porteur ne visait que les pieds et jugeait presque toujours la passe interceptée ; avec appel, il décale son ballon de 2 m.
+- `match/service.js` : `sertLibre` donne au joueur libre la même passe soignée, sans appel ; plus il attend (`w.attente`), plus le porteur ose et se décale pour ouvrir le couloir. Réglages : `SERVICE` (`reglages/bots.js`).
+- 48 matchs neufs par cas, niveau Normal, avant puis après. Joueur qui découvre et n'appelle jamais : 1,44 puis 2,21 ballons par minute, servi 25 puis 88 % quand il est libre, longues attentes de 80-89 puis 43-60 s. Attaquant bien placé sans appel : 1,40 puis 1,76. Avec appels : inchangé (2,82 et 2,76).
+- Prix : le joueur simulé qui découvre rend mal le ballon, son équipe subit 6,4 puis 8,2 tirs par match.
+- Essayé, sans effet pour l'attaquant : augmenter seulement la préférence dans `choosePass`.
+- Matchs entre bots : 100 identiques à la v91. Contrôle : `ballons.js`, cas 4, avec verdict, dans `verifier.mjs tout`.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

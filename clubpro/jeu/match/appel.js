@@ -73,7 +73,8 @@ function gene(w, T, x, z, lob) {
   return false;
 }
 
-function meilleurBallon(w, p) {
+/* genre : 'pass' dans les pieds ou la course, 'through' en profondeur ; haut : ballon levé demandé. */
+function meilleurBallon(w, p, genre = w.callKind, haut = w.callHaut) {
   const T = p.team;
   const h = w.human;
   const b = w.ball;
@@ -90,23 +91,22 @@ function meilleurBallon(w, p) {
     const note = pr + place + (it.lead || it.plus ? AVANTAGE_COURSE : 0) - 0.025 * Math.abs(it.ecart || 0) - (it.lob ? 0.12 : 0);
     if (!mieux || note > mieux.note) mieux = { it, pr, note };
   };
-  const haut = w.callHaut;
-  for (const L of haut ? [] : DEVANT[w.callKind]) {
-    if (w.callKind === 'pass' && L && avance < 1.5) continue;
-    for (const [plus, ecart] of lance && w.callKind === 'pass' ? AVEC_COURSE : SANS_COURSE) {
+  for (const L of haut ? [] : DEVANT[genre]) {
+    if (genre === 'pass' && L && avance < 1.5) continue;
+    for (const [plus, ecart] of lance && genre === 'pass' ? AVEC_COURSE : SANS_COURSE) {
       const vol = d / (passSpeed(d) * 0.8) + plus;
       const x = clamp(h.x + course.x * vol + n.x * ecart, -BORD_X, BORD_X);
       const z = clamp(h.z + course.z * vol + n.z * ecart + att * L, -P.HL + 3, P.HL - 3);
       garde({ t: 'pass', m: h, lead: L, through: L, ecart, plus }, passP(w, T, b.x, b.z, x, z, h), x, z);
     }
   }
-  if (d > (haut ? HAUT_MINI : w.callKind === 'through' ? 8 : 9)) {
+  if (d > (haut ? HAUT_MINI : genre === 'through' ? 8 : 9)) {
     const vol = dureeVol(d);
-    for (const leve of haut ? LEVE[w.callKind] : LEVE[w.callKind].slice(0, 1)) {
+    for (const leve of haut ? LEVE[genre] : LEVE[genre].slice(0, 1)) {
       const x = clamp(h.x + course.x * vol * 0.9, -P.HW + 3.5, P.HW - 3.5);
       const z = clamp(h.z + course.z * vol * 0.9 + att * leve, -P.HL + 3, P.HL - 5);
       const pr = chanceLevee(w, T, b.x, b.z, x, z, h, vol);
-      const it = { t: 'pass', m: h, lead: 0, lob: w.callKind === 'through' ? 'dos' : 'dessus', el: 33 };
+      const it = { t: 'pass', m: h, lead: 0, lob: genre === 'through' ? 'dos' : 'dessus', el: 33 };
       garde({ ...it, dx: x - h.x - course.x * 0.1, dz: z - h.z - course.z * 0.1 }, pr, x, z);
     }
   }
@@ -176,4 +176,4 @@ function finAppel(w) {
   if (a && !a.sourd && w.owner && !w.owner.isHuman && w.human && w.owner.team === w.human.team) a.echec = a.motif || '';
 }
 
-export { DUREE, PRESSE_APPEL, coutRecul, enAppel, entendAppel, detourneAppel, finAppel, passeAppel, repondAppel };
+export { DUREE, PRESSE_APPEL, coutRecul, enAppel, entendAppel, estLibre, meilleurBallon, detourneAppel, finAppel, passeAppel, repondAppel };
