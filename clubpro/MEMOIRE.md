@@ -578,6 +578,17 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôles : `sol.js` (règles et calendrier), `meteo.mjs` (image). `vue.mjs` joue au sec si le scénario ne dit rien.
 
 
+## v94 : sons de contact
+
+- Retour de Thibaut : sons de contact trop claqués, pas assez réalistes (déjà signalé pour les passes en v51).
+- Causes mesurées à la sortie du jeu : une passe au-dessus de 16 m/s jouait le son du tir (131 passes contre 127 vrais tirs sur 16 matchs) ; trop d'énergie au-dessus de 1000 Hz ; têtes et poteaux joués deux fois ; écho sec 71 ms après le coup.
+- Passe, tir, contrôle, rebond, tête, gants et poteau viennent maintenant de vrais ballons de football (10 enregistrements, `CREDITS.md`). Nouvelles familles `controle` et `tete`.
+- Réglages : `SON.CHOCS` (volume, aigus, écho par famille), `FRAPPES`, `FORCE_FRAPPE`, `FUSION_S` (deux chocs à moins de 70 ms n'en font qu'un).
+- Part au-dessus de 1000 Hz, pire variante : passe forte 4,6 puis 0,15 % ; tir 6,9 puis 2,3 % ; corps 15 puis 0,5 % ; gants 25 puis 0,9 %.
+- `sons.mjs` mesure les chocs à la sortie de `son.js` ; il échoue sur les sons de la v93. `aide.mjs` ne dépend plus du temps tiré au sort et contrôle le conseil « Terrain mouillé ».
+- Avis de Thibaut : « déjà mieux ». À confirmer sur iPhone. Un téléphone rend mal les graves : si la passe courte se perd sous le public, monter `SON.CHOCS.passe.volume`. Recevoir une passe ne fait toujours aucun bruit. Le filet n'a pas changé.
+
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

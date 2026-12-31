@@ -4,6 +4,7 @@ import { SON } from './reglages/son.js';
 import { lireSuivi } from './chargement.js';
 
 const { DEBUT_BOUCLE, CHANTS_CORNER, FONDU_CHANT, SEUIL_PLAFOND, PLAFOND, ENTREE_MAX, PLUIE } = SON;
+const { CHOCS, DISTANCE, FUSION_S, GROUPES, FRAPPES, FRAPPE_SANS_GENRE, FORCE_FRAPPE } = SON;
 export const { BOUCLE } = SON;
 /* « but », « but1 », « but2 »... forment la famille « but » : on demande la famille, la variante est tirée au sort. */
 const familles = {};
@@ -28,6 +29,20 @@ let pluie = null;
 let pleut = false;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   rnd = (a, b) => a + Math.random() * (b - a);
+/* Valeur entre les deux bornes d'arrivée, selon la place de x entre les deux bornes de départ. */
+const entre = (x, [a, b], [de, vers]) => de + (vers - de) * cl((x - a) / (b - a), 0, 1);
+/* Heure du dernier choc de chaque groupe. */
+const dernierChoc = {};
+/* Vrai si un choc du même groupe vient d'être joué : le second ne ferait que claquer par-dessus. */
+function double(famille) {
+  const groupe = GROUPES[famille];
+  if (!ac || !groupe) return false;
+  const t = ac.currentTime;
+  const avant = dernierChoc[groupe];
+  if (avant !== undefined && t - avant < FUSION_S) return true;
+  dernierChoc[groupe] = t;
+  return false;
+}
 function plafond() {
   const n = 6001;
   const courbe = new Float32Array(n);
@@ -205,9 +220,12 @@ export const son = {
     if (o.stop) s.stop(t + o.stop);
     return { s, g };
   },
-  /* son du terrain : plus loin, donc plus faible, plus sourd, plus d'écho */
+  /* Son du terrain : plus loin, donc plus faible et plus sourd. Volume, aigus et écho de chaque famille : SON.CHOCS. */
   cam: null,
-  at(k, x, z, v = 1, r = 1) {
+  at(k, x, z, force = 1, r = 1) {
+    if (double(k)) return null;
+    const { volume, coupure, echo: renvoi } = CHOCS[k];
+    const v = force * volume;
     let pan = 0,
       d = 14;
     const c = this.cam;
@@ -224,18 +242,15 @@ export const son = {
       v: v * a,
       r: r * rnd(0.965, 1.035),
       pan,
-      lp: cl(16000 - d * 230, 3800, 16000),
-      e: 0.16 + 0.22 * v * Math.sqrt(a),
+      lp: coupure * entre(d, [DISTANCE.PRES, DISTANCE.LOIN], [1, DISTANCE.PART_LOIN]),
+      e: renvoi,
     });
   },
-  frappe(v, x, z) {
-    this.at(
-      v > 16 ? 'tir' : 'passe',
-      x,
-      z,
-      cl(0.32 + v * 0.05, 0.35, 1.5),
-      v > 16 ? 1 : cl(1.12 - v * 0.008, 0.95, 1.12),
-    );
+  /* vitesse du ballon en m/s ; genre : 'shot', 'pass', 'throw'... (jeu/match), 'tete' ou 'geste'. */
+  frappe(vitesse, x, z, genre) {
+    const famille = FRAPPES[genre] || FRAPPE_SANS_GENRE;
+    const { vitesses, volumes, hauteurs } = FORCE_FRAPPE[famille];
+    this.at(famille, x, z, entre(vitesse, vitesses, volumes), entre(vitesse, vitesses, hauteurs));
   },
   sifflet(n) {
     this.play(['sifc', 'sifc', 'sif2', 'siff'][n] || 'sifl', { v: 0.42, e: 0.35, r: rnd(0.985, 1.015) });

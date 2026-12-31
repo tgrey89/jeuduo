@@ -34,10 +34,11 @@ export function events() {
     const r = etat.w;
     if (e.type === 'windup') swing(etat.w.players.indexOf(e.p), e.kind, e.T, e.mirror);
     else if (e.type === 'kick') {
-      son.frappe(e.speed, etat.w.ball.x, etat.w.ball.z);
       const i = etat.w.players.indexOf(e.p),
         p = e.p,
-        f = etat.figs[i];
+        f = etat.figs[i],
+        deLaTete = e.kind !== 'throw' && !e.wound && !p.acro && etat.w.ball.y > 1.35 && p.line !== 'G';
+      son.frappe(e.speed, etat.w.ball.x, etat.w.ball.z, deLaTete ? 'tete' : e.kind);
       if (p.isHuman && M.t0) {
         const d = performance.now() - M.t0;
         M.lat.push(d);
@@ -174,7 +175,7 @@ export function events() {
       if (e.kind === 'feinte') {
         f.play('shot', 0.3, e.side > 0);
         setTimeout(() => f.cut(), 230);
-      } else son.frappe(4, etat.w.ball.x, etat.w.ball.z);
+      } else son.frappe(4, etat.w.ball.x, etat.w.ball.z, 'geste');
       if (e.won && chez(e.p.team) && Math.random() < 0.6) son.foule('ooh', 0.32, { lp: 3000, d: 0.1 });
       if (e.p.isHuman && !e.won) mot(e.rate ? 'GESTE RATÉ' : NOMG[e.kind].toUpperCase());
       if (e.won && e.p.isHuman) {
@@ -191,7 +192,7 @@ export function events() {
           1,
         );
     } else if (e.type === 'choc') {
-      if (e.f > 3) son.at('corps', e.p.x, e.p.z, cl(e.f * 0.09, 0.2, 0.7));
+      if (e.f > 3) son.at('corps', e.p.x, e.p.z, cl(e.f * 0.09 - 0.2, 0.05, 0.7));
     } else if (e.type === 'retrait') {
       if (!etat.w.retroDit) {
         etat.w.retroDit = 1;
@@ -232,7 +233,6 @@ export function events() {
       son.foule('ooh', 0.5);
       if (e.p.isHuman) banner('Manqué', 'Le ballon est passé', 0.9);
     } else if (e.type === 'acrotir') son.foule('ooh', 0.6);
-    else if (e.type === 'tete') son.at('rebond', etat.w.ball.x, etat.w.ball.z, 1, 1.25);
     else if (e.type === 'serie') {
       etat.snap = true;
       histClear();
@@ -241,9 +241,9 @@ export function events() {
       const ecart = Math.hypot(Math.max(0, Math.abs(etat.w.ball.x) - P.GW / 2), Math.max(0, etat.w.ball.y - P.GH));
       if (etat.w.shotBy && etat.w.shotBy.team === e.team) son.manque(ecart, chez(e.team) ? 1 : 0.4);
     } else if (e.type === 'tacle' && e.human) banner('Ballon récupéré', '', 0.8);
-    else if (e.type === 'block') son.at('corps', etat.w.ball.x, etat.w.ball.z, 0.9, 1.2);
+    else if (e.type === 'block') son.at('corps', etat.w.ball.x, etat.w.ball.z, 0.9);
     if (e.type === 'tacle') {
-      const p = e.p || etat.w.human;
+      const p = e.human ? etat.w.human : etat.w.ball;
       son.at(p.commitT > 0 ? 'glisse' : 'corps', p.x, p.z, p.commitT > 0 ? 0.9 : 0.5);
     } else if (e.type === 'mitemps') {
       whistle(2);

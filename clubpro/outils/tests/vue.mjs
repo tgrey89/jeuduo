@@ -27,6 +27,7 @@ async function page(w=844,h=390,reglages=null,avant=''){const t=await(await fetc
   if(reglages)await c('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('clubpro',${JSON.stringify(JSON.stringify(reglages))})`});
   if(avant)await c('Page.addScriptToEvaluateOnNewDocument',{source:avant});
   await c('Page.navigate',{url:`http://127.0.0.1:${port}/`});let ok=false;for(let i=0;i<250&&!ok;i++){ok=await ev("!!window.__g&&!document.getElementById('go').disabled").catch(()=>false);if(!ok)await zz(150);}if(!ok)err.push('le jeu ne démarre pas');
+  if(ok&&!reglages)await ev("document.querySelector('#sMeteo [data-v=sec]')?.click();1"); // première visite : même règle
   const p={ev,err,c,ok,attendre:zz,shot:async n=>{const d=await c('Page.captureScreenshot',{format:'jpeg',quality:82});ranger(n+'.jpg',Buffer.from(d.result.data,'base64'));},fermer:()=>c('Page.close')};pages.push(p);return p;}
 const ecrire=(n,d)=>ranger(n,String(d).startsWith('data:')?Buffer.from(d.split(',')[1],'base64'):d);
 try{await (await import(pathToFileURL(path.resolve(sc)))).default({page,ecrire,args,out});}catch(e){console.log('ÉCHEC',e.message);code=1;}

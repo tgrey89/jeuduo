@@ -25,7 +25,7 @@ Tout ce qui s'ajuste est ici, un fichier par thème. On change une valeur, on re
 | Tribunes, public, drapeaux, pelouse | `stade.js` | un bloc par sujet |
 | Corps, bras, démarches, coiffures | `corps.js` | `CORPS_…` |
 | Conseils, repères, zone bleue | `interface.js` | `AIDE`, `REPERES`, `ZONE` |
-| Sons | `son.js` | `SON` |
+| Sons ; volume, aigus et écho de chaque choc | `son.js` | `SON`, `SON.CHOCS` |
 | Scan du visage | `scan.js` | `SCAN_…` |
 
 Ailleurs, car ce sont des fiches et non des réglages : clubs dans `../clubs.js`, stades dans `../stades.js`, plafonds des notes par profil dans `../career.js`.

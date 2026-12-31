@@ -20,7 +20,7 @@ Le détail figure aussi dans le jeu : Réglages, Crédits.
 
 ## Sons
 
-Tous coupés, filtrés et mélangés par `outils/son/fabriquer.py` ; le résultat est `donnees/sons.json`. Licence lue dans les fiches de FSD50K 1.0 (jeu de données publié par l'équipe de Freesound, https://zenodo.org/records/4060432) pour les sons de Freesound, sur la page du fichier pour Wikimedia Commons. Textes : [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Tous coupés, filtrés et mélangés par `outils/son/fabriquer.py` ; le résultat est `donnees/sons.json`. Licence lue dans les fiches de FSD50K 1.0 (jeu de données publié par l'équipe de Freesound, https://zenodo.org/records/4060432) pour les sons de Freesound, sur la page du fichier pour Wikimedia Commons et pour les dix enregistrements de ballon ajoutés en version 94 (127456, 788268, 813402, 555042, 433722, 37157, 428260, 446639, 261267, 420164), pris dans la version d'écoute publique en mp3. Textes : [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 | Son | Auteur | Adresse | Licence |
 |---|---|---|---|
@@ -57,6 +57,16 @@ Tous coupés, filtrés et mélangés par `outils/son/fabriquer.py` ; le résulta
 | Crowd Cheer | FoolBoyMedia | https://freesound.org/s/397434/ | CC0 1.0 |
 | metallic thumps.wav | eardeer | https://freesound.org/s/400866/ | CC0 1.0 |
 | crowd_warmup.wav | djnicke | https://freesound.org/s/410866/ | CC0 1.0 |
+| soccer training 01.wav | klankbeeld | https://freesound.org/s/127456/ | CC BY 4.0 |
+| Soccer Ball Kick Dribble in Grass | amsaenz03 | https://freesound.org/s/788268/ | CC0 1.0 |
+| Soccer ball kick | Luisa_Sanchez | https://freesound.org/s/813402/ | CC0 1.0 |
+| Soccer Ball Kick | bittermelonheart | https://freesound.org/s/555042/ | CC0 1.0 |
+| Soccer Kicking a football | dersuperanton | https://freesound.org/s/433722/ | CC BY 4.0 |
+| soccer kick 02.wav | volivieri | https://freesound.org/s/37157/ | CC BY 4.0 |
+| 45-Kicking Soccer Ball Shoe.wav | Leoctiurs | https://freesound.org/s/428260/ | CC BY 4.0 |
+| Ball Kick | Nicolas4677 | https://freesound.org/s/446639/ | CC0 1.0 |
+| Soccer Kick.wav | musita182 | https://freesound.org/s/261267/ | CC0 1.0 |
+| 07 Football - Goalpost.wav | 14GPanskaValaChristoffer | https://freesound.org/s/420164/ | CC BY 4.0 |
 | Referee whistle blow, gymnasium | SpliceSound | https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav | CC0 1.0 |
 | Football Austria vs. Sweden | Torsten Nilsson, Work With Sounds | https://commons.wikimedia.org/wiki/File:WWS_FootballAustriavs.Sweden.ogg | CC BY 4.0 |
 

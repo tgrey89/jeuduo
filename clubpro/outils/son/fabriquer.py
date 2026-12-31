@@ -22,9 +22,10 @@ from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 SR = 32000
 BOUCLE = {'amb': 28, 'tension': 22, 'pluie': 9}  # secondes ; mêmes valeurs dans jeu/reglages/son.js
 QUEUE = 0.4  # secondes du début recopiées après la boucle : le raccord tombe loin du bord du mp3
-DEBIT_FOULE, DEBIT_CHANT, DEBIT_TERRAIN, DEBIT_PLUIE = 56, 48, 56, 32  # kbit/s
+DEBIT_FOULE, DEBIT_CHANT, DEBIT_TERRAIN, DEBIT_CHOC, DEBIT_PLUIE = 56, 48, 56, 40, 32  # kbit/s
 CRETE = 0.86  # terrain
 CRETE_FOULE = 0.7  # le mp3 dépasse un peu la crête d'origine
+CHOC_DB = -13  # force d'un choc sur ses 60 premières millisecondes ; le volume se règle dans jeu/reglages/son.js
 CRETE_SIFFLET = 0.5  # l'oreille est très sensible à 2,9 kHz
 VIENNE = 'WWS_FootballAustriavs.Sweden.ogg'
 SIFFLET = '218318_splicesound_referee-whistle-blow-gymnasium.wav'
@@ -178,21 +179,6 @@ def coup(nom, a, b, r=1.0, bas=None, haut=None, sortie=0.06):
     if bas:
         x = filtre(x, 'low', bas)
     return crete(bords(hauteur(x, r), 0.001, sortie), 1)
-
-
-def choc(duree, couches, fin=0.05, presence=0.9, corps=2.4, montee=0.001, bas=None):
-    """Empile des coups (son, gain, retard), relève 900-4000 Hz (presence)
-    et arrondit la pointe (corps) pour que le coup ait du poids sans dépasser la crête.
-    Trop de présence ou une montée trop vive : le coup claque comme une gifle. `bas` coupe les aigus à la fin."""
-    y = np.zeros((int(duree * SR), 2))
-    for x, g, t in couches:
-        poser(y, x, t, g)
-    y = filtre(y, 'high', 70)
-    y += presence * filtre(y, 'band', [900, 4000])
-    y = np.tanh(corps * crete(y, 1)) / np.tanh(corps)
-    if bas:
-        y = filtre(y, 'low', bas)
-    return bords(y, montee, fin)
 
 
 # ---------------------------------------------------------------- public
@@ -365,6 +351,16 @@ def pluie():
 BALLON = (3.24, 3.86, 4.52, 8.91, 10.82, 11.91, 12.96, 14.95, 16.11, 17.38)  # frappes nettes sur un ballon
 PAS = (3.43, 10.49, 12.47, 13.71, 15.35, 19.90, 21.17, 24.83)  # appuis nets, chaussures de sport sur terre
 SAC = (0.50, 1.20, 2.12, 7.36)  # sac lourd qui tombe
+# Vrais ballons de football : (fichier, seconde du coup, lecture). Lecture sous 1 : plus grave, donc plus lourd.
+PASSES = tuple(('127456', t, 1.0) for t in (45.95, 54.51, 61.45, 83.06, 125.42, 138.54))
+TIRS = (('813402', 0.59, 0.9), ('555042', 0.07, 0.82), ('433722', 0.40, 0.88), ('37157', 0.35, 0.9),
+        ('428260', 11.86, 0.9))
+CONTROLES = (('788268', 10.12, 0.95), ('788268', 13.99, 0.95), ('788268', 36.20, 0.95))
+REBONDS = (('788268', 1.63, 1.0), ('788268', 15.75, 1.0), ('788268', 31.30, 1.0))
+TETES = (('446639', 0.07, 1.15), ('261267', 0.07, 0.95))
+LOURD = 0.62
+CHOCS = ('passe', 'tir', 'controle', 'rebond', 'tete', 'gants', 'corps', 'pas')
+POTEAUX = (('420164', 20.32), ('420164', 15.68))
 
 
 def ballon(i, r, bas=None):
@@ -377,65 +373,58 @@ def herbe(i, r=1.0):
     return coup('157037', t, t + 0.24, r, 7000, 500, 0.16)
 
 
+def mat(x, bas, montee, tenue, chute, corps=0.0):
+    """Coup entendu du bord du terrain : aigus en pente douce, départ arrondi, fin qui s'éteint seule.
+    bas en Hz ; montee, tenue et chute en secondes. corps relève 250-700 Hz, seule partie d'un choc sourd
+    qu'un haut-parleur de téléphone sait rendre. Aucun écrêtage : c'est lui qui faisait claquer."""
+    x = np.repeat(x.mean(1, keepdims=True), 2, 1)
+    x = filtre(filtre(x, 'low', bas, 1), 'low', 2.2 * bas)
+    x += corps * filtre(x, 'band', [250, 700], 1)
+    t = np.arange(len(x)) / SR
+    y = x * np.exp(-np.clip(t - tenue, 0, None) / chute)[:, None]
+    n = int(montee * SR)
+    y[:n] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n)))[:, None]
+    return bords(y, 0.0005, 0.04)
+
+
+def vrai(coup_, bas, montee, tenue, chute, corps=0.0, duree=0.26, poids=0.6):
+    """poids : part du même coup relu à LOURD fois la vitesse ; il allonge un choc pris de près, trop bref."""
+    nom, t, r = coup_
+    x = attaque(filtre(source(nom + '.mp3', max(0, t - 0.04), t + duree), 'high', 60))
+    y = np.zeros((int((duree + 0.06) * SR), 2))
+    poser(y, hauteur(x, r), 0)
+    poser(y, hauteur(x, r * LOURD), 0.004, poids)
+    return mat(y, bas, montee, tenue, chute, corps)
+
+
+def egaliser(x):
+    """Même force d'une variante à l'autre : 60 premières millisecondes, là où l'oreille juge un coup."""
+    return x / np.sqrt(np.mean(x[: int(0.06 * SR)] ** 2) + 1e-12) * 10 ** (CHOC_DB / 20)
+
+
 def terrain():
     s = {}
-    for i in range(6):
-        s[f'passe{i}'] = choc(
-            0.27,
-            [
-                (ballon(i, 0.8 + 0.025 * i, 2200), 0.6, 0.003),
-                (coup('187136', 0.36, 0.6, 0.95 + 0.04 * i, 600), 0.9, 0),
-                (herbe(i, 0.8), 0.06, 0.008),
-            ],
-            0.08,
-            0.9,
-            1.4,
-            0.006,
-            2400,
-        )
-    for i in range(5):
-        cuir = coup('348243' if i % 2 else '348244', 0, 0.35, 0.92 + 0.045 * i, 5200, 50, 0.2)
-        s[f'tir{i}'] = choc(
-            0.4,
-            [(cuir, 0.9, 0), (ballon(i + 5, 0.86 + 0.03 * i), 0.75, 0.002), (herbe(i + 1, 0.9), 0.16, 0.008)],
-            0.12,
-            0.1,
-            2.2,
-            0.003,
-            2600,
-        )
-    for i in range(3):
-        s['rebond' + (str(i) if i else '')] = choc(
-            0.28,
-            [(ballon(i * 3 + 1, 0.8 + 0.05 * i, 2000), 0.9, 0), (herbe(i + 2, 1.0), 0.08, 0.005)],
-            0.08,
-            0.5,
-            1.6,
-            0.005,
-            2400,
-        )
-    main = coup('321810', 0.08, 0.3, 1.0, 5500, 120, 0.12)
-    for i in range(2):
-        s['gants' + (str(i) if i else '')] = choc(
-            0.32,
-            [
-                (ballon(i + 7, 0.95, 3500), 0.7, 0),
-                (main, 0.3, 0.002),
-                (coup('187136', 0.36, 0.6, 1.0 + 0.1 * i, 2600), 0.8, 0.002),
-            ],
-            0.05,
-            0.1,
-            2,
-            0.003,
-            2400,
-        )
+    for i, c in enumerate(PASSES):
+        s[f'passe{i}'] = egaliser(vrai(c, 1700, 0.006, 0.035, 0.024, 2.0, 0.24))
+    for i, c in enumerate(TIRS):
+        s[f'tir{i}'] = egaliser(vrai(c, 1700, 0.005, 0.045, 0.042, 1.8, 0.32, 1.0))
+    for i, c in enumerate(CONTROLES):
+        s[f'controle{i}'] = egaliser(vrai(c, 900, 0.009, 0.035, 0.025, 2.0, 0.2))
+    for i, c in enumerate(REBONDS):
+        s['rebond' + (str(i) if i else '')] = egaliser(vrai(c, 1400, 0.006, 0.035, 0.025, 2.0, 0.2))
+    for i, c in enumerate(TETES):
+        s['tete' + (str(i) if i else '')] = egaliser(vrai(c, 1900, 0.006, 0.035, 0.03, 2.4, 0.2))
+    paume = mat(coup('321810', 0.08, 0.3, 0.8, 1500, 120, 0.12), 900, 0.005, 0.03, 0.04)
+    for i, c in enumerate((TIRS[1], PASSES[4])):
+        y = vrai(c, 1700, 0.006, 0.045, 0.045, 1.6)
+        poser(y, crete(paume, np.abs(y).max()), 0.004, 0.35)
+        s['gants' + (str(i) if i else '')] = egaliser(y)
     chutes = (('346692', 0.44, 1.0), ('346695', 0.6, 0.95), ('346693', 0.8, 1.05), ('389665', 0.5, 1.05))
     for i, (nom, a, r) in enumerate(chutes):
-        s['corps' + (str(i) if i else '')] = choc(
-            0.42,
-            [(coup(nom, a, a + 0.42, r, 3200), 0.8, 0), (coup('232358', SAC[i], SAC[i] + 0.4, 1.1, 2200), 0.6, 0.003)],
-            0.12,
-        )
+        y = np.zeros((int(0.34 * SR), 2))
+        poser(y, coup(nom, a, a + 0.42, r, 1600), 0, 0.7)
+        poser(y, coup('232358', SAC[i], SAC[i] + 0.4, 1.0, 1200), 0.003, 0.7)
+        s['corps' + (str(i) if i else '')] = egaliser(mat(filtre(y, 'high', 60), 1100, 0.012, 0.05, 0.05, 1.0))
     for i in range(2):
         y = np.zeros((int(0.95 * SR), 2))
         for j, t in enumerate((0, 0.12, 0.27, 0.43)):
@@ -466,23 +455,22 @@ def terrain():
         y = np.tanh(2.5 * crete(y, 1)) * 0.8
         poser(y, ballon(i + 2, 0.75, 1200), 0, 0.6)
         s['filet' + (str(i) if i else '')] = bords(y, 0.001, 0.3)
-    metal = coup('400866', 1.70, 2.35, 1.5, None, 90, 0.3)
-    for i in range(2):
-        s['poteau' + (str(i) if i else '')] = choc(
-            0.75,
-            [
-                (metal, 0.7, 0),
-                (coup('369081', 0, 1.4, 2.3 + 0.2 * i, None, 60, 0.3), 0.8, 0),
-                (ballon(i + 7, 0.9), 0.5, 0),
-            ],
-            0.3,
-        )
+    metal = coup('400866', 1.70, 2.35, 1.5, 3500, 90, 0.3)
+    for i, (nom, t) in enumerate(POTEAUX):
+        # vrai ballon sur un vrai poteau ; un peu de tube en plus, sinon rien ne le distingue d'un tir au téléphone
+        x = attaque(filtre(source(nom + '.mp3', t - 0.04, t + 0.6), 'high', 70))
+        y = mat(crete(x, 1), 2600, 0.004, 0.08, 0.16, 0.8)
+        poser(y, mat(metal, 2200, 0.006, 0.1, 0.18), 0.002, 0.3 * np.abs(y).max())
+        s['poteau' + (str(i) if i else '')] = egaliser(y)
     for i, t in enumerate(PAS):
-        s[f'pas{i}'] = coup('278927', t, t + 0.22, 1, 3800, 90, 0.12)
-        poser(s[f'pas{i}'], herbe(i), 0.004, 0.22)
-    # pas, glissades et filets : même niveau d'une variante à l'autre ; les autres chocs sont déjà égaux
+        x = coup('278927', t, t + 0.22, 1, 3800, 90, 0.12)
+        poser(x, herbe(i), 0.004, 0.12)
+        s[f'pas{i}'] = mat(x, 1200, 0.006, 0.05, 0.05)
+    for k in ('glisse', 'glisse1'):
+        s[k] = filtre(s[k], 'low', 2600, 1)
+    # pas, glissades et filets : même niveau d'une variante à l'autre ; les autres chocs sont passés par egaliser
     egal = ('pas', 'glisse', 'filet')
-    return {k: (niveau(x, -20) if k.rstrip('0123456789') in egal else crete(x))[:, :1] for k, x in s.items()}
+    return {k: (niveau(x, -20) if k.rstrip('0123456789') in egal else x)[:, :1] for k, x in s.items()}
 
 
 def siffler(duree):
@@ -552,6 +540,8 @@ def main():
         if k in BOUCLE:
             x = np.concatenate([x, x[: int(QUEUE * SR)]])
         debit = DEBIT_CHANT if k.startswith('chant') else DEBIT_FOULE if k in foule else DEBIT_TERRAIN
+        if k.rstrip('0123456789') in CHOCS:
+            debit = DEBIT_CHOC  # rien d'utile au-dessus de 3 kHz
         if k in temps:
             debit = DEBIT_PLUIE
         d = encoder(x, debit)

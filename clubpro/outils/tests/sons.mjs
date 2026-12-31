@@ -8,7 +8,164 @@ const RESSEMBLANCE_MIN = 0.85;
 const SAUT_NIVEAU_DB = 3;
 const TIRAGES = 200;
 /* Noms demandés à l'intérieur de son.js, que la lecture du code ne trouve pas. */
-const NOMS_INTERNES = ['passe', 'tir', 'sifc', 'sif2', 'siff', 'sifl', 'amb', 'tension', 'pluie', 'ooh', 'appl'];
+const NOMS_INTERNES = [
+  'passe',
+  'tir',
+  'sifc',
+  'sif2',
+  'siff',
+  'sifl',
+  'amb',
+  'tension',
+  'pluie',
+  'ooh',
+  'appl',
+  'controle',
+  'tete',
+];
+
+/* Chocs du terrain, tels qu'ils sortent du vrai son.js (volume, coupure, écho, compresseur, plafond) : appel, puis plafonds.
+   aigu : part de l'énergie au-dessus de 1000 Hz, en % ; vif : niveau entre 2000 et 6000 Hz, en dB ;
+   double : force de ce qui revient 65 à 130 ms après le coup, au-dessus de 450 Hz (ce qu'un téléphone rend), en dB sous le coup ;
+   sans objet pour deux corps, dont le choc dure. */
+const CHOCS = {
+  'passe courte': { famille: 'passe', appel: "frappe(8, 0, 0, 'pass')", aigu: 0.6, vif: -62, double: -20 },
+  'passe forte': { famille: 'passe', appel: "frappe(22, 0, 0, 'pass')", aigu: 0.6, vif: -55, double: -20 },
+  tir: { famille: 'tir', appel: "frappe(24, 0, 0, 'shot')", aigu: 3, vif: -40, double: -16 },
+  controle: { famille: 'controle', appel: "frappe(4, 0, 0, 'geste')", aigu: 0.6, vif: -65, double: -22 },
+  tete: { famille: 'tete', appel: "frappe(15, 0, 0, 'tete')", aigu: 2, vif: -50, double: -20 },
+  rebond: { famille: 'rebond', appel: "at('rebond', 0, 0, 0.7)", aigu: 1, vif: -60, double: -20 },
+  gants: { famille: 'gants', appel: "at('gants', 0, 0)", aigu: 3, vif: -45, double: -17 },
+  corps: { famille: 'corps', appel: "at('corps', 0, 0)", aigu: 1, vif: -55 },
+};
+const ECART_TIR_PASSE_DB = 5; // un tir s'entend nettement plus qu'une passe courte
+const ECART_TIR_CENTRE = 1.2; // et n'est pas plus aigu : rapport des hauteurs moyennes
+const ESPACE_S = 1.2; // entre deux chocs du rendu
+
+/* Rend hors ligne les variantes de chaque choc et les mesure. L'horloge du contexte est tenue à la main. */
+const RENDU = `(async () => {
+  const cas = ${JSON.stringify(CHOCS)};
+  const espace = ${ESPACE_S};
+  const freq = 32000;
+  const { AudioContext: vraiContexte } = window;
+  const hasard = Math.random;
+  const cles = Object.keys(await (await fetch('donnees/sons.json')).json());
+  const plan = [];
+  for (const [nom, c] of Object.entries(cas)) {
+    for (const k of cles.filter((n) => n.replace(/[0-9]$/, '') === c.famille)) plan.push({ nom, k, appel: c.appel });
+  }
+  let ctx;
+  let heure = 0;
+  window.AudioContext = function () {
+    ctx = new OfflineAudioContext(2, freq * (plan.length + 1) * espace, freq);
+    ctx.resume = () => Promise.resolve();
+    Object.defineProperty(ctx, 'currentTime', { get: () => heure });
+    return ctx;
+  };
+  Math.random = () => 0.5;
+  const { son } = await import('./jeu/son.js?rendu=' + performance.now());
+  son.start();
+  while (!son.ok) await new Promise((r) => setTimeout(r, 20));
+  son.cam = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 8, 14, 1] } };
+  const demandes = [];
+  plan.forEach((p, i) => {
+    heure = 0.5 + i * espace;
+    son.variante = (n) => (demandes.push(n), cles.includes(p.k) && n === p.k.replace(/[0-9]$/, '') ? p.k : n + '0');
+    p.joue = new Function('son', 'return son.' + p.appel);
+    p.joue(son);
+    p.demande = demandes[demandes.length - 1];
+  });
+  const b = await ctx.startRendering();
+  window.AudioContext = vraiContexte;
+  Math.random = hasard;
+  const g = b.getChannelData(0);
+  const d = b.getChannelData(1);
+  const db = (e) => 10 * Math.log10(e + 1e-14);
+  return plan.map((p, i) => {
+    const de = Math.round((0.45 + i * espace) * freq);
+    const x = Array.from({ length: 0.4 * freq }, (_, n) => (g[de + n] + d[de + n]) / 2);
+    const crete = Math.max(...x.map(Math.abs));
+    const debut = Math.max(0, x.findIndex((v) => Math.abs(v) > 0.02 * crete));
+    const coup = x.slice(debut, debut + 0.14 * freq);
+    const PAS = 20;
+    let total = 0;
+    let aigu = 0;
+    let vif = 0;
+    let centre = 0;
+    for (let f = 40; f <= 8000; f += PAS) {
+      let re = 0;
+      let im = 0;
+      const w = (2 * Math.PI * f) / freq;
+      for (let n = 0; n < coup.length; n++) {
+        re += coup[n] * Math.cos(w * n);
+        im += coup[n] * Math.sin(w * n);
+      }
+      const e = re * re + im * im;
+      total += e;
+      centre += f * e;
+      if (f >= 1000) aigu += e;
+      if (f >= 2000 && f < 6000) vif += e;
+    }
+    const echelle = (2 * PAS) / freq / (0.05 * freq); // énergie ramenée à 50 ms
+    const a = Math.exp((-2 * Math.PI * 450) / freq);
+    let bas = 0;
+    let bas2 = 0;
+    const haut = x.map((v) => {
+      bas = a * bas + (1 - a) * v;
+      const h = v - bas;
+      bas2 = a * bas2 + (1 - a) * h;
+      return h - bas2;
+    });
+    const fenetre = 0.005 * freq;
+    const force = (t0, t1) => {
+      let m = 0;
+      for (let n = debut + t0 * freq; n < debut + t1 * freq; n += fenetre) {
+        m = Math.max(m, haut.slice(n, n + fenetre).reduce((s, v) => s + v * v, 0));
+      }
+      return db(m);
+    };
+    return {
+      nom: p.nom,
+      k: p.k,
+      demande: p.demande,
+      aigu: (100 * aigu) / total,
+      vif: db(vif * echelle),
+      niveau: db(total * echelle),
+      centre: centre / total,
+      double: force(0.065, 0.13) - force(0, 0.05),
+    };
+  });
+})()`;
+
+/* Un claquement, un écho qui double le coup, un tir pris pour une passe : tout ce qui a été signalé en v51 et en v93. */
+function verifierChocs(mesures, verifier) {
+  const par = {};
+  for (const m of mesures) (par[m.nom] ||= []).push(m);
+  const moyenne = (nom, c) => par[nom].reduce((s, m) => s + m[c], 0) / par[nom].length;
+  for (const [nom, c] of Object.entries(CHOCS)) {
+    if (!par[nom]) {
+      verifier(false, `aucun son pour ${nom}`);
+      continue;
+    }
+    const pire = (cle) => Math.max(...par[nom].map((m) => m[cle]));
+    console.log(
+      `choc ${nom.padEnd(12)} x${par[nom].length} niveau ${moyenne(nom, 'niveau').toFixed(1)} dB,`,
+      `centre ${moyenne(nom, 'centre').toFixed(0)} Hz, au pire : aigu ${pire('aigu').toFixed(2)} %,`,
+      `vif ${pire('vif').toFixed(1)} dB, double ${pire('double').toFixed(1)} dB`,
+    );
+    for (const cle of ['aigu', 'vif', 'double']) {
+      if (c[cle] === undefined) continue;
+      verifier(pire(cle) <= c[cle], `${nom} claque : ${cle} ${pire(cle).toFixed(2)} pour ${c[cle]} au plus`);
+    }
+    const autre = par[nom].find((m) => m.demande !== c.famille);
+    verifier(!autre, `${nom} joue ${autre && autre.demande}`);
+  }
+  if (!par.tir || !par['passe courte']) return;
+  const ecart = moyenne('tir', 'niveau') - moyenne('passe courte', 'niveau');
+  verifier(ecart >= ECART_TIR_PASSE_DB, `tir seulement ${ecart.toFixed(1)} dB au-dessus d'une passe courte`);
+  const rapport = moyenne('tir', 'centre') / moyenne('passe courte', 'centre');
+  verifier(rapport <= ECART_TIR_CENTRE, `tir plus aigu qu'une passe : ${rapport.toFixed(2)}`);
+}
 
 /* Écoute ce qui part vers le haut-parleur, après le compresseur. */
 const ESPION = `{
@@ -103,6 +260,8 @@ export default async ({ page }) => {
     verifier(Math.max(...db) - Math.min(...db) < ECART_FAMILLE_DB, `niveaux inégaux : ${f}`);
   }
 
+  verifierChocs(await p.ev(RENDU), verifier);
+
   /* le code qui demande des sons : tous les fichiers de l'assemblage chargés par la page */
   const code = await p.ev(`(async () => {
     const dossiers = ['/partie/', '/affichage/', '/commandes/', '/menus/'];
@@ -133,6 +292,11 @@ export default async ({ page }) => {
     return n;
   })()`);
   verifier(repetitions === 0, `${repetitions} répétitions immédiates`);
+  const doubles = await p.ev(`(() => {
+    const s = __g.son;
+    return ['passe', 'corps', 'poteau'].filter((n) => !s.at(n, 0, 0, 0.01) || s.at(n, 0, 0, 0.01));
+  })()`);
+  verifier(!doubles.length, `joués deux fois au même instant : ${doubles}`);
   const muets = await p.ev(`${JSON.stringify([...demandes])}.filter((n) => !__g.son.play(n, { v: 0.01 }))`);
   verifier(!muets.length, 'refusés par play : ' + muets);
   await p.attendre(500);

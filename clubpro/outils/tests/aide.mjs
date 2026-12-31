@@ -24,7 +24,9 @@ const tient = (situation, secondes) => `(() => {
   return [e.classList.contains('on') && !e.hidden ? e.textContent : '', document.querySelector('.conseil')?.id || ''];
 })()`;
 const BALLON = `w.owner = h; Object.assign(h, { x: 0, z: ZZ * w.dir }); Object.assign(w.ball, { x: 0, y: 0.11, z: ZZ * w.dir });`;
-const ADVERSAIRE = `w.owner = w.players.find((p) => p.team === 1 && p.line === 'D');`;
+const ADVERSAIRE = `w.owner = w.players.find((p) => p.team === 1 && p.line === 'D');
+  Object.assign(w.ball, { x: w.owner.x, y: 0.11, z: w.owner.z, vx: 0, vz: 0 });
+  w.lastTouchTeam = w.possTeam = 1;`;
 const PARTENAIRE = `w.owner = w.players.find((p) => p.team === 0 && p !== h && p.line === 'D');
   Object.assign(w.ball, { x: w.owner.x, y: 0.11, z: w.owner.z, vx: 0, vz: 0 });
   w.lastTouchTeam = w.possTeam = 0;`;
@@ -54,7 +56,11 @@ export default async ({ page, args }) => {
     await doigt('touchStart', 100, h - 110);
     await doigt('touchMove', 145, h - 110);
     const couru =
-      await p.ev(`(() => { for (let i = 0; i < 100; i++) { __g.w.mode = 'play'; __g.w.restart = null; __g.tick(1 / 60); }
+      await p.ev(`(() => { const { classList } = document.getElementById('aide');
+      /* arrêt dès la réussite : une sortie de balle juste après effacerait le conseil */
+      for (let i = 0; i < 100 && !classList.contains('fait'); i++) {
+        __g.w.mode = 'play'; __g.w.restart = null; __g.tick(1 / 60);
+      }
       return document.getElementById('aide').className; })()`);
     controle(nom + ' deplacement validé', /fait/.test(couru), couru);
     await doigt('touchEnd');
@@ -76,9 +82,20 @@ export default async ({ page, args }) => {
       '',
     );
     await p.shot(nom + '_pause');
-    await p.ev(
-      `document.getElementById('x2').click(); document.querySelector('#sAide [data-v="0"]').click(); __g.start(null); 1`,
-    );
+    /* terrain mouillé : dit une fois, une fois les commandes comprises, puis plus jamais */
+    const rejoue = (choix) => p.ev(`document.getElementById('x2').click();
+      document.querySelector('${choix}').click(); __g.start(null);
+      for (let i = 0; i < 3; i++) __g.tick(1 / 60); 1`); // le coup d'envoi efface le conseil resté affiché
+    await rejoue('#sMeteo [data-v="mouille"]');
+    const mouille = await p.ev(tient(ADVERSAIRE, 14));
+    controle(nom + ' terrain mouillé', mouille[0].startsWith('Terrain mouillé'), mouille);
+    await p.shot(nom + '_mouille');
+    await p.ev(`document.getElementById('bPause').onclick({ detail: 0 }); 1`);
+    await rejoue('#sMeteo [data-v="mouille"]');
+    const encore = await p.ev(tient(ADVERSAIRE, 6));
+    controle(nom + ' terrain mouillé dit une seule fois', !encore[0].startsWith('Terrain'), encore);
+    await p.ev(`document.getElementById('bPause').onclick({ detail: 0 }); 1`);
+    await rejoue('#sAide [data-v="0"]');
     const muet = await p.ev(tient('', 4));
     controle(nom + ' réglage Non', muet[0] === '' && muet[1] === '', muet);
     console.log(nom, 'erreurs', JSON.stringify(p.err));
