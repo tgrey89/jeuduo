@@ -38,13 +38,16 @@ const COURTS = [
   regle('heure', 'heure.js'),
   vue('fichiers', 'fichiers.mjs'),
   vue('sons', 'sons.mjs'),
+  vue('foulee homme', 'foulee.mjs', '3.35,4.2,5.6,7.5', 'finisseur', 'a'),
   vue('pannes', 'pannes.mjs', 'portrait'),
   vue('rotation droitier', 'rotation.mjs', 'droitier'),
   vue('rotation gaucher', 'rotation.mjs', 'gaucher'),
   vue('aide portrait', 'aide.mjs', 'portrait'),
 ];
+/* filmé en temps réel : seul, une fois les autres finis, sinon l'ordinateur chargé le fait échouer */
+const TEMPS_REEL = [vue('saisie du scan', 'saisie.mjs')];
 const LONGS = [
-  vue('saisie du scan', 'saisie.mjs'),
+  vue('foulee femme', 'foulee.mjs', '3,4.7,6.5', 'meneur', 'j'),
   vue('coequipier paysage', 'coequipier.mjs', 'paysage'),
   vue('coequipier portrait', 'coequipier.mjs', 'portrait'),
   regle('gabarits', 'gabarits.js', SIM),
@@ -126,7 +129,7 @@ async function file(liste, largeur) {
 
 const rates = [];
 const debut = Date.now();
-let liste = [...COURTS, ...(args.includes('tout') || seuls.length ? LONGS : [])];
+let liste = [...COURTS, ...(args.includes('tout') || seuls.length ? [...LONGS, ...TEMPS_REEL] : [])];
 if (seuls.length) liste = liste.filter((c) => seuls.some((s) => c.nom.startsWith(s)));
 if (args.includes('meme')) liste.push(...memes());
 if (!liste.length) rates.push('aucun contrôle à ce nom');
@@ -136,10 +139,14 @@ await Promise.all([
     SIMULATIONS,
   ),
   file(
-    liste.filter((c) => c.navigateur),
+    liste.filter((c) => c.navigateur && !TEMPS_REEL.includes(c)),
     NAVIGATEURS,
   ),
 ]);
+await file(
+  liste.filter((c) => TEMPS_REEL.includes(c)),
+  1,
+);
 console.log(
   rates.length ? `RATÉ : ${rates.join(', ')}` : `TOUT EST BON, ${liste.length} contrôles`,
   `en ${Math.round((Date.now() - debut) / 1000)} s ; images dans ${SORTIE}`,

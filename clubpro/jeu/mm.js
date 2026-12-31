@@ -374,6 +374,10 @@ export class Marche {
     for (let k = 0; k < 3; k++) this.b[k] = (r[i * 6 + k] + (r[j * 6 + k] - r[i * 6 + k]) * u) / 1000;
     if (this.m) this.b[0] = -this.b[0];
   }
+  /* nom de la capture jouée */
+  prise() {
+    return this.i < 0 ? '' : this.B.clips[this.B.cd[this.i]].f;
+  }
   /* avance de dt ; rend la pose A (quaternions) et ab (bassin). d.lon : longueur de jambe relative */
   pas(d, dt) {
     const B = this.B;

@@ -18,7 +18,7 @@ import { skDone } from '../commandes/gestes.js';
 import { BOUTONS, PRET } from '../commandes/ordres.js';
 import { df } from '../partie/deroule.js';
 
-const { PRESSE_M } = VUE;
+const { PRESSE_M, NOM_M } = VUE;
 let radN = 0;
 const SANS_REPONSE = {
   horsjeu: 'VOUS ÉTIEZ HORS-JEU',
@@ -238,7 +238,8 @@ export function hud(dt) {
     }
     pe.classList.toggle('tir', pk === 'shoot');
   }
-  v3.set(h.x, 2.15 + h.saut, h.z).project(cam);
+  const { scale } = etat.figs[etat.w.players.indexOf(h)];
+  v3.set(h.x, NOM_M * scale + h.saut, h.z).project(cam);
   st(
     tag,
     'transform',

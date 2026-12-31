@@ -52,6 +52,7 @@ import {
 } from './calculs.js';
 import { carrure } from './silhouette.js';
 import { ecarte } from './ecartement.js';
+import { balanceBras } from './bras_course.js';
 import { tientBras } from './tenue_bras.js';
 import { geo } from './corps.js';
 import { deposer, porter, trierTetes } from './memoire_tetes.js';
@@ -490,13 +491,14 @@ export class Figure {
     if (PAS) {
       const c = Math.cos(this.yaw),
         z = Math.sin(this.yaw),
-        cad = 1 + (this.allure.cadence - 1) * clamp((spd - 2.5) / 2, 0, 1),
-        k = 1 / (this.scale * this.hipK * cad),
+        cad = this.allure.rythme(spd),
+        choix = this.allure.choix(spd),
+        k = choix / (this.scale * this.hipK * cad),
         ix = s.ix ?? s.vx,
         iz = s.iz ?? s.vz,
         wv = Math.hypot(ix, iz),
         dm = (this.dm = this.dm || {});
-      dm.cad = cad;
+      dm.cad = cad / (choix * this.allure.longueur(spd, this.mm ? this.mm.prise() : '', dt));
       dm.vx = (s.vx * c - s.vz * z) * k;
       dm.vz = (s.vx * z + s.vz * c) * k;
       dm.wx = (ix * c - iz * z) * k;
@@ -632,7 +634,8 @@ export class Figure {
     } // pronation : paumes vers les cuisses
     if (wm > 0.01) {
       const part = wm * (a ? 1 - a.w : 1);
-      tientBras(B, this.rd, spd, part);
+      const course = balanceBras(this, spd, part, dt);
+      tientBras(B, this.rd, spd, part * (1 - course));
       for (const m of [1, -1]) this.paume(m, -1, -0.1, PAUME_AVANT, PAUME_PART * part, 0, true);
     }
     const H = this.bones[0];

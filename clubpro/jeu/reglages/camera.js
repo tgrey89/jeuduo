@@ -37,6 +37,7 @@ export const VUE = {
     match: { cote: 24, pres: 10, loin: 90, biais: -0.0006, normale: 0.02 },
     accueil: { cote: 3.6, pres: 28, loin: 40, biais: -0.0012, normale: 0.03 },
   },
+  NOM_M: 1.86, // m : hauteur du nom pour un joueur de taille moyenne
   BLASON_SCORE: 20, // points d'écran
   OR_VEDETTE: '#e8b923', // chaussures dorées : la vedette adverse se repère de loin
   CRANS_BOT: 1.6, // fin, moyen ou fort : chaque corps différent refabrique une tête, donc prend de la mémoire

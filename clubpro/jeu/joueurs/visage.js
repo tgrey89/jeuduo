@@ -6,6 +6,7 @@ import { TX } from './donnees.js';
 import { geo } from './corps.js';
 
 export const { CADRE } = CORPS_VISAGE;
+const { PAUME } = CORPS_VISAGE;
 let CARTE = null,
   FRONT = null;
 
@@ -84,6 +85,21 @@ const balance = (t) => {
   return q.map((x, i) => (x * k) / Math.max(1, t[i]));
 };
 
+/* y : image de peau déjà au bon teint, 4 octets par point ; ton : teint du visage */
+function calmerPaumes(y, cote, ton) {
+  const limite = lum3(ton) * PAUME.CLARTE;
+  for (let i = Math.round(cote * PAUME.DEPUIS) * cote * 4; i < y.length; i += 4) {
+    const clarte = lum3([y[i], y[i + 1], y[i + 2]]);
+    if (clarte <= limite) continue;
+    const visee = limite + (clarte - limite) * PAUME.RESTE;
+    for (let c = 0; c < 3; c++) {
+      const propre = (y[i + c] * visee) / clarte;
+      const teint = (ton[c] * visee) / lum3(ton);
+      y[i + c] = propre + (teint - propre) * PAUME.TEINT;
+    }
+  }
+}
+
 function peauScan(f0) {
   const wb = balance(f0.ton),
     f = { ...f0, ton: f0.ton.map((x, i) => x * wb[i]) };
@@ -105,6 +121,11 @@ function peauScan(f0) {
     y[i + 1] *= g[1];
     y[i + 2] *= g[2];
   }
+  calmerPaumes(
+    y,
+    1024,
+    f.ton.map((v) => v * cl),
+  );
   const q = document.createElement('canvas');
   q.width = q.height = 1024;
   q.getContext('2d').putImageData(d, 0, 0);

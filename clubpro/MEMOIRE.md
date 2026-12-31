@@ -543,6 +543,18 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Fluidité, PC seulement, scène figée en triple définition : 16,1 ms par image en v89, 16,3 à 17,2 en v90, soit 2 à 6 % de plus, la nuit comprise. À surveiller sur iPhone.
 
 
+## v91 : la course
+
+- Vu sur une vidéo iPhone de Thibaut : mains croisées devant le ventre, pieds sur une seule ligne, buste cassé, petits pas trop rapides, nom trop haut.
+- Cadence d'origine mesurée (finisseur) : 229 pas/min à 3,35 m/s, 285 à 4,2, 254 à 7,5. Maintenant 177, 168 et 254. Un vrai coureur est vers 165 au trot, 180 à mi-course, 250 au sprint.
+- `CORPS_ALLURES.CHOIX` : on quitte la capture de trot dès 3,6 m/s ; accélérée jusqu'à 4,7, elle moulinait. `LONGUEURS` allonge la foulée selon la capture jouée, pas selon la vitesse. Prix : le pied posé est retenu jusqu'à 22 cm au trot (8 avant) ; il ne glisse pas, la jambe absorbe l'écart.
+- `joueurs/bras_course.js` : les bras sont calculés d'après les cuisses affichées, la capture a trop peu d'images clés. Réglages : `CORPS_BRAS_COURSE`.
+- Buste redressé (`REDRESSE`), torsion des épaules réduite de moitié (`TORSION`), pieds écartés en course (`ECART_VITE`).
+- Doigts plus repliés (`CORPS_DOIGTS.DOIGTS`). Paume des peaux foncées : elle était presque blanche (`CORPS_VISAGE.PAUME`).
+- Nom du joueur : hauteur selon sa taille (`VUE.NOM_M`).
+- `outils/tests/foulee.mjs` : planche d'images et mesures jugées (mains, pieds, buste, coudes, cadence), dans `verifier.mjs`. La v89 y échoue aux quatre vitesses. Piège : `char: 'f'` est un homme ; les femmes vont de `i` à `p`.
+- Aucune règle du match changée.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

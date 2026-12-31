@@ -3,16 +3,8 @@
 import { CORPS_DOIGTS } from '../reglages/corps.js';
 import * as THREE from 'three';
 
-const { DEPART, COUPE, POUCE, JOINTURES, PAS_LIGNE } = CORPS_DOIGTS;
+const { DEPART, COUPE, POUCE, DOIGTS, JOINTURES, PAS_LIGNE } = CORPS_DOIGTS;
 const RAD = Math.PI / 180;
-/* recul : de la coupe à la jointure ; fondu : raccord avec la paume (parts de la longueur de la main)
-   ecart : vers le pouce ; pli : flexion à la jointure, puis à chaque articulation (degrés) */
-const DOIGTS = [
-  { ecart: 3, pli: [10, 16, 10] },
-  { ecart: 0, pli: [13, 19, 12] },
-  { ecart: -2, pli: [10, 17, 10] },
-  { ecart: -4, pli: [4, 13, 9] },
-].map((d) => ({ ...d, recul: 0.13, fondu: [0.48, 0.66] }));
 const doux = (x, a, b) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);

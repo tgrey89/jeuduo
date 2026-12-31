@@ -36,7 +36,7 @@ export const CORPS_ALLURES = {
       rebond: 1.15,
       coude: -0.18,
       ouvert: 0.08,
-      penche: -0.06,
+      penche: -0.01,
       tete: 0.1,
       cadence: 0.96,
       bas: 0,
@@ -106,6 +106,27 @@ export const CORPS_ALLURES = {
     ['RightArm', 'bras', -1],
     ['Spine1', 'buste', 0],
     ['Spine2', 'buste', 0],
+  ],
+  TORSION: 0.5, // part de la torsion du buste de la capture : les épaules tournaient deux fois trop
+  /* foulée allongée au-dessus de 1, selon la capture jouée : à la cadence d'origine, le trot et la course moulinent */
+  LONGUEURS: { trot: 1.3, course: 1.13, sprint: 1 },
+  LONGUEUR_MS: [2, 3], // m/s : l'allongement s'installe entre ces deux vitesses
+  LONGUEUR_SOUPLESSE: 8, // 1/s : pas d'à-coup en changeant de capture
+  /* [m/s, facteur] : vitesse annoncée au choix de la capture. Au-dessus de 1, on quitte plus tôt les petits pas du trot */
+  CHOIX: [
+    [3.4, 1],
+    [3.6, 1.28],
+    [4.7, 1.1],
+    [5.6, 1.04],
+    [6.2, 1.15],
+    [7.5, 1],
+  ],
+  /* [m/s, rad] : buste redressé ; la capture se penche de 15 à 20 degrés à toutes les allures */
+  REDRESSE: [
+    [2, 0],
+    [3.3, 0.14],
+    [4.7, 0.18],
+    [7.5, 0.08],
   ],
   MOYENNE: 0.5, // s : durée sur laquelle on retient la position moyenne d'un membre
 };
@@ -343,6 +364,14 @@ export const CORPS_DEFORMATION = {
 export const CORPS_DOIGTS = {
   DEPART: 8, // sommets du poignet d'où partent les distances
   COUPE: 0.63, // part de la longueur de la main où les cinq doigts sont séparés
+  /* recul : de la coupe à la jointure ; fondu : raccord avec la paume (parts de la longueur de la main)
+     ecart : vers le pouce ; pli : flexion à la jointure, puis à chaque articulation (degrés) */
+  DOIGTS: [
+    { ecart: 3, pli: [16, 28, 16], recul: 0.13, fondu: [0.48, 0.66] },
+    { ecart: 0, pli: [20, 32, 19], recul: 0.13, fondu: [0.48, 0.66] },
+    { ecart: -2, pli: [21, 33, 19], recul: 0.13, fondu: [0.48, 0.66] },
+    { ecart: -4, pli: [19, 30, 18], recul: 0.13, fondu: [0.48, 0.66] },
+  ],
   POUCE: { ecart: 12, pli: [14, 4, 6], recul: 0.12, fondu: [0.22, 0.5] },
   JOINTURES: [0.42, 0.74], // place des deux articulations le long du doigt
   PAS_LIGNE: 12,
@@ -353,7 +382,7 @@ export const CORPS_ECARTEMENT = {
   LENT_MS: 3.2, // m/s : jusque-là, l'écart de marche s'applique en entier
   VITE_MS: 5.5, // m/s : au-delà, on laisse la foulée d'origine
   ECART_LENT: 0.16, // m entre les chevilles, à petite vitesse
-  ECART_VITE: -0.02, // m : en course, les pieds se posent presque sur une même ligne
+  ECART_VITE: 0.06, // m : en course, les pieds se posent presque sur une même ligne, sans se croiser
   TOLERANCE: 0.05, // m : un appui ne se rompt que si le croisement est net
   SOUPLESSE: 22, // 1/s : rapidité du décalage, assez lente pour ne pas faire de saut
   MAXI: 0.35, // m : au-delà, la jambe se tordrait
@@ -522,6 +551,23 @@ export const CORPS_TENUE_BRAS = {
   RESTE: 0.2, // part de l'écart d'origine gardée, pour que chacun bouge à sa façon
 };
 
+/* ---------- jeu/joueurs/bras_course.js ---------- */
+/* [trot, sprint] ; degrés par rapport au buste, positifs vers l'avant */
+export const CORPS_BRAS_COURSE = {
+  DEBUT_MS: 1.9, // m/s : en dessous, bras de la marche
+  FIN_MS: 2.8, // m/s : au-delà, bras de course en entier
+  LENT_MS: 3, // m/s : vitesse du premier réglage
+  VITE_MS: 7.5, // m/s : vitesse du second
+  BRAS: { moyen: [-17, -6], ampleur: [27, 52] }, // de l'épaule au coude
+  COUDE: { moyen: [92, 94], ampleur: [12, 22] }, // plié devant, un peu ouvert derrière
+  STYLE: 0.5, // part du style de chaque profil dans l'ampleur ; en entier, le meneur gardait les bras figés
+  COUDE_DEHORS: 0.2, // part de la direction du bras tournée vers l'extérieur
+  MAIN: { moyen: -0.2, rentre: 0.1 }, // avant-bras vers l'intérieur, un peu plus quand la main est devant
+  SOUPLESSE: 24, // 1/s
+  PIC_MINI: 0.3, // plus petit écart entre les cuisses compté comme une foulée
+  PIC_S: 0.8, // s : durée sur laquelle on retient l'ampleur de la foulée
+};
+
 /* ---------- jeu/joueurs/tete.js ---------- */
 export const CORPS_TETE = {
   /* ----- Tête réaliste (scan 2) : elle remplace la tête et le cou du gabarit ----- */
@@ -545,6 +591,10 @@ export const CORPS_TETE = {
 
 /* ---------- jeu/joueurs/visage.js ---------- */
 export const CORPS_VISAGE = {
+  /* paume et plante plus claires que le reste, sans devenir blanches sur une peau foncée.
+     DEPUIS : haut de la zone des mains et des pieds dans l'image de peau ; CLARTE : par rapport au teint ; RESTE : part de l'excès gardée ;
+     TEINT : part de la couleur prise au visage, la paume d'origine vire au vert une fois assombrie */
+  PAUME: { DEPUIS: 0.79, CLARTE: 1.35, RESTE: 0.2, TEINT: 0.8 },
   /* ----- Visage scanné -----
    Une fiche {id, F: points rangés, img: peau dépliée (canvas ou image), ton: [r,v,b], cote, yeux, cheveux: 'a'..'d' ou '' (rasé), teinte: [r,v,b] ou null, clair: -1..1}
    devient une peau, un maillage par gabarit et une couleur de cheveux. */
