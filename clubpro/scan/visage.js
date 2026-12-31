@@ -320,6 +320,22 @@ const med = (a) => {
   a.sort((x, y) => x - y);
   return a.length ? a[a.length >> 1] : 0;
 };
+/* Couleur moyenne, en lumière : pour les cheveux, dont l'image nette montre surtout les creux noirs entre les mèches.
+   Avec la valeur du milieu, la même chevelure était lue plus foncée sur une vidéo nette que sur une vidéo floue. */
+function moyenne(img, x, y, r) {
+  const s = [0, 0, 0];
+  let n = 0;
+  for (let j = -r; j <= r; j++)
+    for (let i = -r; i <= r; i++) {
+      const X = Math.round(x + i);
+      const Y = Math.round(y + j);
+      if (X < 0 || Y < 0 || X >= img.width || Y >= img.height) continue;
+      const o = (Y * img.width + X) * 4;
+      for (let k = 0; k < 3; k++) s[k] += Math.pow(img.data[o + k] / 255, 2.2);
+      n++;
+    }
+  return s.map((v) => 255 * Math.pow(v / Math.max(1, n), 1 / 2.2));
+}
 export function teinte(img, x, y, r) {
   const c = [[], [], []];
   for (let j = -r; j <= r; j++)
@@ -352,7 +368,7 @@ function racinesLues(v, pe) {
       const x = v.p[i * 3] + (v.p[i * 3] - v.p[152 * 3]) * e,
         y = v.p[i * 3 + 1] + (v.p[i * 3 + 1] - v.p[152 * 3 + 1]) * e;
       if (y < 3 || x < 3 || x > v.w - 3) break;
-      const c = teinte(v.img, x, y, r),
+      const c = moyenne(v.img, x, y, r),
         stable =
           avant && ecart(c, avant) < MONTEE.saut && Math.abs(Math.log((c[1] + 4) / (pe[1] + 4))) > MONTEE.contraste;
       if (stable) suite.push(c);
@@ -379,7 +395,7 @@ export function cheveux(v, pe) {
   ]) {
     const x = v.p[i * 3] + (v.p[i * 3] - v.p[152 * 3]) * e,
       y = v.p[i * 3 + 1] + (v.p[i * 3 + 1] - v.p[152 * 3 + 1]) * e;
-    if (y > 2 && x > 2 && x < v.w - 2) c.push(teinte(v.img, x, y, Math.max(2, Math.round(v.taille * 0.025))));
+    if (y > 2 && x > 2 && x < v.w - 2) c.push(moyenne(v.img, x, y, Math.max(2, Math.round(v.taille * 0.025))));
   }
   if (c.length < 2) return null;
   const q = [0, 1, 2].map((k) => med(c.map((a) => a[k])));

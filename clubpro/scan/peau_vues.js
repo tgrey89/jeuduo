@@ -5,7 +5,7 @@ import { borne } from './calculs.js';
 const NET = 8; // plus grand : passage plus franc d'une vue à l'autre
 const AVANTAGE_FACE = 15; // les yeux et la bouche viennent d'une seule image : le regard change entre les vues
 const DE_FACE = 0.5; // cosinus minimal pour comparer la lumière de deux vues
-const ECART_LUMIERE = 1.7; // correction maximale entre deux vues, en lumière
+const ECART_LUMIERE = 4; // correction maximale entre deux vues, en lumière : des photos prises à des moments différents
 const PAIRES_MIN = 40;
 const FLOU = 0.012; // en fraction du patron : au-delà de cette taille, les vues sont mélangées
 const PAS = 4; // le flou se calcule sur une grille 4 fois plus petite

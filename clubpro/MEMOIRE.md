@@ -610,12 +610,27 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Après : 0 à 46 mailles étirées selon le corps, arête la plus longue 3,8 à 7,5 cm. Fabrication d'une tenue : 23 à 33 ms puis 29 à 36 ms par corps, sur PC.
 - `tenue.mjs` (15 corps, trois poids, arrêt et course) a un verdict, au plus 60 mailles étirées ; il échoue sur la v95. Ajouté à `verifier.mjs tout`.
 - Regardé sur PC : les 15 corps de face, de profil et de dos, à l'arrêt et en course. Reste : un joueur très lourd garde un ventre en ballon (forme du corps). Pas vu sur iPhone.
+## v97 : scan du visage refait, grain de peau
+
+- Retours de Thibaut : visage « très lisse », « crâne pas encore bien fait ni implantation », mâchoire, oreilles trop collées, teint livide ; le scan doit marcher avec de simples photos, prises sous des lumières différentes, sans retouche à la main.
+- Contour de la tête : `scan/masques.js` découpe cheveux et tête sur chaque vue (MediaPipe Image Segmenter, deux modèles, 1 Mo, un seul ouvert à la fois). `scan/galbe.js` en tire crâne, tempes, joues et mâchoire, profils compris (au-delà de 56° une vue ne donne que son contour). `scan/lisiere.js` lit la ligne des cheveux. `scan/oreilles.js` lit l'écart des oreilles.
+- Lumière (`scan/exposition.js`) : la clarté de la peau vient du rapport entre la peau voisine de l'œil et le blanc de l'œil, qui ne dépend pas de l'éclairage (`RAPPORT`, réglé sur 29 visages générés). Blanc lu sur toute l'ouverture de l'œil. S'il n'est pas fiable (œil plissé, lunettes), le teint vient d'une autre photo de la même personne, sinon la photo reste telle quelle. Une correction qui assombrit ne joue qu'à moitié (`ASSOMBRIR`).
+- Plusieurs photos : `scan/tri.js` et `saisie.js` gardent les plus nettes par angle ; `peau_vues.js` ramène toutes les vues à la même lumière (`ECART_LUMIERE` 1,7 puis 4).
+- Teint (`scan/teint.js`) : lèvres rosies d'après la peau, barbe de la photo gardée, ombre des paupières levée sans tache de couleur (`CERNES_COULEUR`). `joueurs/visage.js` : bornes de la balance des blancs élargies (`CORPS_TEINT`), une peau pâle ne devient plus orange.
+- Grain : `joueurs/grain.js` tire le relief de la photo et ajoute des pores quand elle est trop petite ou floue (`CORPS_TETE.GRAIN`). Corps : `tex/skin_n.jpg` (muscles, tendons, grain ; `outils/relief/muscles.py`). Peau éclairée plus doucement, sans le vert de la pelouse (`CORPS_MATIERES.PEAU`).
+- Réglages du joueur : mâchoire et menton en plus du nez, des pommettes et des oreilles. Coupe « Brosse avant ». Cils d'homme moins marqués.
+- Fiche : la forme garde aussi la lisière, les oreilles et le contour lus. Une fiche ancienne se charge comme avant ; il faut rescanner pour profiter du nouveau scan.
+- Mesuré sur PC, `fidelite.mjs`, deux têtes de forme connue : écart moyen 1,49 et 1,18 mm en v95, 1,53 et 1,25 mm ici, soit pareil. Le gain est sur le contour, le teint et le grain, jugés à l'image sur le visage de Thibaut (vidéo et photo) et celui de son cousin (4 photos), hors dépôt.
+- `scan.mjs` : la tête d'essai regarde maintenant l'appareil (au repos elle baissait la tête, paupières sur les yeux). Sous la lampe jaune, la peau d'une tête du jeu ressort encore trop orangée : le blanc des yeux du jeu est plus clair que celui d'une vraie photo et le scan ne s'y fie pas.
+- Contrôles passés : `tetes`, `coiffures`, `balance`, `pilosite`, `traits`, `scan`, `fidelite`, puis `verifier.mjs tout`. Pas essayé sur iPhone : mémoire du scan à surveiller (deux lectures de plus).
+- Reste : couture au milieu du visage avec une seule photo tournée, sourire figé dans la forme, lunettes fines non vues, cheveux lus trop gris au soleil, taches orangées au coin des yeux atténuées seulement, aucun message au joueur quand la photo est mauvaise.
 
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.
+- Yeux du jeu : blanc plus clair que sur une photo (pas d'ombre des paupières) ; à revoir avec la lumière.
 - Scan : profondeur du nez encore imparfaite, un vrai profil (90°) la donnerait mais le repère ne le voit pas ; petites taches claires au coin des lèvres des barbus (déjà en v88).
 - Scan du visage : lunettes, visage très tourné et cheveux sur le front pas encore essayés (visages générés seulement ; jamais de vraie photo dans le dépôt). Peau encore un peu plus foncée que le modèle sur photo sombre.
 - Code : `couchesCheveux` et `poilTete` (`scan/tete.js`) ne servent plus qu'au crâne rasé, à retirer.

@@ -5,9 +5,11 @@ import { SCAN_OREILLES } from '../jeu/reglages/scan.js';
 import { O, resoudre } from './camera.js';
 import { borne } from './calculs.js';
 import { peau } from './visage.js';
+import { auMasque } from './masques.js';
 
 const { RACINE, SAILLIE, CENTRE, HABITUEL, LIMITE, CHERCHE, PAS, EPAIS, ECART_PEAU } = SCAN_OREILLES;
 const { CONTRASTE, SEUIL, RETENUE, PRECISION, POINTS, POINTS_MIN, CACHEE, OUVERTURE, TOURS } = SCAN_OREILLES;
+const { CHERCHE_MASQUE, FORCE_MASQUE, DETACHEE, FACE_MAX, HALO } = SCAN_OREILLES;
 const NEUTRE = { ecart: 0, haut: 1, large: 1, place: 0, fond: 0 };
 const CLES = Object.keys(NEUTRE);
 
@@ -38,6 +40,8 @@ function deplace(s, [x, y, z], o) {
     z + s.suit * ((z - CENTRE.z) * (o.large - 1) + o.fond),
   ];
 }
+
+export const estOreille = (M, i) => sommets(M).some((s) => s.i === i);
 
 /* Applique la forme lue aux sommets de la tête. */
 export function poserOreilles(M, pos, o) {
@@ -72,7 +76,9 @@ function regards(M, pos, vues, cam) {
       if (R[6] * cote < CACHEE) continue;
       const dehors = [0, 3].map((l) => R[l] * cote - 0.7 * R[l + 2]);
       const P = liste.filter((s) => s.cote === cote).map((s) => [s, pos.slice(s.i * 3, s.i * 3 + 3)]);
-      sortie.push({ img: v.img, q: cam[w], P, teint, axe: Math.atan2(-dehors[1], dehors[0]) });
+      /* le masque ne montre le bord de l'oreille que si elle se détache sur le fond : tête de face ou oreille qui s'éloigne */
+      const masques = R[6] * cote < DETACHEE ? v.masques : null;
+      sortie.push({ img: v.img, masques, q: cam[w], P, teint, axe: Math.atan2(-dehors[1], dehors[0]) });
     }
   });
   return sortie;
@@ -127,8 +133,19 @@ function contour({ q, P, axe }, o) {
   return sortie;
 }
 
+/* Avec le masque de la tête, le bord de l'oreille sur le fond se lit directement : plus sûr que la couleur, qui confond
+   l'oreille avec les cheveux ou un fond couleur de peau. */
+function bordMasque(m, q, p) {
+  const dedans = (d) => auMasque(m, m.tete, p.x + p.n[0] * d * q.s, p.y + p.n[1] * d * q.s) > 0.5;
+  let mieux = null;
+  for (let d = -CHERCHE_MASQUE; d < CHERCHE_MASQUE; d += PAS)
+    if (dedans(d) && !dedans(d + PAS) && (mieux === null || Math.abs(d) < Math.abs(mieux))) mieux = d + PAS / 2;
+  return mieux === null ? null : { d: mieux, force: FORCE_MASQUE };
+}
+
 /* Vrai bord le long de la direction n : de la peau d'un côté, autre chose de l'autre. d en cm, positif vers l'extérieur. */
-function bordVu({ img, q, teint }, p) {
+function bordVu({ img, q, teint, masques }, p) {
+  if (masques) return bordMasque(masques, q, p);
   const lu = (d) => lire(img, p.x + p.n[0] * d * q.s, p.y + p.n[1] * d * q.s);
   const nb = Math.round(CHERCHE / PAS);
   let mieux = null;
@@ -180,6 +197,41 @@ function unPas(yeux, o) {
   return { suite, vus, part: total ? vus / total : 0 };
 }
 
+/* Écartement lu sur la vue de face : largeur d'un bout d'oreille à l'autre, sur le masque de la tête et sur le modèle. Une
+   largeur ne dépend ni d'un petit décalage ni d'une petite rotation du cadrage, qui faussent chaque oreille prise seule.
+   null si la vue manque ou si les cheveux couvrent les oreilles. */
+function ecartDeFace(M, pos, vues, cam, o) {
+  const w = vues.findIndex((v) => v.masques && Math.abs(v.lacet || 0) < FACE_MAX);
+  if (w < 0) return null;
+  const m = vues[w].masques;
+  const q = cam[w];
+  let ecart = o.ecart;
+  for (let tour = 0; tour < 3; tour++) {
+    const bouts = [-1, 1].map((cote) => {
+      const P = sommets(M)
+        .filter((s) => s.cote === cote && s.suit > 0.3)
+        .map((s) => ecran(q, deplace(s, pos.subarray(s.i * 3, s.i * 3 + 3), { ...o, ecart })));
+      const ys = P.map((p) => p[1]);
+      return { x: cote * Math.max(...P.map((p) => cote * p[0])), haut: Math.min(...ys), bas: Math.max(...ys) };
+    });
+    const lus = bouts.map((b, k) => {
+      const cote = k ? 1 : -1;
+      let mieux = null;
+      for (let y = b.haut; y <= b.bas; y += 1 / m.k)
+        for (let d = CHERCHE_MASQUE * q.s; d > -CHERCHE_MASQUE * q.s; d -= 0.5 / m.k)
+          if (auMasque(m, m.tete, b.x + cote * d, y) > 0.5) {
+            if (auMasque(m, m.cheveux, b.x + cote * (d - 2 / m.k), y) > 0.5) return null;
+            if (mieux === null || d > mieux) mieux = d;
+            break;
+          }
+      return mieux;
+    });
+    if (lus[0] === null || lus[1] === null) return null;
+    ecart = borne(ecart + (lus[0] + lus[1]) / 2 / q.s - HALO, -LIMITE * HABITUEL.ecart, LIMITE * HABITUEL.ecart);
+  }
+  return ecart;
+}
+
 /* Forme des oreilles lue sur les vues ; null si elles sont cachées. pos : tête telle que photographiée. */
 export function lireOreilles(M, pos, vues, cam) {
   const yeux = regards(M, pos, vues, cam);
@@ -190,5 +242,6 @@ export function lireOreilles(M, pos, vues, cam) {
     if (vu.vus < POINTS_MIN) return null;
     o = vu.suite;
   }
+  o = { ...o, ecart: ecartDeFace(M, pos, vues, cam, o) ?? o.ecart };
   return Object.fromEntries(CLES.map((k) => [k, +o[k].toFixed(3)]));
 }

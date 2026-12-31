@@ -2,8 +2,9 @@
    La photo ne règle que la hauteur du front et des golfes, dans des limites plausibles. */
 import { SCAN_IMPLANTATION } from '../jeu/reglages/scan.js';
 import { borne, doux } from './calculs.js';
+import { contourLu } from './lisiere.js';
 
-const { CONTOUR, RAYON, AXE_Z, COUTURE, BORD, LU, PASSES, NUQUE } = SCAN_IMPLANTATION;
+const { CONTOUR, RAYON, AXE_Z, COUTURE, BORD, LU, FRONT, GOLFE, PASSES, NUQUE } = SCAN_IMPLANTATION;
 /* Distance signée (cm) au contour, positive dans les cheveux. */
 function distance(contour, angle, y) {
   let d2 = 1e9,
@@ -39,8 +40,8 @@ function frontLu(M, D, g, xMin, xMax) {
 
 function contourDe(M, D, g, sexe) {
   const base = CONTOUR[sexe === 'f' ? 'f' : 'm'],
-    milieu = borne(frontLu(M, D, g, 0, 2) - 10.5, -0.8, 0.8),
-    golfe = borne(frontLu(M, D, g, 3, 4.6) - 10.4, -0.5, 0.9);
+    milieu = borne(frontLu(M, D, g, 0, 2) - 10.5, FRONT.bas, FRONT.haut),
+    golfe = borne(frontLu(M, D, g, 3, 4.6) - 10.4, GOLFE.bas, GOLFE.haut);
   return base.map(([a, y]) => {
     const p = doux(0.2, 0.6, a) * (1 - doux(0.72, 1, a)),
       m = 1 - doux(0.2, 0.6, a);
@@ -127,8 +128,9 @@ function boucher(P, vu, g) {
 }
 
 /* D : implantation lue sur la photo (g×g, 0 à 1). Rend l'implantation propre, par case et par sommet. */
-export function implanter(M, D, g, sexe) {
-  const contour = contourDe(M, D, g, sexe),
+/* lue : lisière lue par le scan (fiches récentes) ; sinon seule la hauteur du front est tirée de D. */
+export function implanter(M, D, g, sexe, lue = null) {
+  const contour = lue ? contourLu(sexe, lue) : contourDe(M, D, g, sexe),
     en = (x, y, z) => doux(BORD[0], BORD[1], distance(contour, Math.atan2(Math.abs(x), z - AXE_Z), y)),
     { P, vu } = patron(M, g),
     cases = new Float32Array(g * g),

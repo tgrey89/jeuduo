@@ -5,7 +5,7 @@ import { borne, doux } from './calculs.js';
 import { conflits, patron } from './implantation.js';
 import { raccorder } from './couture.js';
 
-const { GARDE, FLOU, PAS, LIMITE, CERNES, BARBE, LEVRES } = SCAN_TEINT;
+const { GARDE, GARDE_BARBE, FLOU, PAS, LIMITE, CERNES, CERNES_COULEUR, BARBE, LEVRES, LEVRES_CLARTE, LEVRES_DEDANS } = SCAN_TEINT;
 const lin = (x) => Math.pow(x / 255, 2.2);
 const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
 
@@ -101,7 +101,7 @@ function forceBarbe(A, Z, g, P) {
 }
 
 /* Rend la teinte moyenne de la peau. d : pixels S×S, modifiés sur place. ton : teinte de la peau (0-255), poil : couleur des cheveux, zones(g) : pixels de la carte des zones. */
-export function unifier(M, d, S, ton255, poil, zones, femme) {
+export function unifier(M, d, S, ton255, poil, zones, femme, poils = null) {
   const g = Math.floor(S / PAS),
     { P, vu } = patron(M, g),
     ton = ton255.map(lin),
@@ -120,16 +120,21 @@ export function unifier(M, d, S, ton255, poil, zones, femme) {
       b = (A[o * 5 + 4] / w) * part,
       visage = doux(0, 4, z) * (1 - doux(8.5, 11, y)),
       p = paupiere(x, y, z);
+    const poilu = poils ? poils(x, y, z) : 0;
     const sombre = [0, 0, 0];
     if (p) {
       const i = (((o / g) | 0) * PAS + 2) * S + (o % g) * PAS + 2;
-      for (let k = 0; k < 3; k++)
-        sombre[k] = p * CERNES * borne(-Math.log((lin(d[i * 4 + k]) + 0.002) / (ton[k] + 0.002)) - 0.15, 0, 1.6);
+      /* même correction pour les trois couleurs : séparées, elles laissaient une tache bleu-vert contre le nez */
+      const manque = [0, 1, 2].map((k) => -Math.log((lin(d[i * 4 + k]) + 0.002) / (ton[k] + 0.002)));
+      const moyen = (manque[0] + manque[1] + manque[2]) / 3;
+      const leve = p * CERNES * borne(moyen - 0.15, 0, 1.6);
+      /* une ombre brun-rouge éclaircie telle quelle devient orange vif : sa couleur revient en partie vers la peau */
+      for (let k = 0; k < 3; k++) sombre[k] = leve * (1 + CERNES_COULEUR * borne((manque[k] - moyen) / Math.max(0.15, moyen), -1, 1));
     }
     for (let k = 0; k < 3; k++) {
       const e = A[o * 5 + k] / w,
         but = b ? Math.log((ton[k] * (1 - b) + pc[k] * b + 1e-3) / (ton[k] + 1e-3)) : 0;
-      const c = (but + base[k] - e) * (1 - GARDE * (1 - Math.min(1, b * 3))) * visage;
+      const c = (but + base[k] - e) * (1 - GARDE * (1 - Math.min(1, b * 3))) * visage * (1 - GARDE_BARBE * poilu);
       K[o * 3 + k] = Math.exp((borne(c, -LIMITE, LIMITE) * (1 - p * 0.5) + sombre[k]) / 2.2);
     }
   }
@@ -148,13 +153,21 @@ function rosirLevres(d, S, K, g, P, ton) {
     if (P[o * 3 + 2] < 8.5) continue;
     m[o] = 1 - doux(0.6, 1.1, Math.hypot(P[o * 3] / 2.7, (P[o * 3 + 1] + 3.4) / 1.15));
     if (m[o] < 0.6) continue;
-    const i = (((o / g) | 0) * PAS + 2) * S + (o % g) * PAS + 2;
-    for (let k = 0; k < 3; k++) s[k] += Math.log((lin(d[i * 4 + k]) * K[o * 3 + k] ** 2.2 + 1e-3) / (ton[k] + 1e-3));
+    const i = (((o / g) | 0) * PAS + 2) * S + (o % g) * PAS + 2,
+      lue = [0, 1, 2].map((k) => lin(d[i * 4 + k]) * K[o * 3 + k] ** 2.2);
+    /* l'intérieur de la bouche, sombre et rouge, faisait croire à des lèvres déjà bien marquées */
+    if (lum(lue) < lum(ton) * LEVRES_DEDANS) continue;
+    for (let k = 0; k < 3; k++) s[k] += Math.log((lue[k] + 1e-3) / (ton[k] + 1e-3));
     s[3]++;
   }
   if (!s[3]) return;
-  const c = LEVRES.map((v, k) => borne(v - (s[k] - s[0]) / s[3], -1.2, 0) / 2.2);
-  for (let o = 0; o < g * g; o++) if (m[o]) for (let k = 1; k < 3; k++) K[o * 3 + k] *= Math.exp(c[k] * m[o]);
+  const c = LEVRES.map((v, k) => borne(v - (s[k] - s[0]) / s[3], -1.2, 0) / 2.2),
+    /* des lèvres plus claires que la peau n'existent pas : on les assombrit toutes couleurs ensemble */
+    sombre = borne(LEVRES_CLARTE - s[0] / s[3], -1.2, 0) / 2.2;
+  for (let o = 0; o < g * g; o++) {
+    if (!m[o]) continue;
+    for (let k = 0; k < 3; k++) K[o * 3 + k] *= Math.exp(((k ? c[k] : 0) + sombre) * m[o]);
+  }
 }
 
 function reboucher(M, d, S, ton, base) {

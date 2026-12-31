@@ -2,6 +2,8 @@
 import { depuisPhotos, depuisVideo, enDirect, vider } from './saisie.js';
 import { fermer } from './repere.js';
 import { NB_ANGLES } from './tri.js';
+import { lireMasques, teinteCheveux } from './masques.js';
+import { SCAN_LISIERE_LUE } from '../jeu/reglages/scan.js';
 import { peau, cheveux, teinte } from './visage.js';
 import { construire } from './tete.js';
 import { BARBES } from './barbe.js';
@@ -24,8 +26,8 @@ const SEXES = { m: 'Homme', f: 'Femme' },
   };
 const BARBES_NOMS = Object.fromEntries(Object.entries(BARBES).map(([k, b]) => [k, b.nom]));
 /* réglages gardés quand on refait le scan d'un même visage, avec leur valeur de départ */
-const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0, nez: 0, pommettes: 0, oreilles: 0, cm: 0, kg: 0 };
-const TRAITS = { sRond: 'rondeur', sNez: 'nez', sPomm: 'pommettes', sOrei: 'oreilles' };
+const LIBRES = { barbe: 'auto', btk: 'auto', poids: 0, rondeur: 0, nez: 0, pommettes: 0, oreilles: 0, machoire: 0, menton: 0, cm: 0, kg: 0 };
+const TRAITS = { sRond: 'rondeur', sNez: 'nez', sPomm: 'pommettes', sOrei: 'oreilles', sMach: 'machoire', sMent: 'menton' };
 const ERR = {
   visage: 'Aucun visage net trouvé. Recommencez de face, avec plus de lumière.',
   face: "Il manque une image de face. Regardez l'objectif au début.",
@@ -218,9 +220,12 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
     if (Math.abs(V[0].lacet) > 20) throw Error('face');
     msg('Construction du visage…', 1);
     await new Promise((r) => setTimeout(r, REPOS_MS)); // affiche le message et laisse rendre la mémoire du repérage
+    etape('lecture des cheveux et du contour de la tête');
+    /* si les lecteurs manquent ou échouent, le scan continue sans eux, comme avant */
+    await lireMasques(V).catch(() => null);
     const f = V[0],
       pe = peau(f),
-      brut = cheveux(f, pe) || hautes(f, pe),
+      brut = teinteCheveux(f) || cheveux(f, pe) || hautes(f, pe),
       o = construire(V, brut, 1536, sexe),
       /* même correction de lumière que la peau */
       lu = brut && brut.map((x, k) => Math.min(255, x * Math.pow(o.gain[k], 1 / 2.2)));
@@ -229,7 +234,8 @@ export function creerScan({ $, C, save, ouvre, ferme, redessine, portrait, profi
         ? { cheveux: essai.cheveux, tk: essai.tk, yeux: essai.yeux, clair: essai.clair, ...reglages(essai) }
         : {
             ...LIBRES,
-            cheveux: sexe === 'f' ? 'q' : lu ? (frange(f, pe, lu) ? 'a' : 'c') : '',
+            /* côtés nettement plus clairs que le dessus : coupe courte en dégradé */
+            cheveux: sexe === 'f' ? 'q' : lu ? (frange(f, pe, lu) ? 'a' : o.forme.f > SCAN_LISIERE_LUE.FONDU ? 'B' : 'c') : '',
             tk: 'auto',
             yeux: o.ir ? 'p' : 'a',
             clair: CLAIR_SCAN,

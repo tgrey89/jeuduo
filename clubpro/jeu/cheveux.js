@@ -37,6 +37,7 @@ export const LONGS = {
 export const COUPES_NOMS = {
   m: {
     c: 'Dégradé',
+    B: 'Brosse avant',
     f: 'Crop',
     p: 'Volume',
     k: 'Raie rasée',

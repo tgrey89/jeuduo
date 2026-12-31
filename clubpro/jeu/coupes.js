@@ -23,6 +23,20 @@ export const MODERNES = {
     gr: 0.15,
     dir: (p, h) => [0.4 + 0.3 * h, p[0] * 0.3 * h, -0.6 * (1 - h), 0.55 * h - 0.15 * (1 - h)],
   },
+  /* brosse avant : côtés courts mais fournis, dessus dressé et poussé vers le front */
+  B: {
+    n: 15000,
+    seg: 3,
+    lar: 0.26,
+    haut: 2.1,
+    bas: 0.22,
+    mil: 0.4,
+    jit: 0.22,
+    touffe: 0.45,
+    bord: 0.8,
+    gr: 0.2,
+    dir: (p, h) => [0.12 + 0.4 * h, -p[0] * 0.5 * h, -0.8 * (1 - h) + 0.35 * h, 0.8 * h - 0.1 * (1 - h)],
+  },
   /* crop : dessus texturé ramené vers l'avant, frange courte et droite */
   f: {
     n: 9500,

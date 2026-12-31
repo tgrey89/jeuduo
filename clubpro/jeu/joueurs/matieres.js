@@ -6,7 +6,7 @@ import { recoitOmbre } from '../ombre_tribune.js';
 import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
-const { JAMBES, SOUS_MAILLOT } = CORPS_MATIERES;
+const { JAMBES, SOUS_MAILLOT, PEAU } = CORPS_MATIERES;
 const estJambe = () =>
   ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((os) => `abs(float(skinIndex.x)-${BI(os)}.)<.5`).join('||');
 
@@ -23,6 +23,13 @@ function accorde(sh, gain) {
       '#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),gainJambe,vJambe);',
     );
 }
+
+/* Lumière renvoyée par le décor : sur la peau, la pelouse et le ciel la verdissaient. On garde sa force, moins sa couleur. */
+/* La peau laisse passer un peu de lumière : elle ne tombe pas dans le noir dès qu'elle tourne le dos au projecteur. */
+const ENV = PEAU.ENVELOPPE.toFixed(2);
+const NEUTRE = `{vec3 gris=vec3(.3,.59,.11);float force=dot(reflectedLight.indirectDiffuse,gris)/max(.001,dot(diffuseColor.rgb,gris));
+      reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*force*vec3(${PEAU.CHAUD.join()}),${PEAU.NEUTRE.toFixed(2)});
+      reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,vec3(dot(reflectedLight.indirectSpecular,gris)),${PEAU.NEUTRE.toFixed(2)})*${PEAU.REFLET.toFixed(2)};}`;
 
 /* Le haut du short est dessiné comme s'il était un peu plus loin : quand le genou monte, il reste sous le maillot. */
 const glisserShort = (code) =>
@@ -85,6 +92,13 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
         '#include <roughnessmap_fragment>',
         `float gr=fract(sin(dot(floor(vDU*900.),vec2(12.99,78.23)))*43758.5);float roughnessFactor=roughness+(gr-.5)*.16*clamp(1.-fwidth(vDU.x)*600.,0.,1.);roughnessFactor=mix(1.,roughnessFactor,smoothstep(.35,.6,vAO));if(oeil)roughnessFactor=.12;`,
       );
+    if (kind === 'skin' && m.normalMap)
+      f = f
+        .replace('#include <common>', '#include <common>\nfloat sC=1.;')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `{vec3 kp=texture2D(normalMap,vNormalMapUv).xyz;sC=clamp(1.+(kp.z-.6)*.9,.6,1.2);vec3 mapN=vec3((kp.xy*2.-1.)*normalScale,0.);mapN.z=sqrt(max(.06,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);}`,
+        );
     if (kind === 'kit') {
       sh.uniforms.pl = { value: TX.kit_n };
       f = f.replace('#include <common>', '#include <common>\nuniform sampler2D pl;float kC=1.;').replace(
@@ -100,11 +114,12 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
     f = f.replace(
       '#include <aomap_fragment>',
       `#include <aomap_fragment>
+      ${kind === 'skin' ? NEUTRE : ''}
       float vA=${kind === 'skin' ? 'oeil?1.:vAO' : 'vAO'},aO=vA*vA;reflectedLight.indirectDiffuse*=aO;reflectedLight.indirectSpecular*=aO;reflectedLight.directDiffuse*=mix(.45,1.,vA);reflectedLight.directSpecular*=vA;
       float nV=saturate(dot(normal,geometryViewDir));${far ? 'reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.37)*aO;' : ''}` +
         {
           kit: `reflectedLight.directDiffuse*=kC;reflectedLight.indirectDiffuse*=kC*kC;reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*pow(1.-nV,3.5)*.9*aO;`,
-          skin: `float nL=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=.88;if(vT.y<-5.)reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.42,.16,.08)*directionalLights[0].color*.085*smoothstep(-.4,.08,nL)*smoothstep(.55,.02,nL)*vAO;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.36,.29,.25)*pow(1.-nV,3.)*aO;if(oeil)reflectedLight.indirectDiffuse+=diffuseColor.rgb*.30;`,
+          skin: `float nL=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=.88;reflectedLight.directDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*directionalLights[0].color*(max(0.,(nL+${ENV})/(1.+${ENV}))-max(0.,nL))*aO;${m.normalMap ? 'reflectedLight.directDiffuse*=sC;reflectedLight.indirectDiffuse*=sC*sC;' : ''}if(vT.y<-5.)reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.42,.16,.08)*directionalLights[0].color*.085*smoothstep(-.4,.08,nL)*smoothstep(.55,.02,nL)*vAO;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.17,.12,.10)*pow(1.-nV,3.)*aO;if(oeil)reflectedLight.indirectDiffuse+=diffuseColor.rgb*.15;`,
           hair: `reflectedLight.indirectDiffuse+=vec3(.035,.03,.026)*pow(1.-nV,2.);`,
         }[kind],
     );
@@ -119,6 +134,7 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
     (te ? 't' : '') +
     (m.userData.jambe ? 'j' : '') +
     (far ? 1 : 0) +
+    (m.normalMap ? 'n' : '') +
     (rac ? rac.l + '_' + rac.k : '');
   m.userData.rac = rac;
   return m;
@@ -152,7 +168,9 @@ export function skinMaterial(k, tint, gant) {
       Object.assign(
         new THREE.MeshStandardMaterial({
           map: TX['skin_' + k],
-          roughness: 0.54,
+          normalMap: TX.skin_n,
+          normalScale: new THREE.Vector2(1.4, 1.4),
+          roughness: 0.62,
           metalness: 0,
           color: tint || (k === 'a' || k === 'd' ? 0xeedccf : 0xffffff),
         }),

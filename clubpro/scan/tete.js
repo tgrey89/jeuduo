@@ -5,12 +5,16 @@
    peindre(...)            -> peau dépliée ; tout est calculé sur l'appareil */
 import { SCAN_MULTIVUES } from '../jeu/reglages/scan.js';
 import { fondre, implanter } from './implantation.js';
-import { choisir, lireBarbe, peindreBarbe } from './barbe.js';
+import { SCAN_EPAULE, SCAN_LISIERE } from '../jeu/reglages/scan.js';
+import { choisir, lireBarbe, peindreBarbe, couverture } from './barbe.js';
 import { unifier } from './teint.js';
 import { gainPhoto } from './exposition.js';
 import { O, mul, projeter, recaler, resoudre, rotv } from './camera.js';
 import { fondreVues, gainsVues, partVue, rangFace } from './peau_vues.js';
 import { lireOreilles, poserOreilles } from './oreilles.js';
+import { cadrerProfil, lireGalbe, rangerGalbe, sortirGalbe, souplesse } from './galbe.js';
+import { fonduLu, lireLisiere } from './lisiere.js';
+import { SCAN_GALBE } from '../jeu/reglages/scan.js';
 import { biaisVue, facons, ecartsVues, pointVrai, rangerEcarts, sortirEcarts, vuesDeForme } from './multivues.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, x) => {
@@ -326,7 +330,7 @@ export function modeler(M, C, F, vues, force = 0.85) {
 const repos = (M, e) => M.ex.map((n, k) => (/brow/.test(n) ? e[k] : /Smile|jaw|Close|Pucker/.test(n) ? 0 : e[k] * 0.6));
 /* Étend en douceur à toute la tête le déplacement D (cm) de quelques points X, avec leur souplesse li. L'arrière du crâne et
    le cou ne bougent pas. pos : tête au repos ; posPhoto : avec l'expression de la photo. */
-function etendre(M, c, e, X, D, li) {
+function etendre(M, c, e, X, D, li, galbe = []) {
   const PE = forme(M, c, e),
     P = forme(M, c, repos(M, e)),
     x = [...X],
@@ -334,9 +338,17 @@ function etendre(M, c, e, X, D, li) {
     l = [...li],
     o = [0, 0, 0],
     faits = {};
+  for (const p of galbe) {
+    x.push(PE[p.i * 3], PE[p.i * 3 + 1], PE[p.i * 3 + 2]);
+    d.push(...p.d);
+    l.push(souplesse(p));
+  }
+  const tenu = (i) => galbe.every((p) => Math.hypot(...[0, 1, 2].map((k) => PE[i * 3 + k] - PE[p.i * 3 + k])) > SCAN_GALBE.LIBRE);
   for (let i = 0; i < M.n; i += 97) {
     const y = M.pos[i * 3 + 1];
     if (M.pos[i * 3 + 2] >= 1 && y >= -9 && y <= 11) continue;
+    /* le cou reste toujours tenu : il se raccorde au corps */
+    if (y >= -9 && !tenu(i)) continue;
     x.push(PE[i * 3], PE[i * 3 + 1], PE[i * 3 + 2]);
     d.push(0, 0, 0);
     l.push(0.05);
@@ -357,7 +369,7 @@ function etendre(M, c, e, X, D, li) {
   return { pos: P, posPhoto: E };
 }
 /* Tête à partir des écarts des 468 points du repère. */
-export function poserEcarts(M, C, c, e, ecarts) {
+export function poserEcarts(M, C, c, e, ecarts, galbe = []) {
   const L = surPoints(forme(M, c, e), C),
     X = [],
     D = [],
@@ -368,7 +380,7 @@ export function poserEcarts(M, C, c, e, ecarts) {
     D.push(ecarts[i * 3], ecarts[i * 3 + 1], ecarts[i * 3 + 2]);
     li.push(0.1 / cl(C.conf[i], 0.3, 2.5));
   }
-  return etendre(M, c, e, X, D, li);
+  return etendre(M, c, e, X, D, li, galbe);
 }
 /* Forme tirée de plusieurs vues : modèle, puis écarts des points du repère. Les vues très tournées ne servent qu'à la peau :
    le repère s'y trompe de plus d'un demi-centimètre. */
@@ -384,16 +396,29 @@ export function reconstruire(M, C, vues) {
     if (ecarts) for (let i = 0; i < L.length; i++) L[i] += ecarts[i];
     ecarts = ecartsVues(L, C, F.cam, V, O, ecarts);
   }
-  const G = poserEcarts(M, C, F.c, F.e, ecarts);
-  const oreilles = lireOreilles(M, G.posPhoto, V, F.cam);
-  poserOreilles(M, G.pos, oreilles);
-  poserOreilles(M, G.posPhoto, oreilles);
+  let G = poserEcarts(M, C, F.c, F.e, ecarts);
   const P = surPoints(G.posPhoto, C);
   const cam = vues.map((v, k) => {
     const r = rangs.indexOf(k);
-    return r < 0 ? cameraVue(C, P, v, F.cam[0]) : F.cam[r];
+    if (r >= 0) return F.cam[r];
+    const q = cameraVue(C, P, v, F.cam[0]);
+    return Math.abs(v.lacet || 0) > SCAN_GALBE.PROFIL ? cadrerProfil(M, G.posPhoto, v, q) : q;
   });
-  return { F: { ...F, cam }, ecarts, G, oreilles };
+  /* le contour de la tête, lu dans toutes les vues : crâne, tempes, joues */
+  const base = forme(M, F.c, F.e);
+  let galbe = [];
+  for (let t = 0; t < SCAN_GALBE.TOURS; t++) {
+    galbe = lireGalbe(M, G.posPhoto, base, vues, cam);
+    if (!galbe.length) break;
+    G = poserEcarts(M, C, F.c, F.e, ecarts, galbe);
+  }
+  const oreilles = lireOreilles(M, G.posPhoto, V, F.cam);
+  poserOreilles(M, G.pos, oreilles);
+  poserOreilles(M, G.posPhoto, oreilles);
+  const voit = vues.some((v) => v.masques);
+  const lisiere = voit ? lireLisiere(M, G.posPhoto, normales(M, G.posPhoto, M.peau), vues, cam, 'm') : null;
+  const fondu = voit ? fonduLu(M, G.posPhoto, normales(M, G.posPhoto, M.peau), vues, cam) : null;
+  return { F: { ...F, cam }, ecarts, G, oreilles, galbe, lisiere, fondu };
 }
 /* Caméra d'une vue qui n'a pas servi à la forme, calée sur la tête déjà trouvée. */
 function cameraVue(C, P, v, modele) {
@@ -662,6 +687,9 @@ export function peindre(M, C, F, G, vues, base) {
 }
 /* Finition : lumière de la pièce retirée, raccord avec la peau de référence, barbe prolongée, cheveux séparés.
    fond : ImageData S×S, peau neutre en rapport à la teinte ; zones : ImageData S×S, R creux, V barbe, B cheveux. opt.cheveux : teinte lue ou null */
+/* Clarté, par rapport à la peau, où l'on voit des cheveux pleins puis la peau nue. À la lisière les cheveux sont
+   clairsemés : avec 0,44 le front était lu un centimètre trop haut. */
+const LISIERE = SCAN_LISIERE;
 export function finir(M, C, P, fond, zones, opt = {}) {
   const { S, col, wt, nor, pp } = P,
     nb = S * S,
@@ -756,7 +784,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
       /* l'ombre garde la couleur de la peau : on compare la clarté et la saturation */ let h;
       if (lc < lt * 0.75) {
         const l = Y3(loc, i * 3) / lt;
-        h = 1 - ss((lc / lt) * 1.0 + 0.1, (lc / lt) * 0.5 + 0.44, l);
+        h = 1 - ss(lc / lt + LISIERE.plein, (lc / lt) * 0.5 + LISIERE.nu, l);
       } else {
         let a = 0,
           b = 0;
@@ -941,7 +969,8 @@ export function finir(M, C, P, fond, zones, opt = {}) {
       const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
       return s - Math.floor(s);
     },
-    gn = opt.gain ? opt.gain(ton.map(srgb)) : [1, 1, 1];
+    gn = opt.gain ? opt.gain(ton.map(srgb)) : [1, 1, 1],
+    epaule = (x) => (x < SCAN_EPAULE ? x : SCAN_EPAULE + (1 - SCAN_EPAULE) * (1 - Math.exp(-(x - SCAN_EPAULE) / (1 - SCAN_EPAULE))));
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
       const o = y * S + x,
@@ -981,7 +1010,7 @@ export function finir(M, C, P, fond, zones, opt = {}) {
           const p = (col[o * 3 + k] / ton[k]) * lum(o, k) * Math.exp(bil(Sy, x, y, 3, k));
           v = p * w + b * (1 - w);
         }
-        out[o * 4 + k] = srgb(v * ton[k] * gn[k]);
+        out[o * 4 + k] = srgb(epaule(v * ton[k] * gn[k]));
       }
       out[o * 4 + 3] = 255;
     }
@@ -1088,7 +1117,8 @@ export function dessinerOeil(n, iris, r) {
         t = d / R; /* blanc de l'œil, veines légères, coins rosés */
       const vn = Math.pow(nz(a + d * 0.6, 3, 46), 6) * ss(0.45, 0.9, d) * 0.35,
         co = ss(0.45, 0.95, Math.abs(X));
-      let p = [214 - 6 * co, 204 - 26 * co - 60 * vn, 197 - 28 * co - 60 * vn];
+      /* blanc cassé : un blanc pur brille comme une ampoule sous les projecteurs */
+      let p = [196 - 6 * co, 186 - 26 * co - 60 * vn, 180 - 28 * co - 60 * vn];
       if (t < 1.12) {
         const fi = 0.72 + 0.5 * nz(a, 1, 90) * nz(a, 2, 37) + 0.18 * nz(a + t * 0.3, 5, 17),
           bd = 1 - 0.72 * ss(0.74, 1.02, t),
@@ -1327,13 +1357,15 @@ const deB = (t, T) => {
    vues -> fiche : forme (coefficients et points de la vue de face), peau dépliée sans cheveux, implantation */
 export function construire(vues, cheveux, S = 1536, sexe = 'm') {
   const { M, C, fond, zones } = PRETE,
-    { F, G, ecarts, oreilles } = reconstruire(M, C, vues),
+    { F, G, ecarts, oreilles, galbe, lisiere, fondu } = reconstruire(M, C, vues),
     f = rangFace(vues),
     v = vues[f],
     b = lit(fond, S),
-    P = peindre(M, C, F, G, vues, b);
+    /* le profil ne sert qu'à la forme : son cadrage est trop incertain pour y prendre la peau */
+    peintes = vues.map((w, k) => k).filter((k) => Math.abs(vues[k].lacet || 0) <= SCAN_GALBE.PROFIL),
+    P = peindre(M, C, { ...F, cam: peintes.map((k) => F.cam[k]) }, G, peintes.map((k) => vues[k]), b);
   vues.forEach((w, k) => k !== f && (w.img = null));
-  const X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f', gain: (ton) => gainPhoto(v, ton) }),
+  const X = finir(M, C, P, b, lit(zones, S), { cheveux, femme: sexe === 'f', gain: (ton) => gainPhoto(v, ton, v.repereTeint) }),
     c = document.createElement('canvas');
   c.width = S;
   c.height = Math.round(S * 0.725);
@@ -1353,12 +1385,20 @@ export function construire(vues, cheveux, S = 1536, sexe = 'm') {
     gain: X.gain.map((x) => +x.toFixed(3)),
     ir: couleurIris(v),
     ri: rayonIris(v, F.cam[f]),
-    forme: { c: F.c.map((x) => +x.toFixed(3)), e: F.e.map((x) => +x.toFixed(3)), l: rangerEcarts(ecarts), o: oreilles },
+    forme: {
+      c: F.c.map((x) => +x.toFixed(3)),
+      e: F.e.map((x) => +x.toFixed(3)),
+      l: rangerEcarts(ecarts),
+      o: oreilles,
+      ...(galbe.length ? { s: rangerGalbe(galbe) } : {}),
+      ...(lisiere ? { h: lisiere.flat() } : {}),
+      ...(fondu === null ? {} : { f: fondu }),
+    },
   };
 }
 export function formeDe(q) {
   const { M, C } = PRETE;
-  if (q.l) return poserOreilles(M, poserEcarts(M, C, q.c, q.e, sortirEcarts(q.l)).pos, q.o);
+  if (q.l) return poserOreilles(M, poserEcarts(M, C, q.c, q.e, sortirEcarts(q.l), q.s ? sortirGalbe(q.s) : []).pos, q.o);
   if (!q.p)
     return forme(
       M,
@@ -1374,6 +1414,7 @@ export function formeDe(q) {
   return modeler(M, C, { c: q.c, e: q.e, cam: [q.k] }, [{ p, lacet: 0 }]).pos;
 }
 /* Peau prête pour le jeu : réglage des couleurs, racines, yeux */
+const toutePilosite = (x, y, z) => couverture({ moustache: 1, menton: 1, joues: 1 }, x, y, z);
 export function habillerTete(f, gain, teinte, k, iris, fondu, teinteBarbe) {
   const S = f.img.width,
     c = document.createElement('canvas');
@@ -1393,12 +1434,14 @@ export function habillerTete(f, gain, teinte, k, iris, fondu, teinteBarbe) {
     q = lit(f.dens, g).data,
     lu = new Float32Array(g * g);
   for (let i = 0; i < g * g; i++) lu[i] = q[i * 4] / 255;
-  const { cases: D, sommets } = implanter(PRETE.M, lu, g, f.sexe);
+  const lisiere = f.forme && f.forme.h ? f.forme.h.reduce((t, x, k) => (k % 2 ? t[t.length - 1].push(x) : t.push([x]), t), []) : null;
+  const { cases: D, sommets } = implanter(PRETE.M, lu, g, f.sexe, lisiere);
   const ton = f.ton.map((v, i) => v * gain[i]);
   const lue = lireBarbe(PRETE.M, d, S),
+    gardee = f.sexe !== 'f' && f.barbe === 'photo' && !!f.forme.l,
     barbe = f.sexe === 'f' ? null : choisir(f.barbe, lue),
     poilBarbe = teinteBarbe || (Math.max(lue.moustache, lue.menton) > 0.2 ? lue.teinte : teinte),
-    fondPeau = unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f' || !!barbe);
+    fondPeau = unifier(PRETE.M, d, S, ton, teinte, (n) => lit(PRETE.zones, n).data, f.sexe === 'f' || !!barbe || gardee, gardee ? toutePilosite : null);
   if (barbe) peindreBarbe(PRETE.M, d, S, barbe, fondPeau, poilBarbe);
   const plein = fondu ? fondre(PRETE.M, g, fondu) : null;
   if (plein) for (let i = 0; i < g * g; i++) D[i] *= fondu.reste + (1 - fondu.reste) * Math.pow(plein.cases[i], 0.75);

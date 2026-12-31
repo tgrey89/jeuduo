@@ -1,8 +1,9 @@
 /* Tri des images du scan : la plus nette est gardée pour chaque angle de la tête. */
 import { SCAN_TRI } from '../jeu/reglages/scan.js';
-import { nettete } from './visage.js';
+import { lirePhoto } from './exposition.js';
+import { nettete, peau } from './visage.js';
 
-const { ANGLES, PETIT, SOMBRE, TANGAGE_NEUTRE } = SCAN_TRI;
+const { ANGLES, LUNETTES, PETIT, SOMBRE, TANGAGE_NEUTRE } = SCAN_TRI;
 function rangement(lacet) {
   const a = Math.abs(lacet);
   const t = ANGLES.find(([, de, jusque]) => a >= de && a < jusque);
@@ -15,16 +16,21 @@ function rangement(lacet) {
    `plein(vue, angle)` refait la vue à sa meilleure finesse, appelé seulement si l'image est gardée. */
 export function trieur() {
   const c = {};
+  /* teint de la photo la mieux éclairée : sert aux photos où le blanc de l'œil ne se lit pas */
+  let repere = null;
   return {
     c,
     ajoute(v, img, plein) {
-      const { net, lum } = img.data ? nettete(img, v.p) : img;
+      const lue = img.data ? { ...nettete(img, v.p), ...lirePhoto({ ...v, img }, peau({ ...v, img })) } : img,
+        { net, lum } = lue;
+      if (lue.repere && (!repere || lue.blanc > repere.blanc)) repere = { teint: lue.repere, blanc: lue.blanc };
+      v.lunettes = !!lue.lunettes;
       v.lum = lum;
       v.net = net;
       const r = rangement(v.lacet);
       if (!r || v.taille < img.height * PETIT) return null;
       const penche = Math.abs(v.tangage - TANGAGE_NEUTRE) * 0.05;
-      const note = (Math.sqrt(net) * (lum < SOMBRE ? 0.4 : 1)) / (1 + r.ecart * 0.12 + penche);
+      const note = (Math.sqrt(net) * (lum < SOMBRE ? 0.4 : 1) * (v.lunettes ? LUNETTES : 1)) / (1 + r.ecart * 0.12 + penche);
       if (!c[r.nom] || note > c[r.nom].note) {
         v.note = note;
         v.img = img;
@@ -33,7 +39,10 @@ export function trieur() {
       return r.nom;
     },
     /* la plus de face d'abord */
-    vues: () => Object.values(c).sort((a, b) => Math.abs(a.lacet) - Math.abs(b.lacet)),
+    vues: () =>
+      Object.values(c)
+        .map((v) => Object.assign(v, { repereTeint: repere }))
+        .sort((a, b) => Math.abs(a.lacet) - Math.abs(b.lacet)),
   };
 }
 export const NB_ANGLES = ANGLES.length * 2 - 1;

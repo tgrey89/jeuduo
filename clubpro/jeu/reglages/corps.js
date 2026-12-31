@@ -345,6 +345,8 @@ export const CORPS_TRAITS = {
   NEZ: { centre: [0, 0.3, 12], rayons: [1.5, 2.3, 2.6], avant: 0.7, haut: -0.1 },
   POMMETTES: { centre: [4.9, 0.4, 7.6], rayons: [2.4, 1.8, 3], avant: 0.35, dehors: 0.4 },
   OREILLES: { ecart: 0.8 }, // décollement du bord de l'oreille
+  MACHOIRE: { centre: [5.4, -5, 4.5], rayons: [2.8, 3.2, 4], dehors: 0.5 }, // angle de la mâchoire, de chaque côté
+  MENTON: { centre: [0, -8.4, 8], rayons: [3.2, 2.2, 3.2], bas: 0.6 },
 };
 
 /* ---------- jeu/joueurs/cou.js ---------- */
@@ -365,6 +367,12 @@ export const CORPS_HABILLAGE = {
   VOISINS: 16, // points de peau qui guident chaque point du tissu
   PORTEE: 0.03, // m : distance sur laquelle leur influence baisse
   PASSES: 12, // lissage du déplacement le long du tissu
+};
+
+/* ---------- jeu/joueurs/visage.js ---------- */
+export const CORPS_TEINT = {
+  ROUGE_MIN: 1.12, // rouge au moins, par rapport au vert : à 1,31 une peau pâle bien éclairée devenait orange
+  BLEU_MAX: 0.92, // bleu au plus, par rapport au vert : à 0,8 une peau claire et rosée devenait orangée
 };
 
 /* ---------- jeu/joueurs/tombe.js ---------- */
@@ -538,6 +546,8 @@ export const CORPS_MATIERES = {
   /* Matières : occlusion des creux, tissu (maille et reflet rasant), peau (lumière qui diffuse sous la surface, grain, transpiration). */
   /* Les photos de peau sont plus foncées aux jambes qu'aux bras : gain mesuré, par texture (avant-bras / cuisse). */
   JAMBES: { a: [1.14, 1.21, 1.14], b: [1.07, 1.08, 1.13], c: [1.29, 1.38, 1.26], d: [1.3, 1.4, 1.28] },
+  /* part de couleur retirée à la lumière du décor, teinte chaude rendue, force des reflets du décor */
+  PEAU: { NEUTRE: 0.85, CHAUD: ['1.05', '1.0', '.96'], REFLET: 0.6, ENVELOPPE: 0.9 }, // ENVELOPPE : 0 lumière dure, 1 très douce
   SOUS_MAILLOT: { RECUL: 0.12, BAS: 0.455, HAUT: 0.49 }, // m, puis hauteurs dans la texture : début et plein effet
 };
 
@@ -595,6 +605,13 @@ export const CORPS_BRAS_COURSE = {
 
 /* ---------- jeu/joueurs/tete.js ---------- */
 export const CORPS_TETE = {
+  /* relief de la peau scannée : taille de la texture, largeur du flou retiré, gain.
+     PORES : grain ajouté quand la photo est trop petite ou trop floue pour montrer celui de la peau. cible : relief moyen
+     visé (niveaux de gris, mesuré sur une vidéo nette) ; fin, large : taille des deux grains en points de la texture */
+  GRAIN: { COTE: 1024, FLOU: 24, FORCE: 2, PORES: { cible: 5, fin: 2, large: 5, partLarge: 0.4 } },
+  CILS: { homme: 0.45, femme: 0.9 }, // opacité : pleins, les cils d'un homme font un trait de maquillage
+  RELIEF_PHOTO: 1.2, // au-delà, un visage prend dix ans ; relief tiré de la photo elle-même : pores, rides, poils de barbe accrochent la lumière
+  NOIR_MIN: 30, // 0-255 : des cheveux lus plus sombres sont une ombre, pas leur couleur
   /* ----- Tête réaliste (scan 2) : elle remplace la tête et le cou du gabarit ----- */
   COUPE2: {
     g: { haut: 0.95, cote: 0.7, av: 0, ar: 0, frise: 1 },
@@ -607,7 +624,7 @@ export const CORPS_TETE = {
   /* Une chevelure réelle est peu saturée, et sa partie claire ne dépasse pas une certaine clarté. */
   POIL: { gris: 0.14, max: 0.24 },
   /* couleur lue sur une photo : l'éclairage d'intérieur la rougit, on la rend plus grise et plus claire */
-  LUE: { gris: 0.2, clair: 3 },
+  LUE: { gris: 0.42, clair: 2.6 },
   LUE_BARBE: 2.3,
   SOUS_PEAU: 0.6, // une barbe lue sur la photo reste plus foncée que la peau
   CHOISIE: 1.35,
@@ -632,6 +649,7 @@ export const COUPES = {
    reste : part de repousse visible en bas ; raie : trait rasé sur le côté {x, large} */
   FONDUS: {
     c: { bas: 2.5, haut: 9, reste: 0.12 },
+    B: { bas: -1, haut: 8, reste: 0.28 },
     f: { bas: 3.5, haut: 10, reste: 0.1 },
     p: { bas: 2.5, haut: 9.5, reste: 0.12 },
     k: { bas: 4, haut: 10, reste: 0.2, raie: { x: 4.4, large: 0.32 } },

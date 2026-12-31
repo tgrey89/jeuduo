@@ -3,7 +3,8 @@
 import { SCAN_SAISIE, SCAN_TRI } from '../jeu/reglages/scan.js';
 import { ouvrir } from './repere.js';
 import { trieur } from './tri.js';
-import { nettete } from './visage.js';
+import { lirePhoto } from './exposition.js';
+import { nettete, peau } from './visage.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
 export { trieur };
 const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, FACE, MENTON, TENUE, DIRECT_MAX, DIRECT_MS } =
@@ -45,7 +46,7 @@ async function reduire(f) {
     URL.revokeObjectURL(u);
   }
 }
-/* Netteté et clarté du visage : on ne lit que lui, pas l'image entière. */
+/* Netteté, clarté, teint et lunettes du visage : on ne lit que lui, pas l'image entière. */
 function mesure(v) {
   const x = [234, 454, 10, 152].map((i) => v.p[i * 3]);
   const y = [234, 454, 10, 152].map((i) => v.p[i * 3 + 1]);
@@ -55,12 +56,14 @@ function mesure(v) {
   const h = Math.min(toile.height, Math.ceil(Math.max(...y)) + 3) - y0;
   const vu = { width: toile.width, height: toile.height, net: 0, lum: 0 };
   if (l < 4 || h < 4) return vu;
-  const p = [];
-  for (const i of [234, 454, 10, 152]) {
-    p[i * 3] = v.p[i * 3] - x0;
-    p[i * 3 + 1] = v.p[i * 3 + 1] - y0;
+  const p = v.p.slice();
+  for (let i = 0; i < p.length; i += 3) {
+    p[i] -= x0;
+    p[i + 1] -= y0;
   }
-  return Object.assign(vu, nettete(tg.getImageData(x0, y0, l, h), p));
+  const img = tg.getImageData(x0, y0, l, h),
+    coupe = { ...v, p, w: l, h, img };
+  return Object.assign(vu, nettete(img, p), lirePhoto(coupe, peau(coupe)));
 }
 /* Un canvas par angle, toujours le même : une meilleure image s'y dessine sur l'ancienne, sans mémoire neuve.
    Les pixels ne sont lus qu'à la fin, par lit(). */

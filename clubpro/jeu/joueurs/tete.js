@@ -18,11 +18,12 @@ import {
   poilTete,
   surPoints,
 } from '../../scan/tete.js';
-import { BI, D } from './donnees.js';
+import { BI, D, TX } from './donnees.js';
 import { geo, leger } from './corps.js';
 import { lisi } from './calculs.js';
 import { coiffer, poil, reperer } from './coiffure.js';
 import { sculpterCou } from './cou.js';
+import { grainPeau } from './grain.js';
 import { CARTE, balance, imgData, lum3, peauScan, tete, teteRef } from './visage.js';
 import { dress, farMat, racine } from './matieres.js';
 import { geoMeches } from './meches.js';
@@ -30,7 +31,7 @@ import { geoBarbe } from './pilosite.js';
 import { arrondir, rondeurDe } from './corpulence.js';
 import { poserTraits } from './traits.js';
 
-const { COUPE2, POIL, LUE, LUE_BARBE, SOUS_PEAU, CHOISIE, NUQUE } = CORPS_TETE;
+const { CILS, RELIEF_PHOTO, NOIR_MIN, COUPE2, POIL, LUE, LUE_BARBE, SOUS_PEAU, CHOISIE, NUQUE } = CORPS_TETE;
 export const chargeTete = () =>
   chargerTete(charge, new URL('../../scan/', import.meta.url).href, (n) => lu('tete.json', n));
 
@@ -47,7 +48,7 @@ function tete2(f) {
     k = f.cheveux || '',
     t = f.teinte || [60, 46, 36],
     auto = !f.tk || f.tk === 'auto',
-    tr = t.map((x, i) => (auto ? Math.max(14, x) * wb[i] * Math.max(1, cl * 0.95) : Math.max(14, x))),
+    tr = t.map((x, i) => (auto ? Math.max(NOIR_MIN, x) * wb[i] * Math.max(1, cl * 0.95) : Math.max(14, x))),
     ir = f.yeux === 'd' ? [88, 118, 142] : f.yeux === 'a' ? [92, 62, 40] : f.ir,
     H = habillerTete(
       f,
@@ -76,7 +77,7 @@ function tete2(f) {
   const ct = new THREE.CanvasTexture(cc);
   ct.colorSpace = THREE.SRGBColorSpace;
   ct.anisotropy = 4;
-  const mt = Object.assign(new THREE.MeshStandardMaterial({ map, roughness: 0.52, metalness: 0 }), {
+  const mt = Object.assign(new THREE.MeshStandardMaterial({ map, roughness: 0.52, metalness: 0, bumpMap: grainPeau(H.c), bumpScale: RELIEF_PHOTO }), {
     userData: { tete: true },
   });
   const enPoil = (c, x) => {
@@ -106,6 +107,7 @@ function tete2(f) {
     cils: new THREE.MeshBasicMaterial({
       map: ct,
       color: 0x8a8a8a,
+      opacity: fem ? CILS.femme : CILS.homme,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -113,6 +115,7 @@ function tete2(f) {
     peau: dress(
       new THREE.MeshStandardMaterial({
         map: peauScan({ cote: 1024, ...f, img: null, yeuxImg: null, yeux: 'a' }),
+        normalMap: TX.skin_n,
         roughness: 0.5,
         metalness: 0,
       }),
@@ -149,8 +152,9 @@ export async function chargeVisages() {
       L.map(async (f, i) => ({
         ...f,
         cheveux: COUPE_JOUEUR[i] ?? f.cheveux,
-        forme: { c: f.c, e: f.e },
-        cote: 512,
+        /* fiche d'avant la grande taille : forme réduite à l'identité et à l'expression */
+        forme: f.forme || { c: f.c, e: f.e },
+        cote: f.cote || 512,
         tk: 'p',
         barbe: 'photo',
         img: await im(u + 'v' + i + '.jpg'),

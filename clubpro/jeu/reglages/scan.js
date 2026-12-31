@@ -32,10 +32,28 @@ export const SCAN_COUTURE = {
 
 /* ---------- scan/exposition.js ---------- */
 export const SCAN_EXPOSITION = {
-  BLANC: 190, // clarté (0-255) du blanc de l'œil sur une photo bien exposée
+  /* clarté vraie (en lumière, 0 à 1) d'une peau aussi claire que le blanc de l'œil voisin. Réglé sur 29 visages :
+     peaux claires vers 185, peaux foncées vers 90, la même photo assombrie ou éclaircie donnant le même teint. */
+  RAPPORT: 0.34,
   GAIN_MAX: 4, // en lumière ; au-delà, la photo est trop sombre pour être fiable
+  ASSOMBRIR: 0.5, // part gardée (en puissance) d'une correction qui assombrit : un blanc d'œil en pleine lumière ferait foncer une peau claire
   NEUTRE: [1.04, 1, 0.95], // le blanc de l'œil tire un peu vers le rose
   TEINTE: 0.7, // part de la dominante de couleur retirée
+  /* Quand ne pas se fier au blanc lu. sombre : la peau voisine est plus de deux fois plus claire que lui (œil fermé).
+     gris : couleur du blanc par rapport à celle de la peau, confiance entière en dessous de la première valeur, nulle
+     au-dessus de la seconde. repere : confiance minimale pour servir de repère aux autres photos. */
+  DOUTE: { sombre: 2, gris: [0.45, 0.65], repere: 0.5, mieux: 1.3 }, // mieux : avantage qu'une autre photo doit avoir pour imposer son teint
+  /* Lecture du blanc : rayon de l'iris écarté (1 = son bord), nombre minimal de points, part des plus clairs
+     ignorée (reflets), part gardée ensuite */
+  OEIL: { iris: 1.15, points: 30, reflets: 0.02, clairs: 0.1 },
+  /* Peau juste à côté de l'œil (repères du visage) : elle reçoit la même lumière que lui, à l'ombre du front comme au soleil. */
+  VOISINE: [193, 417, 119, 348],
+  PEAU_MAX: 195, // clarté (0-255) de la peau la plus claire une fois la lumière corrigée : au soleil, l'œil est à l'ombre du front et ferait trop éclaircir
+  ROUGE_MAX: 218, // et sa couleur la plus forte : au-delà la peau vire au rose vif
+  GAIN_MIN: 0.5, // en lumière, quand le teint vient d'une autre photo de la même personne
+  /* Monture de lunettes : creux de clarté en travers de l'arête du nez, entre le front et le haut du nez.
+     creux : clarté au plus sombre, par rapport à la peau trois pas plus haut ou plus bas ; large : part de la hauteur du visage */
+  PONT: { creux: 0.5, pas: 40, ecart: 3, large: 0.012 },
 };
 
 /* ---------- scan/implantation.js ---------- */
@@ -95,9 +113,59 @@ export const SCAN_IMPLANTATION = {
   BORD: [-0.3, 0.85], // cm : largeur du dégradé au bord
   /* Hauteur du front lue sur la photo : part de peau nue entre 7,6 et 12,2 cm, au milieu et aux golfes. */
   LU: { bas: 7.6, haut: 12.2 },
+  FRONT: { bas: -1.8, haut: 0.8 }, // cm : écart permis au front moyen, au milieu
+  GOLFE: { bas: -1.8, haut: 0.9 }, // cm : aux golfes
   PASSES: 6, // cases gagnées autour de chaque morceau du patron
   /* Fondu d'une coupe (voir FONDUS, jeu/coupes.js) : 0 où la peau est nue, 1 où les cheveux sont pleins. */
   NUQUE: 5, // cm : le fondu descend d'autant derrière la tête
+};
+
+/* ---------- scan/masques.js ---------- */
+export const SCAN_MASQUES = {
+  COTE: 384, // pixels : côté du carré donné aux lecteurs
+  CADRE: 2, // côté du carré, en hauteurs de visage
+  HAUT: 0.6, // part du carré au-dessus du milieu du visage : les cheveux doivent y tenir
+};
+
+/* ---------- scan/galbe.js ---------- */
+export const SCAN_GALBE = {
+  SECTEURS: 40, // directions lues autour de la tête, par vue
+  DOUTE_JOUE: 0.3, // cm : aux joues et à la mâchoire les points du visage sont déjà bons, il faut un écart franc
+  VISAGE: { z: 1.5, y: 9 }, // cm : devant et en dessous, c'est le visage, que le repère connaît mieux que le contour
+  DOUTE: 0.15, // cm : finesse du contour lu ; un écart plus petit n'est pas cru
+  PROFIL: 56, // degrés : au-delà, une vue ne donne que le contour
+  TOURS_PROFIL: 4, // essais pour cadrer une vue de profil sur son contour
+  POINTS_PROFIL: 6, // points de peau qu'il faut sur le contour pour s'y fier
+  RANGS: 0.5, // cm : hauteur d'une rangée, pour les joues et la mâchoire
+  BAS_RANGS: -6, // cm : plus bas que l'angle de la mâchoire, le bord vu est celui du cou
+  MAX_JOUE: 1.2, // cm
+  TOTAL: 2.2, // cm : déplacement le plus grand d'un sommet, tous tours confondus
+  CHERCHE: 2.5, // cm : jusqu'où l'on cherche le vrai bord de part et d'autre du modèle
+  CHEVEUX: 0.2, // cm : épaisseur de cheveux la plus fine entre le crâne et le contour vu
+  BAS: -8.5, // cm : en dessous c'est le cou, que l'épaule cache
+  MAX: 2, // cm : déplacement le plus grand
+  MAX_CHEVEUX: 1.2, // cm : sous les cheveux on ne sait pas où est le crâne, on corrige moins
+  SOUPLE: 0.25, // plus c'est grand, moins le point tire la forme
+  SOUPLE_CHEVEUX: 0.8,
+  LIBRE: 3, // cm : autour d'un point lu, le crâne n'est plus tenu à sa forme moyenne
+  TOURS: 2,
+};
+
+/* ---------- scan/lisiere.js ---------- */
+export const SCAN_LISIERE_LUE = {
+  FIN: 0.9, // cm entre deux nœuds du contour
+  ANGLE_MAX: 1.1, // radians autour de la tête : plus loin (oreille, nuque) le contour de référence est gardé
+  LARGE: 0.7, // cm : sommets pris de part et d'autre d'un nœud, le long du contour
+  PORTEE: 2.6, // cm : en travers du contour
+  MAX: 2.2, // cm : déplacement le plus grand d'un nœud
+  PAS: 0.1, // cm
+  FACE: 0.35, // un sommet vu trop de biais ne compte pas
+  MINIMUM: 8, // sommets lus pour croire un nœud
+  SOMMET: 11.5, // cm : au-dessus, c'est le dessus du crâne
+  COTES: { de: 1.25, a: 2.3, bas: 2.5, haut: 8 }, // radians autour de la tête, puis cm : côtés, au-dessus de l'oreille
+  FRONT_NU: { bas: 5, haut: 8.5, large: 4 }, // cm : peau du front, pour comparer
+  FONDU: 0.25, // côtés plus clairs que le dessus d'au moins cette part de l'écart avec la peau : dégradé
+  CHEVELU: 0.5, // part du dessus du crâne vue en cheveux, en dessous la lisière n'est pas lue
 };
 
 /* ---------- scan/multivues.js ---------- */
@@ -125,6 +193,11 @@ export const SCAN_OREILLES = {
   HABITUEL: { ecart: 0.5, haut: 0.12, large: 0.1, place: 0.3, fond: 0.3 },
   LIMITE: 2.4,
   CHERCHE: 0.9, // cm : jusqu'où l'on cherche le vrai bord de part et d'autre
+  CHERCHE_MASQUE: 1.6, // cm : avec le masque de la tête, on peut chercher plus loin sans se tromper de bord
+  FORCE_MASQUE: 6, // confiance dans un bord lu sur le masque, par rapport à un bord lu à la couleur
+  HALO: 0.12, // cm : le masque déborde un peu de la tête (mesuré sur quatre têtes connues)
+  FACE_MAX: 9, // degrés : vue assez de face pour mesurer la largeur d'une oreille à l'autre
+  DETACHEE: 0.3, // en dessous, l'oreille se détache sur le fond (0 : tête de face)
   PAS: 0.05, // cm
   EPAIS: 0.12, // cm : où lire la couleur, de chaque côté du bord
   ECART_PEAU: 0.35, // différence de nuance avec la joue, au-delà ce n'est plus de la peau
@@ -161,12 +234,22 @@ export const SCAN_TEINT = {
   GARDE: 0.15, // part des variations d'origine conservée
   FLOU: 0.028, // rayon du flou, en fraction du patron
   PAS: 4, // le calcul se fait sur une grille 4 fois plus petite
+  GARDE_BARBE: 0.9, // part de la barbe de la photo laissée intacte quand elle n'est pas redessinée
   LIMITE: 0.95, // correction la plus forte, en logarithme
   CERNES: 0.55, // part retirée de l'ombre des paupières
+  CERNES_COULEUR: 0.5, // part de la couleur de cette ombre ramenée vers la peau ; à 1 une tache bleu-vert apparaissait contre le nez
   BARBE: { seuil: 0.16, max: 0.75 }, // assombrissement à partir duquel on voit une barbe, et sa force la plus grande
   /* Lèvres : jamais plus bleues ou plus vertes que la peau, défaut courant sous une lumière colorée. */
-  LEVRES: [0, -0.3, -0.35], // écart à la peau par rapport au rouge, en logarithme
+  LEVRES_DEDANS: 0.45, // clarté, par rapport à la peau, sous laquelle on est dans la bouche et non sur les lèvres
+  LEVRES_CLARTE: -0.3, // rouge des lèvres par rapport à la peau, en logarithme : au-dessus, une photo délavée les rendait plus claires que la joue
+  LEVRES: [0, -0.5, -0.5], // écart à la peau par rapport au rouge, en logarithme ; à -0,3 les lèvres d'une photo pâle restaient couleur peau
 };
+
+/* ---------- scan/tete.js ---------- */
+/* Photo très éclaircie : au-dessus de ce niveau de lumière (0 à 1) les clairs se tassent au lieu de brûler. */
+export const SCAN_EPAULE = 0.8;
+
+export const SCAN_LISIERE = { plein: 0.2, nu: 0.62 };
 
 /* ---------- scan/tri.js ---------- */
 export const SCAN_TRI = {
@@ -179,5 +262,6 @@ export const SCAN_TRI = {
   ],
   PETIT: 0.12, // hauteur du visage dans l'image, en dessous il manque trop de détail
   SOMBRE: 45, // clarté moyenne, 0-255
+  LUNETTES: 0.05, // part de la note gardée quand une monture est vue : une photo sans lunettes passe devant
   TANGAGE_NEUTRE: -4, // degrés, tête droite vue par le repère
 };

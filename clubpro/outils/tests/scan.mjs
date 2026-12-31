@@ -52,8 +52,14 @@ async function filme(nos, video) {
     f.root.updateMatrixWorld(true);
     const p = f.bone('Head', cam.position.clone());
     p.y += 0.05;
+    /* la caméra se met dans l'axe du regard : pendant le scan on regarde l'appareil, alors qu'au repos le joueur
+       baisse la tête et ses paupières cachent le blanc des yeux */
+    const regard = f.bn.Head.getWorldDirection(cam.position.clone());
+    const haut = Math.atan2(regard.y, Math.hypot(regard.x, regard.z));
+    const face = Math.atan2(regard.x, regard.z);
     const images = angles.map((a) => {
-      cam.position.set(p.x + Math.sin(a) * 3, p.y + 0.1, p.z + Math.cos(a) * 3);
+      const cote = Math.cos(haut) * 3;
+      cam.position.set(p.x + Math.sin(face + a) * cote, p.y + Math.sin(haut) * 3, p.z + Math.cos(face + a) * cote);
       cam.lookAt(p);
       rendu.call(R, G.scene, cam);
       const c = document.createElement('canvas');

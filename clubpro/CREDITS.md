@@ -11,6 +11,7 @@ Jeu de football pour téléphone, jouable dans le navigateur.
 | Marche, attente, frappes, têtes | CMU Graphics Lab Motion Capture Database | usage libre, mention demandée |
 | Courses, freinages, virages, gardien, tacles, volée, retourné, tête plongeante | Gameplay Football (Bastiaan Konings Schuiling), par le dépôt google-research/football | Unlicense (domaine public) |
 | Repérage du visage (scan) | MediaPipe Face Landmarker, Google | Apache 2.0 |
+| Découpe des cheveux et de la tête (scan) | MediaPipe Image Segmenter, modèles `hair_segmenter` et `selfie_segmenter`, Google (`scan/hair.tflite`, `scan/selfie.tflite`) | Apache 2.0 |
 | Sons | Freesound (par FSD50K) et Wikimedia Commons, détail plus bas | CC0, CC BY 3.0, CC BY 4.0 |
 | Lettres du logo | Barlow Condensed (Jeremy Tribby), modifiées | SIL Open Font License 1.1 |
 | Têtes en 3D | ICT-FaceKit, USC Institute for Creative Technologies | MIT |

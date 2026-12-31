@@ -75,11 +75,12 @@ function joue(k) {
 }
 
 /* Balance des blancs : une peau reste dans une bande étroite de rapports rouge/vert et bleu/vert ; on y ramène la photo entière. */
+import { CORPS_TEINT } from '../reglages/corps.js';
 const balance = (t) => {
   const g = Math.max(1, t[1]),
     s = Math.min(1, Math.max(0, (lum3(t) - 50) / 110)),
-    r = Math.min(1.72 - 0.34 * s, Math.max(1.31, t[0] / g)),
-    b = Math.min(0.8, Math.max(0.6, t[2] / g)),
+    r = Math.min(1.72 - 0.34 * s, Math.max(CORPS_TEINT.ROUGE_MIN, t[0] / g)),
+    b = Math.min(CORPS_TEINT.BLEU_MAX, Math.max(0.6, t[2] / g)),
     q = [r * g, g, b * g],
     k = lum3(t) / lum3(q);
   return q.map((x, i) => (x * k) / Math.max(1, t[i]));

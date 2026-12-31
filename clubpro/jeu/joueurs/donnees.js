@@ -37,7 +37,7 @@ const tex = (u, srgb) =>
 
 export async function loadPlayers(base = '') {
   await carteVisage(base);
-  const names = ['skin_a.jpg', 'skin_b.jpg', 'skin_c.jpg', 'skin_d.jpg', 'kit_n.jpg', 'shoe.jpg'];
+  const names = ['skin_a.jpg', 'skin_b.jpg', 'skin_c.jpg', 'skin_d.jpg', 'kit_n.jpg', 'skin_n.jpg', 'shoe.jpg'];
   const pas = charge('../donnees/pas.json', (n) => lu('pas.json', n)).catch((e) => {
     console.warn('pas', e);
     return null;
@@ -46,7 +46,7 @@ export async function loadPlayers(base = '') {
   const r = await Promise.all([
     bin(base + 'donnees/players.json'),
     bin(base + 'donnees/anims.json'),
-    ...names.map((n) => tex(base + 'donnees/tex/' + n, !/kit_n|shoe/.test(n))),
+    ...names.map((n) => tex(base + 'donnees/tex/' + n, !/_n\.|shoe/.test(n))),
   ]);
   D = r[0];
   const A = r[1];
