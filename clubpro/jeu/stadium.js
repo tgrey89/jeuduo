@@ -1,5 +1,7 @@
 /* Stade de nuit : pelouse, buts et filets, panneaux LED, tribunes, public, projecteurs. */
 import { STADE } from './reglages/stade.js';
+import { HEURES } from './reglages/lumiere.js';
+import { planSelonHeure } from './stades.js';
 import * as THREE from 'three';
 import { canvas, clampU } from './atelier.js';
 import { creerPelouse } from './pelouse.js';
@@ -8,6 +10,7 @@ import { creerPublic } from './public.js';
 import { poserCouleurs } from './ferveur.js';
 import { poserHorizon } from './horizon.js';
 import { creerMats } from './decor.js';
+import { poserOmbre } from './ombre_tribune.js';
 const P = window.SIM.P;
 /* Ballon actuel : blanc, larges virgules de couleur, coutures fines. */
 export function ballTexture() {
@@ -98,8 +101,10 @@ function accueillir(scene, S, gens, banc) {
   let ancienne = null;
   let attente = 0;
   S.toits = [];
-  /* plan : voir stades.js ; hote et visiteur : { name, devise, kit, ab, id } */
-  S.recevoir = (plan, hote, visiteur) => {
+  /* stade : voir stades.js ; hote et visiteur : { name, devise, kit, ab, id } */
+  S.recevoir = (stade, hote, visiteur) => {
+    const plan = planSelonHeure(stade, S.heure);
+    poserOmbre(plan, S.heure);
     if (ancienne) vider(ancienne);
     ancienne = arene;
     attente = IMAGES_AVANT_VIDER;
@@ -127,7 +132,14 @@ function accueillir(scene, S, gens, banc) {
 }
 
 export function buildStadium(scene, ads, moteur) {
-  const S = { u: { t: { value: 0 }, ex: { value: 0 } }, nets: [], cages: [] };
+  const S = { nets: [], cages: [] };
+  S.u = {
+    t: { value: 0 },
+    ex: { value: 0 },
+    eclat: { value: new THREE.Color() },
+    lointain: { value: new THREE.Color() },
+    etoffe: { value: 1 },
+  };
   creerPelouse(scene, S, moteur);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: 0x23272d }));
   out.rotation.x = -Math.PI / 2;
@@ -343,6 +355,7 @@ export function buildStadium(scene, ads, moteur) {
   S.flashs = gens.flashs;
   accueillir(scene, S, gens, banc);
   /* lueur des panneaux lumineux sur la pelouse */
+  let lueur;
   {
     const [c, g] = canvas(4, 64),
       r = g.createLinearGradient(0, 0, 0, 64);
@@ -359,6 +372,7 @@ export function buildStadium(scene, ads, moteur) {
         blending: THREE.AdditiveBlending,
         color: new THREE.Color(0.05, 0.058, 0.075),
       });
+    lueur = m;
     for (const [L, x, z, ry] of [
       [57, 0, -39.5, 0],
       [57, 0, 39.5, Math.PI],
@@ -371,7 +385,19 @@ export function buildStadium(scene, ads, moteur) {
       scene.add(p);
     }
   }
-  creerMats(scene);
+  const reglerMats = creerMats(scene);
+  /* fiche : voir HEURES dans reglages/lumiere.js. À appeler avant `recevoir`. */
+  S.eclairer = (fiche) => {
+    S.heure = fiche;
+    reglerMats(fiche.mats);
+    S.u.eclat.value.setRGB(...fiche.public.eclat);
+    S.u.lointain.value.setRGB(...fiche.public.lointain);
+    S.u.etoffe.value = fiche.etoffe;
+    S.clarteBrins.value = fiche.brins;
+    lueur.opacity = fiche.lueurPanneaux;
+    lueur.visible = fiche.lueurPanneaux > 0;
+  };
+  S.eclairer(HEURES.nuit);
   S.hit = (z, x, y) => {
     const q = S.nets[z < 0 ? 0 : 1];
     q.k = 1;

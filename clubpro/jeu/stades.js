@@ -150,6 +150,32 @@ const FINALE = {
   chants: { liste: [1, 2, 3, 4, 5, 6], pause: 0.6, vitesse: 1 },
 };
 
+/* Le même stade à une autre heure ; heure : fiche de reglages/lumiere.js. Sans ciel à elle (la nuit), rien ne change. */
+export function planSelonHeure(plan, heure) {
+  if (!heure.voute) return { ...plan, rampes: heure.rampes };
+  const { couleur, melange, lumieres } = heure.horizon;
+  const { horizon } = plan;
+  return {
+    ...plan,
+    rampes: heure.rampes,
+    ciel: heure.voute,
+    clarteCiel: heure.clarteCiel,
+    nuages: heure.nuages,
+    brume: heure.brume,
+    horizon: {
+      ...horizon,
+      couleur: melangeHex(horizon.couleur, couleur, melange),
+      lumieres: horizon.lumieres * lumieres,
+    },
+  };
+}
+
+function melangeHex(a, b, part) {
+  const canal = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const mele = [0, 1, 2].map((i) => Math.round(canal(a, i) + (canal(b, i) - canal(a, i)) * part));
+  return '#' + mele.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
 const complete = (plan) => ({ ...MAISON, ...plan });
 export const STADES = Object.fromEntries(Object.entries(PARTICULIERS).map(([id, plan]) => [id, complete(plan)]));
 STADES.moi = MAISON;

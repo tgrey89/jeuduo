@@ -26,6 +26,7 @@ import { HIST, startReplay } from './partie/ralenti.js';
 import { relacheTout } from './commandes/joystick.js';
 import { press, release } from './commandes/ordres.js';
 import { pleine, rendu, resize } from './affichage/qualite.js';
+import { heureAccueil } from './heure.js';
 import { installe } from './partie/lieu_match.js';
 import { fillMenu, sheet } from './menus/menu.js';
 import './menus/club.js';
@@ -248,10 +249,11 @@ window.__g = {
   R,
   inp,
   start,
-  /* contrôle des stades : match chez ce club, ou chez nous avec 'moi' ; rend la durée en ms et le nombre de spectateurs */
-  visite: (id) => {
+  /* contrôle des stades : match chez ce club, ou chez nous avec 'moi', à l'heure donnée ; rend la durée en ms et le nombre de spectateurs */
+  visite: (id, heure = 'nuit') => {
     start(null);
     etat.lieu = id === 'moi' ? DOMICILE : id === 'finale' ? NEUTRE : EXTERIEUR;
+    etat.heure = heure;
     if (K.CUP.CLUBS[id]) etat.foe = K.CUP.CLUBS[id];
     setKits();
     newFigs();
@@ -260,6 +262,7 @@ window.__g = {
     stadium.deployer();
     return [performance.now() - debut, stadium.crowd];
   },
+  heure: () => etat.heure,
   menu: toMenu,
   startReplay,
   HIST,
@@ -274,6 +277,7 @@ loadPlayers('')
     etat.ready = true;
     fillMenu();
     buildMenuFig();
+    etat.heure = heureAccueil(C.heure);
     installe();
     chauffe();
     await Promise.race([sonsPrets, new Promise((r) => setTimeout(r, ATTENTE_SONS_MS))]);

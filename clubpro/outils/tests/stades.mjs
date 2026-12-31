@@ -1,4 +1,4 @@
-/* Chaque stade vu du terrain, de haut, du virage et en vue télé. node vue.mjs stades.mjs <sortie> [clubs séparés par des virgules] [paysage|portrait] */
+/* Chaque stade vu du terrain, de haut, du virage et en vue télé. node vue.mjs stades.mjs <sortie> [clubs séparés par des virgules] [paysage|portrait] [jour|soir|nuit] */
 const TAILLES = { paysage: [844, 390], portrait: [390, 844] };
 const VUES = [
   ['virage', [3, 1.8, -8], [0, 6, -46], 52],
@@ -18,11 +18,11 @@ const photo = (de, vers, angle) => `(() => {
 })()`;
 
 export default async ({ page, ecrire, args }) => {
-  const [liste = 'moi,calanque,garrigue,corons,beffroi,rivage,granit,sapins', sens = 'paysage'] = args;
+  const [liste = 'moi,calanque,garrigue,corons,beffroi,rivage,granit,sapins', sens = 'paysage', heure = 'nuit'] = args;
   const p = await page(...TAILLES[sens], { v: 6, aide: false, len: '120', rendu: '1' });
   await p.ev('window.__hold = 1');
   for (const id of liste.split(',')) {
-    const [ms, places] = await p.ev(`__g.visite('${id}')`);
+    const [ms, places] = await p.ev(`__g.visite('${id}', '${heure}')`);
     await p.ev('for (let i = 0; i < 150; i++) __g.tick(1 / 60, true)');
     for (const [nom, de, vers, angle] of VUES) ecrire(`${id}_${nom}.jpg`, await p.ev(photo(de, vers, angle)));
     console.log(id, 'bâti en', ms.toFixed(0), 'ms,', places, 'spectateurs');

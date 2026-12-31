@@ -9,6 +9,8 @@ import { cname } from '../partie/tenues.js';
 import { estFemme, gabaritMoi, moi, partDuVisage } from '../partie/effectif.js';
 import { buildMenuFig } from '../affichage/accueil.js';
 import { rendu } from '../affichage/qualite.js';
+import { heureAccueil } from '../heure.js';
+import { installe } from '../partie/lieu_match.js';
 
 /* gains : points gagnés au dernier match */
 export function montreFiche(id, gains) {
@@ -80,6 +82,7 @@ export function fillMenu() {
     ['sRendu', 'rendu'],
     ['sMix', 'mix'],
     ['sMini', 'mini'],
+    ['sHeure', 'heure'],
     ['sRep', 'reps'],
     ['sAide', 'aides'],
     ['sZone', 'zones'],
@@ -137,6 +140,15 @@ $('sRep').onclick = (e) => {
     save();
     fillMenu();
   }
+};
+$('sHeure').onclick = (e) => {
+  if (!e.target.dataset.v) return;
+  C.heure = e.target.dataset.v;
+  save();
+  fillMenu();
+  if (!etat.ready || etat.phase !== 'menu') return;
+  etat.heure = heureAccueil(C.heure);
+  installe();
 };
 $('sZone').onclick = (e) => {
   if (e.target.dataset.v) {

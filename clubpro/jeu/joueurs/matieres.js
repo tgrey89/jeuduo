@@ -2,6 +2,7 @@
 import { CORPS_MATIERES } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { STYLES, matiereMeches } from '../cheveux.js';
+import { recoitOmbre } from '../ombre_tribune.js';
 import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
@@ -95,6 +96,7 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
         }[kind],
     );
     sh.fragmentShader = f;
+    recoitOmbre(sh);
     if (m.userData.jambe) accorde(sh, m.userData.jambe);
   };
   m.customProgramCacheKey = () =>

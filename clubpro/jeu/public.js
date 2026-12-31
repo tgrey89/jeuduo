@@ -21,7 +21,7 @@ void main(){
 }`;
 
 /* Seul le tissu change de couleur : manteaux et sweats d'un soir de match, ou maillot des visiteurs. */
-const POINTS = `uniform sampler2D map,tissu;uniform vec3 visite,visite2;uniform float manteaux;varying vec2 vu,vk;varying vec3 vl;varying float vz,vc;
+const POINTS = `uniform sampler2D map,tissu;uniform vec3 visite,visite2;uniform float manteaux;uniform vec3 eclat,lointain;varying vec2 vu,vk;varying vec3 vl;varying float vz,vc;
 void main(){
   vec4 c=texture2D(map,vu);if(c.a<.45)discard;
   vec3 o=c.rgb/c.a;float y=fract(vu.y*2.),lu=dot(o,vec3(.3,.59,.11)),k=texture2D(tissu,vu).r/c.a;
@@ -30,9 +30,9 @@ void main(){
     vec3 m=vk.y<.24?vec3(.055,.065,.095):vk.y<.44?vec3(.045,.045,.05):vk.y<.58?vec3(.20,.19,.175):vk.y<.70?vec3(.24,.20,.135):vk.y<.82?vec3(.07,.085,.055):vk.y<.92?vec3(.075,.115,.20):vec3(.42,.42,.43);
     o=mix(o,m*(.45+1.5*clamp(lu*1.3,0.,1.)),k);
   }else if(vc>1.5)o=mix(o,(vk.y<.8?visite:visite2)*(.4+.9*clamp(lu*1.3,0.,1.)),k);
-  vec3 q=o*vl*.74*(.42+.58*smoothstep(.02,.75,y));
+  vec3 q=o*vl*eclat*.74*(.42+.58*smoothstep(.02,.75,y));
   q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,.80);
-  q=mix(q,vec3(.030,.042,.075),smoothstep(40.,150.,vz)*.42);
+  q=mix(q,lointain,smoothstep(40.,150.,vz)*.42);
   gl_FragColor=vec4(q,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

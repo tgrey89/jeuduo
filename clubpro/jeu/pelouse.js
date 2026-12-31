@@ -2,6 +2,7 @@
 import { PELOUSE } from './reglages/stade.js';
 import * as THREE from 'three';
 import { canvas, rnd } from './atelier.js';
+import { SOLEIL_GLSL, recoitOmbre, suitSoleil } from './ombre_tribune.js';
 import { LARGEUR_M, LONGUEUR_M, cartePelouse } from './pelouse_carte.js';
 
 const { BANDE_M, POINT_M, NIVEAUX } = PELOUSE;
@@ -133,6 +134,7 @@ export function creerPelouse(scene, S, R) {
         '#include <lights_fragment_end>',
         '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.38);',
       );
+    recoitOmbre(sh);
   };
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(LARGEUR_M, LONGUEUR_M), pm);
   pitch.rotation.x = -Math.PI / 2;
@@ -160,26 +162,27 @@ export function creerPelouse(scene, S, R) {
   }
   const bm = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: {
+    uniforms: suitSoleil({
       c: { value: new THREE.Vector2() },
       t: S.u.t,
       ct: { value: ct },
       pl: { value: Array.from({ length: 6 }, () => new THREE.Vector2(99, 99)) },
       L: { value: 1 },
-    },
+    }),
     vertexShader:
       `attribute vec4 sd;uniform vec2 c;uniform float t;uniform sampler2D ct;uniform vec2 pl[6];varying vec3 vc;` +
       GRASS_GLSL +
+      SOLEIL_GLSL +
       `
       void main(){vec2 g=c+mod(sd.xy-c+${(LB / 2).toFixed(1)},${LB.toFixed(1)})-${(LB / 2).toFixed(1)};float e=1.-smoothstep(${(LB * 0.34).toFixed(2)},${(LB * 0.49).toFixed(2)},length(g-c));
       float s=sin(sd.z),k=cos(sd.z);vec3 q=position;q.xz=mat2(k,-s,s,k)*q.xz;vec4 m=carte(g);float w=m.b;float h=(.022+.022*sd.w)*e*(1.-.8*w);
       vec3 wp=vec3(g.x+q.x*.011,q.y*h,g.y+q.z*.011);wp.x+=mowDir(g,m.a)*q.y*.014;wp.x+=sin(t*1.6+g.x*2.+g.y)*.003*q.y;
       vec3 vd=normalize(cameraPosition-wp);vc=grassColor(g,.34+.5*q.y+.3*(sd.w-.5),step(.95,sd.w),m,vd);
-      vc=mix(vc,vec3(.6,.64,.56),pitchLines(g,.02)*.85);float sh=1.;for(int i=0;i<6;i++){float d=length(g-pl[i]);sh=min(sh,.45+.55*smoothstep(.12,.55,d));}vc*=sh*(.65+.55*q.y);
+      vc=mix(vc,vec3(.6,.64,.56),pitchLines(g,.02)*.85);float sh=1.;for(int i=0;i<6;i++){float d=length(g-pl[i]);sh=min(sh,.45+.55*smoothstep(.12,.55,d));}vc*=sh*(.65+.55*q.y)*auSoleil(vec3(g.x,0.,g.y));
       if(e*h<.002)wp=vec3(0.,-9.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     fragmentShader: `uniform float L;varying vec3 vc;void main(){gl_FragColor=vec4(vc*L,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
   });
-  bm.uniforms.L.value = 3.5;
+  S.clarteBrins = bm.uniforms.L;
   const blades = new THREE.Mesh(bg, bm);
   blades.frustumCulled = false;
   blades.visible = false;

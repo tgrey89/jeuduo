@@ -7,6 +7,7 @@ const DEF = {
   rendu: '2',
   mini: 'd',
   zone: true, // place conseillée au sol
+  heure: 'a', // heure des matchs : 'a' (variée), 'jour', 'soir' ou 'nuit'
   repere: true,
   aide: true,
   vus: null, // conseils déjà donnés, voir aide.js

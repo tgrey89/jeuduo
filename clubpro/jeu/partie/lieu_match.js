@@ -4,7 +4,8 @@ import { MAISON, STADES } from '../stades.js';
 import { son } from '../son.js';
 import { crowdAtlas } from '../players.js';
 import { etat } from './etat.js';
-import { R, scene, stadium } from '../affichage/scene.js';
+import { eclairer } from '../affichage/eclairage.js';
+import { R, reflets, stadium } from '../affichage/scene.js';
 import { gap, kitAdverse, lum, nous } from './tenues.js';
 
 let stadeK = '';
@@ -15,7 +16,8 @@ export function installe() {
   const eux = { ...etat.foe, kit: kitAdverse };
   const [hote, visiteur] = chezNous ? [nous(), eux] : [etat.foe, nous()];
   const plan = etat.lieu === NEUTRE ? STADES.finale : chezNous ? MAISON : STADES[etat.foe.id];
-  const k = JSON.stringify([etat.lieu, hote, visiteur]);
+  const k = JSON.stringify([etat.lieu, etat.heure, hote, visiteur]);
+  eclairer(etat.heure);
   if (k !== stadeK) {
     stadeK = k;
     stadium.recevoir(plan, hote, visiteur);
@@ -28,5 +30,5 @@ function dressCrowd(a) {
     k = c + a.mot;
   if (k === publicK) return;
   publicK = k;
-  stadium.setCrowd(crowdAtlas(R, scene.environment, c, gap(c, a.mot) > 60 ? a.mot : '#f4f5f7'));
+  stadium.setCrowd(crowdAtlas(R, reflets, c, gap(c, a.mot) > 60 ? a.mot : '#f4f5f7'));
 }

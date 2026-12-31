@@ -1,5 +1,6 @@
 /* Cheveux en mèches : petites lames portant plusieurs brins, plantées sur le crâne selon une densité et un sens de coiffage.
    Repère `tc` : tête normalisée (0 au menton, 1 au front, x vers sa gauche, z vers l'avant), une unité = 18,5 cm. */
+import { recoitOmbre } from './ombre_tribune.js';
 import { MODERNES } from './coupes.js';
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = (a, b, x) => {
@@ -996,6 +997,7 @@ vTg=normalMatrix*tg;
       reflectedLight.directSpecular=(vec3(.035)*pow(k,70.)+diffuseColor.rgb*.9*pow(k,18.))*directionalLights[0].color*nl*${long ? '.26' : '.11'}*smoothstep(.1,.6,vH);}`,
       );
     q.fragmentShader = f;
+    recoitOmbre(q);
   };
   m.customProgramCacheKey = () => 'meche' + (far ? 1 : 0) + (long ? 'l' : '');
   return m;

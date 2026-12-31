@@ -2,7 +2,11 @@
 import * as THREE from 'three';
 import { canvas } from './atelier.js';
 
+/* Rend un réglage : ({ lampes, halo }) => clarté des lampes et de leur halo, 1 la nuit. */
 export function creerMats(scene) {
+  const LAMPE = [16, 16.5, 18];
+  const lampe = new THREE.MeshBasicMaterial();
+  const halos = [];
   const dark = new THREE.MeshLambertMaterial({ color: 0x181c22, side: THREE.DoubleSide });
   /* projecteurs */
   const [fc, fg] = canvas(128, 128),
@@ -28,15 +32,13 @@ export function creerMats(scene) {
     }
   const lampT = new THREE.CanvasTexture(lc);
   lampT.colorSpace = THREE.SRGBColorSpace;
+  lampe.map = lampT;
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 31, 8), dark);
       p.position.set(x * 48, 15.5, z * 58);
       scene.add(p);
-      const h = new THREE.Mesh(
-        new THREE.BoxGeometry(7, 4, 0.6),
-        new THREE.MeshBasicMaterial({ map: lampT, color: new THREE.Color(16, 16.5, 18) }),
-      );
+      const h = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 0.6), lampe);
       h.position.set(x * 48, 32, z * 58);
       h.lookAt(0, 0, 0);
       scene.add(h);
@@ -46,5 +48,13 @@ export function creerMats(scene) {
       sp.scale.set(46, 46, 1);
       sp.position.set(x * 47, 32, z * 57);
       scene.add(sp);
+      halos.push(sp);
     }
+  return ({ lampes, halo }) => {
+    lampe.color.setRGB(...LAMPE).multiplyScalar(lampes);
+    for (const sp of halos) {
+      sp.visible = halo > 0;
+      sp.material.opacity = halo;
+    }
+  };
 }

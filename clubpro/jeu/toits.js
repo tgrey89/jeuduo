@@ -19,8 +19,8 @@ function bloc(groupe, matiere, [lx, ly, lz], [x, y, z], pente = 0) {
 }
 
 /* Rampe de lumière au bord du toit. */
-function rampe(groupe, longueur, y, z) {
-  const lumiere = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.3, 6) });
+function rampe(groupe, longueur, y, z, clarte) {
+  const lumiere = new THREE.MeshBasicMaterial({ color: new THREE.Color(...clarte) });
   bloc(groupe, lumiere, [longueur, 0.25, 0.3], [0, y, z]);
 }
 
@@ -29,15 +29,15 @@ const poteaux = (longueur, poser) => {
 };
 
 const FORMES = {
-  plat({ groupe, longueur, h, fond, couverture, poutre }) {
+  plat({ groupe, longueur, h, fond, couverture, poutre, rampes }) {
     bloc(groupe, couverture, [longueur + 2, 0.35, fond + 3], [0, h + HAUT_TOIT, -fond / 2 - 0.4], 0.07);
     poteaux(longueur, (x) =>
       bloc(groupe, poutre, [0.22, 0.5, fond + 3], [x, h + HAUT_TOIT - 0.45, -fond / 2 - 0.4], 0.07),
     );
-    rampe(groupe, longueur, h + 4.7, 1);
+    rampe(groupe, longueur, h + 4.7, 1, rampes);
   },
   /* toile tendue entre des mâts : une voile par travée double */
-  voiles({ groupe, longueur, h, fond, couverture, poutre }) {
+  voiles({ groupe, longueur, h, fond, couverture, poutre, rampes }) {
     const n = Math.round(longueur / (TRAVEE * 2));
     const pas = longueur / n;
     const toile = new THREE.PlaneGeometry(pas, fond + 3, 12, 6).rotateX(-Math.PI / 2);
@@ -55,10 +55,10 @@ const FORMES = {
     }
     for (let k = 0; k <= n; k++)
       bloc(groupe, poutre, [0.3, h + 10.5, 0.3], [-longueur / 2 + k * pas, (h + 10.5) / 2, -fond - 1.6]);
-    rampe(groupe, longueur, h + 4.2, 1);
+    rampe(groupe, longueur, h + 4.2, 1, rampes);
   },
   /* toit bas en dents de scie, comme un atelier ou une halle en bois */
-  crete({ groupe, longueur, h, fond, couverture, poutre }) {
+  crete({ groupe, longueur, h, fond, couverture, poutre, rampes }) {
     const n = Math.round(longueur / TRAVEE);
     const pas = longueur / n;
     for (let k = 0; k < n; k++) {
@@ -67,7 +67,7 @@ const FORMES = {
       pan.rotation.z = 0.22;
       bloc(groupe, poutre, [0.25, 1.6, fond + 3], [x + pas / 2, h + 4.5, -fond / 2 - 0.4], 0.05);
     }
-    rampe(groupe, longueur, h + 3.6, 1);
+    rampe(groupe, longueur, h + 3.6, 1, rampes);
   },
   aucun() {},
 };
@@ -118,6 +118,6 @@ export function poserToit(tribune, longueur, rangs, nom, plan) {
   const ombre = mat(new THREE.Color(plan.toit).multiplyScalar(0.55));
   bloc(groupe, ombre, [longueur + 2, h + 6, 0.1], [0, (h + 6) / 2, -fond - 2]);
   poteaux(longueur, (x) => bloc(groupe, poutre, [0.28, h + 5, 0.28], [x, (h + 5) / 2, -fond - 1.6]));
-  FORMES[nom]({ groupe, longueur, h, fond, couverture, poutre });
+  FORMES[nom]({ groupe, longueur, h, fond, couverture, poutre, rampes: plan.rampes });
   return { toit: groupe, tribune, hauteur: CAMERA_HAUTE };
 }

@@ -1,6 +1,5 @@
 /* Une image du jeu : avance le match, puis place joueurs, lumière, caméra et sons. */
 import { son } from '../son.js';
-import { LUMIERE } from '../reglages/lumiere.js';
 import { VUE } from '../reglages/camera.js';
 import { $, P, SIM, cl, damp } from './base.js';
 import { C } from './sauvegarde.js';
@@ -20,6 +19,7 @@ import {
   stadium,
   tring,
 } from '../affichage/scene.js';
+import { heure } from '../affichage/eclairage.js';
 import { camMode, camera, ct, epuise, flou, pointe, vit } from '../affichage/camera.js';
 import { montreEquipe } from '../affichage/accueil.js';
 import { aim } from '../commandes/appuis.js';
@@ -271,14 +271,15 @@ export function tick(dt, adapt) {
     key.position.set(-15, 20, 22); // assez de face pour éclairer les torses
     contre[0].position.set(26, 17, -30);
     contre[1].position.set(30, 12, 20);
-    contre[0].intensity = LUMIERE.contre.accueil[0];
-    contre[1].intensity = LUMIERE.contre.accueil[1];
+    contre[0].intensity = heure.contre.accueil[0];
+    contre[1].intensity = heure.contre.accueil[1];
   } else {
-    key.position.set(fx - 17, 38, fz - 20);
-    if (contre[0].intensity !== LUMIERE.contre.force) {
+    const [dx, dy, dz] = heure.projecteur.place;
+    key.position.set(fx + dx, dy, fz + dz);
+    if (contre[0].intensity !== heure.contre.force) {
       contre[0].position.set(-40, 32, -50);
       contre[1].position.set(40, 32, 50);
-      contre[0].intensity = contre[1].intensity = LUMIERE.contre.force;
+      contre[0].intensity = contre[1].intensity = heure.contre.force;
     }
   }
   stadium.degager(cam);

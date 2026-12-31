@@ -8,7 +8,7 @@ import { MARCHE, PIED, PROFONDEUR } from './toits.js';
 
 const POLICE = '"Barlow Condensed","Arial Narrow",Arial,sans-serif';
 const DRAPEAUX = { [VIRAGE]: 30, [VISITEUR]: 8 };
-const { DRAPEAU, BACHE, VOILE_LARGEUR, VOILE_S, VOILE_MONTE_S, AU_DESSUS, LUMIERE } = FERVEUR;
+const { DRAPEAU, BACHE, VOILE_LARGEUR, VOILE_S, VOILE_MONTE_S, AU_DESSUS } = FERVEUR;
 const clair = (hex) => {
   const c = new THREE.Color(hex);
   return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
@@ -47,28 +47,29 @@ function toileBache(club, texte, inverse) {
   return texture(toile);
 }
 
-function bache(groupe, club, texte, x, inverse) {
+function bache(groupe, club, texte, x, inverse, clarte) {
   const matiere = new THREE.MeshBasicMaterial({ map: toileBache(club, texte, inverse) });
-  matiere.color.setScalar(LUMIERE);
+  matiere.color.setScalar(clarte);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(...BACHE), matiere);
   m.position.set(x, 1.32, 0.09);
   groupe.add(m);
 }
 
-function poserBaches(tribunes, hote, visiteur, partage) {
+function poserBaches(tribunes, hote, visiteur, partage, clarte) {
+  const pose = (groupe, club, texte, x, inverse) => bache(groupe, club, texte, x, inverse, clarte);
   const devise = hote.devise || 'Allez ' + hote.name;
   const { virage, visiteurs, gauche, droite } = tribunes;
   [hote.name, devise, 'Virage ' + hote.name, devise].forEach((t, i) =>
-    bache(virage.groupe, hote, t, -20.4 + i * 13.6, i % 2 === 1),
+    pose(virage.groupe, hote, t, -20.4 + i * 13.6, i % 2 === 1),
   );
   const bout = partage ? visiteur : hote;
-  bache(visiteurs.groupe, bout, bout.name, 6.8, false);
-  bache(visiteurs.groupe, bout, bout.devise || 'Allez ' + bout.name, 20.4, true);
-  bache(visiteurs.groupe, visiteur, visiteur.name, -20.4, false);
+  pose(visiteurs.groupe, bout, bout.name, 6.8, false);
+  pose(visiteurs.groupe, bout, bout.devise || 'Allez ' + bout.name, 20.4, true);
+  pose(visiteurs.groupe, visiteur, visiteur.name, -20.4, false);
   for (const cote of [gauche, droite]) {
     const loin = cote === gauche ? 30 : -30; // côté virage
-    bache(cote.groupe, hote, hote.name, loin, true);
-    bache(cote.groupe, bout, bout.name, -loin, true);
+    pose(cote.groupe, hote, hote.name, loin, true);
+    pose(cote.groupe, bout, bout.name, -loin, true);
   }
 }
 
@@ -104,9 +105,9 @@ void main(){
   float a=place.w;vec3 w=vec3(q.x*cos(a)+p.z*sin(a),q.y,-q.x*sin(a)+p.z*cos(a))+place.xyz;
   vu=vec2((uv.x+genre.x)*.5,uv.y);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
-const DRAPEAU_POINTS = `uniform sampler2D map;varying vec2 vu;varying float vn;
+const DRAPEAU_POINTS = `uniform sampler2D map;uniform float etoffe;varying vec2 vu;varying float vn;
 void main(){
-  gl_FragColor=vec4(texture2D(map,vu).rgb*vn*${LUMIERE},1.);
+  gl_FragColor=vec4(texture2D(map,vu).rgb*vn*etoffe,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -174,12 +175,12 @@ function toileVoile(club) {
   return texture(toile);
 }
 
-function grandVoile({ groupe, rangs }, club, deploye) {
+function grandVoile({ groupe, rangs }, club, deploye, clarte) {
   const couverts = Math.min(rangs - 1, 14);
   const longueur = couverts * Math.hypot(MARCHE, PROFONDEUR);
   const toile = new THREE.PlaneGeometry(VOILE_LARGEUR, longueur, 24, 8).translate(0, longueur / 2, 0);
   const matiere = new THREE.MeshBasicMaterial({ map: toileVoile(club), side: THREE.DoubleSide });
-  matiere.color.setScalar(LUMIERE);
+  matiere.color.setScalar(clarte);
   const voile = new THREE.Mesh(toile, matiere);
   voile.position.set(0, PIED + AU_DESSUS, -0.3);
   voile.rotation.x = -(Math.PI / 2 - Math.atan2(MARCHE, PROFONDEUR));
@@ -209,8 +210,9 @@ function grandVoile({ groupe, rangs }, club, deploye) {
 
 /* hote, visiteur : { name, devise, kit, ab, id }. Rend { deployer, anime } pour le voile. */
 export function poserCouleurs(arene, { tribunes, places }, hote, visiteur, u, partage) {
-  poserBaches(tribunes, hote, visiteur, partage);
+  const clarte = u.etoffe.value;
+  poserBaches(tribunes, hote, visiteur, partage, clarte);
   const deploye = { value: 0 };
   drapeaux(arene, places, [hote, visiteur], u, deploye);
-  return grandVoile(tribunes.virage, hote, deploye);
+  return grandVoile(tribunes.virage, hote, deploye, clarte);
 }

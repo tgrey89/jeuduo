@@ -533,8 +533,18 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Un visage déjà enregistré doit être rescanné pour profiter de la nouvelle forme.
 - Écran « Visage » : la caméra monte ou descend avec la taille choisie (`VISAGE_CM`, 175 cm, dans `jeu/reglages/camera.js`). Avant, en portrait, la tête d'un ami de 1,96 m était coupée. Regardé à 1,96 m et 1,65 m, dans les deux sens.
 
+## v90 : heure du match
+
+- Réglage « Heure des matchs » : Variée (par défaut), Jour, Soir, Nuit (`heure` dans la sauvegarde). Variée : coupe et championnat ont une heure fixe par tour ou journée, match libre au sort, entraînement de jour, accueil de nuit (`jeu/heure.js`, `CALENDRIER`).
+- Une fiche par heure dans `HEURES` (`jeu/reglages/lumiere.js`) : lumière, ciel, nuages, brume, public, mâts, herbe. `affichage/eclairage.js` la pose ; `planSelonHeure` (`stades.js`) adapte ciel et horizon de chaque stade. La nuit garde les valeurs de la v89 : images comparées sur 3 stades, écart moyen 0,001 sur 255, plus petit qu'entre deux lancements de la v89.
+- `ombre_tribune.js` : ombre du stade sur la pelouse, les joueurs et le ballon, calculée dans leurs matières d'après la hauteur des tribunes et le soleil. Pas dans la carte des ombres : elle ne couvre que 24 m autour du ballon. Le public, les buts et les panneaux ne la reçoivent pas.
+- `reflets.js` : reflets de jour et du soir. Libérer l'image complète, pas seulement sa texture, sinon la mémoire monte à chaque changement.
+- Contrôles : `heure.js` (choix), `heures.mjs` (images, réglage, mémoire), `stades.mjs` accepte une heure.
+- Fluidité, PC seulement, scène figée en triple définition : 16,1 ms par image en v89, 16,3 à 17,2 en v90, soit 2 à 6 % de plus, la nuit comprise. À surveiller sur iPhone.
+
+
 ## À améliorer
-Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo et heure du jour ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
+Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers), météo ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 
 - Après une perte de mémoire graphique, le public ne se redessine pas (déjà le cas en v70).
 - Joueurs : dreads clairsemées, vues de près ; petites pointes visibles au bord des cheveux attachés.

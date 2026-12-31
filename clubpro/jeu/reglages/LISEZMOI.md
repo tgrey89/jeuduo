@@ -18,7 +18,9 @@ Tout ce qui s'ajuste est ici, un fichier par thème. On change une valeur, on re
 | Profils, effets de la taille et du poids | `joueurs.js` | `PROFILS.MV`, `GABARIT` |
 | Terrain, coup d'envoi, championnat | `terrain.js` | `BASE`, `ARRETS`, `CHAMPIONNAT` |
 | Caméras, secousses, flou | `camera.js` | `VUES`, `EFFORT`, `CADRES_MENU` |
-| Lumière, qualité d'image | `lumiere.js` | `LUMIERE`, `QUALITES` |
+| Lumière de jour, du soir, de nuit | `lumiere.js` | `HEURES` |
+| Heure de chaque match | `lumiere.js` | `CALENDRIER` |
+| Qualité d'image | `lumiere.js` | `QUALITES` |
 | Tribunes, public, drapeaux, pelouse | `stade.js` | un bloc par sujet |
 | Corps, bras, démarches, coiffures | `corps.js` | `CORPS_…` |
 | Conseils, repères, zone bleue | `interface.js` | `AIDE`, `REPERES`, `ZONE` |

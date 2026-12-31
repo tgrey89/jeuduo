@@ -1,6 +1,7 @@
 /* Déroulé d’un match : début, pause, fin, retour au menu. */
 import { son } from '../son.js';
 import { adversaire, scoreForfait } from '../championnat.js';
+import { heureAccueil, heureDuMatch } from '../heure.js';
 import { DOMICILE, lieuCoupe, lieuLibre, lieuLigue } from '../lieu.js';
 import { $, SIM } from './base.js';
 import { C, K, P0, isGK, save } from './sauvegarde.js';
@@ -97,6 +98,12 @@ export function start(ev, train, cup, lig) {
       : cupOn
         ? lieuCoupe(C.cup)
         : lieuLibre(Math.random);
+  const rendezVous = {
+    train,
+    tour: cupOn ? C.cup.n : undefined,
+    journee: ligOn && C.lig.saison ? C.lig.saison.resultats.length : undefined,
+  };
+  etat.heure = heureDuMatch(C.heure, rendezVous, Math.random);
   installe();
   stadium.deployer();
   equipe.vider();
@@ -128,6 +135,7 @@ export function toMenu() {
   etat.figs = [];
   buildMenuFig();
   etat.lieu = DOMICILE;
+  etat.heure = heureAccueil(C.heure);
   installe();
   sheet('menu');
   for (const i of ['sb', 'tools', 'pad', 'rad', 'bal', 'aide', 'tag', 'rep', 'mom', 'dfi']) $(i).hidden = true;

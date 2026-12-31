@@ -9,18 +9,54 @@ const H = 256;
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const mat = (couleur) => new THREE.MeshLambertMaterial({ color: couleur });
 
-export function creerCiel(couleurs) {
-  const [toile, g] = canvas(4, 256);
+/* Bruit doux en plusieurs tailles, raccordé d'un bord à l'autre en largeur. */
+function bruit(hasard) {
+  const N = 64;
+  const grille = Array.from({ length: N * N }, hasard);
+  const lisse = (t) => t * t * (3 - 2 * t);
+  const une = (x, y, tour) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [u, v] = [lisse(x - i), lisse(y - j)];
+    const g = (a, b) => grille[(b % N) * N + (a % tour)];
+    const haut = g(i, j) * (1 - u) + g(i + 1, j) * u;
+    return haut * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v;
+  };
+  return (x, y) =>
+    0.52 * une(x * 16, y * 3, 16) + 0.28 * une(x * 32, y * 7, 32) + 0.17 * une(x * 64, y * 15, 64) + 0.03 * hasard();
+}
+
+/* Nuages : étirés et serrés près de l'horizon, comme vus d'en bas. */
+function peindreNuages(g, l, h, { part, couleur }) {
+  const im = g.getImageData(0, 0, l, h);
+  const valeur = bruit(tirage(17));
+  const bas = h / 2;
+  for (let y = 0; y < bas; y++) {
+    const hauteur = 1 - y / bas;
+    const fond = 1 / (hauteur + 0.12);
+    const voile = Math.min(1, hauteur * 9) * Math.min(1, (y / bas) * 3);
+    for (let x = 0; x < l; x++) {
+      const v = valeur(x / l, fond);
+      const k = Math.max(0, Math.min(1, (v - (1 - part)) / 0.22)) * voile * 0.85;
+      const i = (y * l + x) * 4;
+      for (let c = 0; c < 3; c++) im.data[i + c] += (couleur[c] - im.data[i + c]) * k;
+    }
+  }
+  g.putImageData(im, 0, 0);
+}
+
+export function creerCiel(couleurs, nuages, clarte = 1) {
+  const l = nuages ? 1024 : 4;
+  const [toile, g] = canvas(l, 256);
   const fondu = g.createLinearGradient(0, 0, 0, 256);
   [0, 0.3, 0.47, 0.5, 1].forEach((place, i) => fondu.addColorStop(place, couleurs[i]));
   g.fillStyle = fondu;
-  g.fillRect(0, 0, 4, 256);
+  g.fillRect(0, 0, l, 256);
+  if (nuages) peindreNuages(g, l, 256, nuages);
   const t = new THREE.CanvasTexture(toile);
   t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(
-    new THREE.SphereGeometry(RAYON_CIEL, 20, 12),
-    new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false }),
-  );
+  const matiere = new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false });
+  matiere.color.setScalar(clarte);
+  return new THREE.Mesh(new THREE.SphereGeometry(RAYON_CIEL, 20, 12), matiere);
 }
 
 /* Relief continu, qui se referme sur lui-même au bout du tour. haut : hauteur du point en part de l'image */
@@ -115,6 +151,7 @@ const DESSINS = {
       g.lineTo(x + 19, H * 0.24);
       g.lineTo(x + 24, H * 0.75);
       g.fill();
+      if (!lum) continue; // phare éteint le jour
       const encre = g.fillStyle;
       const halo = g.createRadialGradient(x + 12, H * 0.2, 2, x + 12, H * 0.2, 60);
       halo.addColorStop(0, 'rgba(255,240,200,1)');
@@ -193,7 +230,7 @@ function sapins(tribune, hasard) {
 
 /* batie : rendu de batirTribunes ; ses toits reçoivent aussi ce qui peut cacher le jeu. */
 export function poserHorizon(arene, plan, batie) {
-  arene.add(creerCiel(plan.ciel), creerHorizon(plan.horizon));
+  arene.add(creerCiel(plan.ciel, plan.nuages, plan.clarteCiel), creerHorizon(plan.horizon));
   if (plan.tours) tours(arene, plan.beton);
   if (plan.sapins) {
     const hasard = tirage(131);

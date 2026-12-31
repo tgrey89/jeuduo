@@ -1,8 +1,9 @@
 /* La scène 3D : moteur, lumières, stade, ballon, ombres de contact et marques au sol. */
 import * as THREE from 'three';
-import { LUMIERE } from '../reglages/lumiere.js';
+import { BROUILLARD, HEURES } from '../reglages/lumiere.js';
 import { makePost, nightEnv } from '../post.js';
 import { ballTexture, buildStadium } from '../stadium.js';
+import { recoitOmbre } from '../ombre_tribune.js';
 import { creerZone } from '../zone.js';
 import { VUE } from '../reglages/camera.js';
 import { $, P, SIM } from '../partie/base.js';
@@ -10,6 +11,7 @@ import { C } from '../partie/sauvegarde.js';
 import { etat } from '../partie/etat.js';
 
 const { OMBRES } = VUE;
+const { nuit } = HEURES; // au départ ; eclairage.js change l'heure ensuite
 export const canvas = $('c');
 export let R;
 try {
@@ -22,19 +24,21 @@ R.setPixelRatio(etat.dpr);
 R.shadowMap.enabled = true;
 R.shadowMap.type = THREE.PCFShadowMap;
 R.toneMapping = THREE.ACESFilmicToneMapping;
-R.toneMappingExposure = LUMIERE.exposition;
+R.toneMappingExposure = nuit.exposition;
 /* Traitements d'image complets seulement sur ordinateur ; sur téléphone, rendu direct : fluidité et réponse des commandes d'abord. */
 export const post = makePost(R);
 export const COARSE = matchMedia('(pointer:coarse)').matches;
 post.ok = post.on;
 post.on = false;
 export const scene = new THREE.Scene();
-scene.environment = nightEnv(R);
-scene.environmentIntensity = LUMIERE.ambiance;
-scene.fog = new THREE.Fog(LUMIERE.brouillard.couleur, LUMIERE.brouillard.debut, LUMIERE.brouillard.fin);
+export const reflets = nightEnv(R);
+scene.environment = reflets;
+scene.environmentIntensity = nuit.ambiance;
+scene.fog = new THREE.Fog(BROUILLARD.couleur, BROUILLARD.debut, BROUILLARD.fin);
 export const cam = new THREE.PerspectiveCamera(30, 1, 0.3, 400);
-scene.add(new THREE.HemisphereLight(LUMIERE.ciel.haut, LUMIERE.ciel.sol, LUMIERE.ciel.force));
-export const key = new THREE.DirectionalLight(LUMIERE.projecteur.couleur, LUMIERE.projecteur.force);
+export const ambiant = new THREE.HemisphereLight(nuit.ciel.haut, nuit.ciel.sol, nuit.ciel.force);
+scene.add(ambiant);
+export const key = new THREE.DirectionalLight(nuit.projecteur.couleur, nuit.projecteur.force);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 let ombres = '';
@@ -57,7 +61,7 @@ export const contre = [
   [-40, -50],
   [40, 50],
 ].map(([x, z]) => {
-  const l = new THREE.DirectionalLight(LUMIERE.contre.couleur, LUMIERE.contre.force);
+  const l = new THREE.DirectionalLight(nuit.contre.couleur, nuit.contre.force);
   l.position.set(x, 32, z);
   scene.add(l);
   return l;
@@ -84,6 +88,7 @@ export const ball = new THREE.Mesh(
   new THREE.SphereGeometry(P.R, 40, 28),
   new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.34 }),
 );
+ball.material.onBeforeCompile = recoitOmbre;
 ball.castShadow = true;
 scene.add(ball);
 /* ombres de contact */
@@ -136,7 +141,13 @@ const flT = (() => {
 })();
 export const fls = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5),
-  new THREE.MeshBasicMaterial({ map: flT, transparent: true, depthWrite: false, opacity: 0.4, color: 0x02050a }),
+  new THREE.MeshBasicMaterial({
+    map: flT,
+    transparent: true,
+    depthWrite: false,
+    opacity: nuit.ombresMats,
+    color: 0x02050a,
+  }),
   54,
 );
 fls.frustumCulled = false;

@@ -66,7 +66,17 @@ export const FERVEUR = {
   VOILE_S: 9, // s, durée du voile, montée et descente comprises
   VOILE_MONTE_S: 1.6,
   AU_DESSUS: 1.75, // m entre la marche et le voile, tenu à bout de bras
-  LUMIERE: 0.62, // la nuit, un tissu n'est jamais blanc pur
+};
+
+/* ---------- jeu/ombre_tribune.js ---------- */
+export const OMBRE_TRIBUNE = {
+  BORD_COTE: 28.5, // m, du centre du terrain au bord du toit, côté touche
+  BORD_BOUT: 41, // m, côté but
+  DEMI_COTE: 42, // m, moitié de la longueur des tribunes ; entre deux tribunes, le soleil passe
+  DEMI_BOUT: 29,
+  DEMI_ANNEAU: 99, // m, stade fermé : aucun passage
+  HAUT_TOIT: { plat: 5.2, voiles: 6, crete: 5, anneau: 6 }, // m au-dessus de la dernière rangée
+  FLOU: 0.35, // m, bord de l'ombre
 };
 
 /* ---------- jeu/pelouse.js ---------- */

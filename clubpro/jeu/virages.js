@@ -186,7 +186,7 @@ function toitAnneau(groupe, repere, rangs, plan) {
     for (const dy of [0.12, -0.12]) arcs.push(vive(nappe(repere, coupe(dy), u - demi, u + demi)));
   }
   groupe.add(new THREE.Mesh(reunir(arcs), arc));
-  const lumiere = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.3, 6), side: THREE.DoubleSide });
+  const lumiere = new THREE.MeshBasicMaterial({ color: new THREE.Color(...plan.rampes), side: THREE.DoubleSide });
   const y = h + TOIT.bord;
   const rampe = nappe(repere, () => [
     [-AVANCEE, y + 0.1],
