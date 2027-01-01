@@ -125,6 +125,7 @@ export const SCAN_MASQUES = {
   COTE: 384, // pixels : côté du carré donné aux lecteurs
   CADRE: 2, // côté du carré, en hauteurs de visage
   HAUT: 0.6, // part du carré au-dessus du milieu du visage : les cheveux doivent y tenir
+  ECLAT: 2, // un point de cheveux plus clair que tant de fois la clarté médiane est un reflet, il ne donne pas la couleur
 };
 
 /* ---------- scan/galbe.js ---------- */
@@ -264,4 +265,6 @@ export const SCAN_TRI = {
   SOMBRE: 45, // clarté moyenne, 0-255
   LUNETTES: 0.05, // part de la note gardée quand une monture est vue : une photo sans lunettes passe devant
   TANGAGE_NEUTRE: -4, // degrés, tête droite vue par le repère
+  BOUCHE: 40, // poids de l'ouverture de la bouche (en part de la hauteur du visage) : 2,5 % de trop divisent la note par deux
+  BOUCHE_FERMEE: 0.015, // écart des lèvres, en part de la hauteur du visage, sous lequel la bouche compte comme fermée
 };

@@ -642,6 +642,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Regardé sur PC : gros plans face, trois quarts, profil, dos, à l'arrêt et en course ; planches des gabarits ; accueil en portrait et en paysage, ancienne et nouvelle image l'une sous l'autre.
 - Reste : au poids le plus fort le dos est large et les bras touchent le maillot ; manches larges ; col et bords de manches sans matière propre.
 
+## v100 : scan, cheveux qui brillent et joueur qui parle
+
+- Essai sur une vidéo d'un proche (gardée hors dépôt) : à contre-jour, il parle, baisse la tête, ne tourne jamais la tête.
+- Cheveux bruns lus gris clair (155, 140, 125) : la lampe du plafond fait briller les mèches et `teinteCheveux` gardait la moitié la plus claire. Les points plus de `SCAN_MASQUES.ECLAT` (2) fois plus clairs que la médiane sont maintenant écartés : 100, 88, 77. C'est aussi la cause des « cheveux trop gris au soleil ».
+- L'image gardée de face le montrait en train de parler. `tri.js` baisse la note d'une image selon l'ouverture de la bouche (`SCAN_TRI.BOUCHE`) : l'image gardée a la bouche fermée.
+- Vidéo de Thibaut rescannée : mêmes images gardées, même écart (2 à 4,2 mm selon la vue), cheveux 61, 49, 41 puis 40, 29, 23, plus proches de la photo.
+- Contrôle `regles_scan.mjs`, sur des images fabriquées : passe, et échoue sur la v99 (cheveux lus 168, 160, 150 ; bouche ouverte gardée).
+- Reste sur cette vidéo : une seule vue (pas de profil, donc crâne et mâchoire peu fidèles), les images tête baissée ne servent pas, teint un peu moins rosé que la photo (149, 120, 107 contre 166, 120, 108 lus), cheveux encore un peu clairs, image de 576 points de large.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

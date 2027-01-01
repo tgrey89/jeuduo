@@ -4,7 +4,7 @@ import { SCAN_MASQUES } from '../jeu/reglages/scan.js';
 import { charge } from './repere.js';
 
 const ici = new URL('.', import.meta.url).href;
-const { COTE, CADRE, HAUT } = SCAN_MASQUES;
+const { COTE, CADRE, HAUT, ECLAT } = SCAN_MASQUES;
 
 async function lecteur(V, wasm, nom) {
   const modele = new Uint8Array(await (await fetch(ici + nom)).arrayBuffer());
@@ -90,7 +90,8 @@ export function auMasque(m, d, x, y) {
   return ((d[o] * (1 - a) + d[o + 1] * a) * (1 - b) + (d[o + m.n] * (1 - a) + d[o + m.n + 1] * a) * b) / 255;
 }
 
-/* Couleur des cheveux : moyenne en lumière vraie de la moitié la plus claire du masque, les creux d'ombre faussent le reste. */
+/* Couleur des cheveux : moyenne en lumière vraie de la moitié la plus claire du masque, les creux d'ombre faussent le reste.
+   Les reflets d'une lampe ou du soleil sont d'abord écartés : ils sont blancs, des cheveux bruns étaient lus gris clair. */
 export function teinteCheveux(v) {
   const m = v.masques;
   if (!m) return null;
@@ -104,8 +105,12 @@ export function teinteCheveux(v) {
       lus.push([v.img.data[o], v.img.data[o + 1], v.img.data[o + 2]]);
     }
   if (lus.length < 80) return null;
-  lus.sort((a, b) => b[0] + b[1] + b[2] - a[0] - a[1] - a[2]);
-  const clairs = lus.slice(Math.floor(lus.length * 0.1), Math.floor(lus.length * 0.6));
+  const vraie = (c) => (Math.pow(c[0] / 255, 2.2) + Math.pow(c[1] / 255, 2.2) + Math.pow(c[2] / 255, 2.2)) / 3;
+  const clartes = lus.map(vraie).sort((a, b) => a - b);
+  const reflet = clartes[clartes.length >> 1] * ECLAT;
+  const mats = lus.filter((c) => vraie(c) <= reflet);
+  mats.sort((a, b) => b[0] + b[1] + b[2] - a[0] - a[1] - a[2]);
+  const clairs = mats.slice(Math.floor(mats.length * 0.1), Math.floor(mats.length * 0.6));
   return [0, 1, 2].map((k) => {
     const s = clairs.reduce((t, c) => t + Math.pow(c[k] / 255, 2.2), 0) / clairs.length;
     return Math.pow(s, 1 / 2.2) * 255;
