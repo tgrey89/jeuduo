@@ -54,6 +54,7 @@ export function cadreOmbres(nom) {
   c.updateProjectionMatrix();
   key.shadow.bias = o.biais;
   key.shadow.normalBias = o.normale;
+  key.shadow.radius = o.flou;
 }
 cadreOmbres('match');
 scene.add(key, key.target);

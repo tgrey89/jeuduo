@@ -679,3 +679,10 @@ Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéq
 
 ## Outils
 Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISEZMOI.md). Le jeu tourne sans eux. Depuis la v39, chaque livraison est un nouveau commit.
+
+## Version 102 : lumière sur les joueurs, yeux et ombres
+
+- Yeux : le blanc brillait plus que la peau, surtout la nuit et sur une peau foncée. L'œil ne recevait aucune ombre alors qu'il est au fond de l'orbite. Il en reçoit une maintenant (`CORPS_MATIERES.OEIL` : `OMBRE` 0,78, `LUEUR` 0,08). À 0,55 le regard devenait noir.
+- Ombres des joueurs sur la pelouse : bord adouci en match (`VUE.OMBRES.match.flou` 2,6 ; 1 = bord net). Même coût : le moteur lit déjà le même nombre de points. À l'accueil, bord inchangé.
+- Regardé sur PC : gros plans de trois joueurs de jour, le soir et la nuit, avant et après ; vue de jeu ; accueil en portrait et en paysage. Pas de contrôle automatique ajouté pour la clarté des yeux.
+- Reste pour la lumière : côté du visage à l'ombre très sombre la nuit sur peau foncée ; de jour, joueurs un peu plats ; un visage des autres joueurs a les oreilles trop décollées.

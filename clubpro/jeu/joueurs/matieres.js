@@ -6,7 +6,7 @@ import { recoitOmbre } from '../ombre_tribune.js';
 import { BI, TX } from './donnees.js';
 import { CHEV, COUPES, GLS, poil } from './coiffure.js';
 
-const { JAMBES, SOUS_MAILLOT, PEAU } = CORPS_MATIERES;
+const { JAMBES, SOUS_MAILLOT, PEAU, OEIL } = CORPS_MATIERES;
 const estJambe = () =>
   ['LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].map((os) => `abs(float(skinIndex.x)-${BI(os)}.)<.5`).join('||');
 
@@ -115,11 +115,11 @@ if(vGt>.42){float q=fract(vDU.y*70.);diffuseColor.rgb=mix(vec3(.90,.91,.93),vec3
       '#include <aomap_fragment>',
       `#include <aomap_fragment>
       ${kind === 'skin' ? NEUTRE : ''}
-      float vA=${kind === 'skin' ? 'oeil?1.:vAO' : 'vAO'},aO=vA*vA;reflectedLight.indirectDiffuse*=aO;reflectedLight.indirectSpecular*=aO;reflectedLight.directDiffuse*=mix(.45,1.,vA);reflectedLight.directSpecular*=vA;
+      float vA=${kind === 'skin' ? `oeil?${OEIL.OMBRE.toFixed(2)}:vAO` : 'vAO'},aO=vA*vA;reflectedLight.indirectDiffuse*=aO;reflectedLight.indirectSpecular*=aO;reflectedLight.directDiffuse*=mix(.45,1.,vA);reflectedLight.directSpecular*=vA;
       float nV=saturate(dot(normal,geometryViewDir));${far ? 'reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.27,.30,.37)*aO;' : ''}` +
         {
           kit: `reflectedLight.directDiffuse*=kC;reflectedLight.indirectDiffuse*=kC*kC;reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*pow(1.-nV,3.5)*.9*aO;`,
-          skin: `float nL=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=.88;reflectedLight.directDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*directionalLights[0].color*(max(0.,(nL+${ENV})/(1.+${ENV}))-max(0.,nL))*aO;${m.normalMap ? 'reflectedLight.directDiffuse*=sC;reflectedLight.indirectDiffuse*=sC*sC;' : ''}if(vT.y<-5.)reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.42,.16,.08)*directionalLights[0].color*.085*smoothstep(-.4,.08,nL)*smoothstep(.55,.02,nL)*vAO;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.17,.12,.10)*pow(1.-nV,3.)*aO;if(oeil)reflectedLight.indirectDiffuse+=diffuseColor.rgb*.15;`,
+          skin: `float nL=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse*=.88;reflectedLight.directDiffuse+=diffuseColor.rgb*RECIPROCAL_PI*directionalLights[0].color*(max(0.,(nL+${ENV})/(1.+${ENV}))-max(0.,nL))*aO;${m.normalMap ? 'reflectedLight.directDiffuse*=sC;reflectedLight.indirectDiffuse*=sC*sC;' : ''}if(vT.y<-5.)reflectedLight.indirectDiffuse*=.80;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.42,.16,.08)*directionalLights[0].color*.085*smoothstep(-.4,.08,nL)*smoothstep(.55,.02,nL)*vAO;reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.17,.12,.10)*pow(1.-nV,3.)*aO;if(oeil)reflectedLight.indirectDiffuse+=diffuseColor.rgb*${OEIL.LUEUR.toFixed(2)};`,
           hair: `reflectedLight.indirectDiffuse+=vec3(.035,.03,.026)*pow(1.-nV,2.);`,
         }[kind],
     );

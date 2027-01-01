@@ -548,6 +548,9 @@ export const CORPS_MATIERES = {
   JAMBES: { a: [1.14, 1.21, 1.14], b: [1.07, 1.08, 1.13], c: [1.29, 1.38, 1.26], d: [1.3, 1.4, 1.28] },
   /* part de couleur retirée à la lumière du décor, teinte chaude rendue, force des reflets du décor */
   PEAU: { NEUTRE: 0.85, CHAUD: ['1.05', '1.0', '.96'], REFLET: 0.6, ENVELOPPE: 0.9 }, // ENVELOPPE : 0 lumière dure, 1 très douce
+  /* L'œil est au fond de l'orbite, à l'ombre de l'arcade et des paupières : sans cela le blanc brille plus que la peau.
+     OMBRE : part de lumière reçue (1 : aucune ombre) ; LUEUR : clarté ajoutée pour que le regard ne s'éteigne pas. */
+  OEIL: { OMBRE: 0.78, LUEUR: 0.08 },
   SOUS_MAILLOT: { RECUL: 0.12, BAS: 0.455, HAUT: 0.49 }, // m, puis hauteurs dans la texture : début et plein effet
   TISSU_RUGOSITE: 0.7, // 1 : coton mat ; plus bas, le léger brillant d'un maillot de sport
 };

@@ -32,10 +32,10 @@ export const EFFORT = {
 /* ---------- jeu/affichage/, jeu/partie/ ---------- */
 export const VUE = {
   /* Zone couverte par les ombres (m) : large en match ; à l'accueil, serrée sur l'équipe, sinon l'ombre du corps sur
-   lui-même, trop grossière, raie les maillots. */
+   lui-même, trop grossière, raie les maillots. flou : largeur du bord de l'ombre, en points de la carte (1 : bord net). */
   OMBRES: {
-    match: { cote: 24, pres: 10, loin: 90, biais: -0.0006, normale: 0.02 },
-    accueil: { cote: 3.6, pres: 28, loin: 40, biais: -0.0012, normale: 0.03 },
+    match: { cote: 24, pres: 10, loin: 90, biais: -0.0006, normale: 0.02, flou: 2.6 },
+    accueil: { cote: 3.6, pres: 28, loin: 40, biais: -0.0012, normale: 0.03, flou: 1 },
   },
   NOM_M: 1.86, // m : hauteur du nom pour un joueur de taille moyenne
   BLASON_SCORE: 20, // points d'écran
