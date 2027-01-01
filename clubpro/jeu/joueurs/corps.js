@@ -14,6 +14,7 @@ import { epaissir } from './corpulence.js';
 import { muscler } from './athlete.js';
 import { retenir, tomber } from './tombe.js';
 import { habiller } from './habiller.js';
+import { draper } from './drape.js';
 
 /* Positions stockées en 1/8000 m, normales en 1/127 : trois gabarits pour quatre visages sans alourdir le téléchargement. */
 const dec = (a, s) => {
@@ -138,6 +139,7 @@ function geo(k, part) {
   if (part === 'kit') {
     tomber(k, g);
     retenir(g);
+    draper(g);
   }
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
   return (D.geo[key] = g);

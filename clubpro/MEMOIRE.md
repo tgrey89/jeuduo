@@ -703,3 +703,14 @@ Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISE
 - Fait ici, le premier point : `CORPS_ATHLETE.MUSCLES`, table `manche` resserrée (hommes : jusqu'à -26 % du rayon au bord ; femmes : -20 %). La manche tombe le long du bras et serre le biceps, comme un maillot de match.
 - `tenue.mjs`, 15 corps à trois poids, arrêt et course : 0 à 46 mailles étirées (limite 60), ventre 2 cm au plus. Regardé sur PC : planches de trois gabarits, deux joueurs sous cinq angles avant et après.
 - Reste : une petite encoche au bord de la manche, de près ; dos bosselé au poids le plus fort ; tous les autres points de la liste.
+
+## Version 105 : maillot ajusté d'après le tissu simulé dans Blender
+
+- Demande de Thibaut : « rendu pro », avec Blender et ce qui existe en ligne. Cherché : modèles de tenues de football (licences « royalty free », non publiables dans un dépôt public), vêtements MakeHuman (déjà notre source), GarmentCode (outil de patrons, licence non vérifiée). Rien de réutilisable tel quel : on garde notre simulation (`outils/relief/`).
+- Jusqu'ici le tissu simulé ne donnait que le relief peint (`kit_n.jpg`). Il donne maintenant aussi la forme : `outils/relief/drape.py` mesure, sommet par sommet, de combien le tissu simulé s'écarte de la tenue du jeu le long de la normale, et écrit `donnees/drape.json` (23 Ko, quarts de millimètre).
+- `joueurs/drape.js`, `draper` : déplace chaque sommet de la tenue de cet écart (`CORPS_DRAPE.FORCE`), après `tomber` et `retenir`. Les normales ne changent pas : l'ombre des plis vient de `kit_n.jpg`, tiré de la même simulation.
+- Bornes, sinon la peau perce (vu à l'image : épaule, col, arrière du short) : rien sur les manches, rien près du col et des épaules, 12 mm au plus vers le corps sur le buste, 3 mm sur le short.
+- Effet : le maillot n'est plus une boîte, il suit la poitrine et la taille. `tenue.mjs`, 15 corps à trois poids : mailles étirées égales ou en baisse (46 au plus, 36 après), peau qui perce inchangée à 0,5 % près, saillie du ventre en baisse.
+- Regardé sur PC : deux joueurs sous cinq angles avant et après, planches de trois gabarits à l'arrêt et en course.
+- Reste : les plis vers le dehors sont presque tous perdus (la maille du jeu est trop grosse et le tissu simulé est plus près du corps que la tenue du jeu) ; short peu changé ; bras, jambes, chaussettes, chaussures.
+- Contrôles : `verifier.mjs tout meme`, 39 sur 44, cinq délais dépassés sur un ordinateur chargé (`pannes`, `pannes paysage`, `rotation droitier`, `reperes paysage`, `heures portrait`). Relancés seuls : quatre passent ; `pannes` passe seul en 120 s (96 d'habitude) et bloque de la même façon sur la v104, donc sans lien avec le maillot. `pannes paysage` non relancé seul.

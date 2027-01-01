@@ -578,6 +578,11 @@ export const CORPS_TENUE = {
   FINITIONS: { BORDS: 1, FLANCS: 0.9, OURLET_SHORT: 0.9 }, // bords de manches et col ; bandes des flancs ; bas du short
 };
 
+/* ---------- jeu/joueurs/drape.js ---------- */
+export const CORPS_DRAPE = {
+  FORCE: 1, // part du drapé simulé donnée à la tenue : 0 tenue d'origine, 1 tissu simulé tel quel
+};
+
 /* ---------- jeu/joueurs/tenue_bras.js ---------- */
 export const CORPS_TENUE_BRAS = {
   LENT_MS: 2.5, // m/s : jusque-là, bras au plus près
