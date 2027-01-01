@@ -686,3 +686,12 @@ Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISE
 - Ombres des joueurs sur la pelouse : bord adouci en match (`VUE.OMBRES.match.flou` 2,6 ; 1 = bord net). Même coût : le moteur lit déjà le même nombre de points. À l'accueil, bord inchangé.
 - Regardé sur PC : gros plans de trois joueurs de jour, le soir et la nuit, avant et après ; vue de jeu ; accueil en portrait et en paysage. Pas de contrôle automatique ajouté pour la clarté des yeux.
 - Reste pour la lumière : côté du visage à l'ombre très sombre la nuit sur peau foncée ; de jour, joueurs un peu plats ; un visage des autres joueurs a les oreilles trop décollées.
+
+## Version 103 : tenues avec finitions de maillot de football
+
+- Retour de Thibaut (capture iPhone, joueur de dos en match) : corps et maillots « toujours pas » au niveau visé, à amener au réalisme des visages. Vu sur PC : maillot en bloc uni, short en aplat, rien qui distingue une tenue de football d'un t-shirt.
+- `tex/kit_f.png` (nouveau, 28 Ko, fabriqué par `outils/relief/finitions.py` d'après le maillage de la tenue) : rouge = bords de manches et col, vert = bandes des flancs du maillot et du short, bleu = bas du short. Les bords sont les arêtes libres du tissu ; la bande du flanc passe au milieu de l'épaisseur du corps et finit en pointe sous le bras (en carré, elle faisait une tache sous le bras du gardien).
+- `joueurs/tenue.js`, `peindreFinitions` : peint ces trois couches dans la couleur des liserés du club (`CORPS_TENUE.FINITIONS`, opacités). Vaut pour tous les clubs et le gardien.
+- Relief du tissu (`tex/kit_n.jpg`) entre la v97 (« trop froissé ») et la v98 (plat) : `python compose.py report.npz joueur.json kit_n.jpg 0.62 6`. Pente médiane et 99e centile : 0,09 et 0,39 (0,06 et 0,28 en v98).
+- Regardé sur PC : deux joueurs du club et le gardien sous cinq angles, de jour et de nuit ; six joueurs de trois clubs adverses ; accueil en portrait, ancienne et nouvelle image côte à côte ; match en portrait et en paysage.
+- Reste, et c'est le vrai écart avec le niveau visé : la forme. Le maillot est une boîte droite aux manches raides, le short n'a pas de plis, bras et jambes manquent de dessin. Prochaine étape prévue : refaire la forme de la tenue d'après le tissu simulé dans Blender (manches qui suivent le bras, plis en vrai volume), pas seulement son relief peint. Bord de manche encore dentelé de près.

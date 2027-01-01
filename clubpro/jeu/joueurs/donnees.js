@@ -37,7 +37,7 @@ const tex = (u, srgb) =>
 
 export async function loadPlayers(base = '') {
   await carteVisage(base);
-  const names = ['skin_a.jpg', 'skin_b.jpg', 'skin_c.jpg', 'skin_d.jpg', 'kit_n.jpg', 'skin_n.jpg', 'shoe.jpg'];
+  const names = ['skin_a.jpg', 'skin_b.jpg', 'skin_c.jpg', 'skin_d.jpg', 'kit_n.jpg', 'skin_n.jpg', 'shoe.jpg', 'kit_f.png'];
   const pas = charge('../donnees/pas.json', (n) => lu('pas.json', n)).catch((e) => {
     console.warn('pas', e);
     return null;

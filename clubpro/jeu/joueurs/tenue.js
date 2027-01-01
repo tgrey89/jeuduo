@@ -2,9 +2,53 @@
 import { CORPS_TENUE } from '../reglages/corps.js';
 import * as THREE from 'three';
 import { peindreBlason } from '../blasons.js';
+import { TX } from './donnees.js';
 
-const { BLASON_MAILLOT } = CORPS_TENUE;
+const { BLASON_MAILLOT, FINITIONS } = CORPS_TENUE;
 let shoeImg = null;
+let masques = null; // un dessin par finition, fabriqués une seule fois
+
+/* Sépare les trois couches de `kit_f.png` : chacune devient un dessin blanc dont seule la transparence compte. */
+function masquesFinitions() {
+  if (masques || !TX.kit_f) return masques;
+  const image = TX.kit_f.image;
+  const cote = image.width;
+  const lecture = document.createElement('canvas');
+  lecture.width = lecture.height = cote;
+  const x = lecture.getContext('2d', { willReadFrequently: true });
+  x.drawImage(image, 0, 0);
+  const lu = x.getImageData(0, 0, cote, cote).data;
+  masques = [0, 1, 2].map((couche) => {
+    const dessin = document.createElement('canvas');
+    dessin.width = dessin.height = cote;
+    const sortie = new ImageData(cote, cote);
+    sortie.data.fill(255);
+    for (let i = 0; i < cote * cote; i++) sortie.data[i * 4 + 3] = lu[i * 4 + couche];
+    dessin.getContext('2d').putImageData(sortie, 0, 0);
+    return dessin;
+  });
+  return masques;
+}
+
+/* Bords de manches, col, bandes des flancs, bas du short : ce qui fait lire une tenue de football et non un t-shirt. */
+function peindreFinitions(g, k, S) {
+  const m = masquesFinitions();
+  if (!m) return;
+  const cote = m[0].width;
+  const teinte = document.createElement('canvas');
+  teinte.width = teinte.height = cote;
+  const x = teinte.getContext('2d');
+  [FINITIONS.BORDS, FINITIONS.FLANCS, FINITIONS.OURLET_SHORT].forEach((force, couche) => {
+    x.globalCompositeOperation = 'copy';
+    x.drawImage(m[couche], 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = k.trim;
+    x.fillRect(0, 0, cote, cote);
+    g.globalAlpha = force;
+    g.drawImage(teinte, 0, 0, S, S);
+  });
+  g.globalAlpha = 1;
+}
 
 export function kitTexture(k) {
   const S = 1024,
@@ -143,6 +187,7 @@ export function kitTexture(k) {
   g.fillStyle = k.trim;
   g.fillRect(0.8 * S, 0.455 * S, 0.2 * S, 0.012 * S);
   g.fillRect(0.8 * S, 0.477 * S, 0.2 * S, 0.008 * S);
+  peindreFinitions(g, k, S);
   /* chaussure dépliée : u talon-pointe, v tour du pied (0 et 1 dessus, .5 semelle) */
   {
     const X = (u) => (0.7 + 0.28 * u) * S,

@@ -574,6 +574,8 @@ export const CORPS_SILHOUETTE = {
 export const CORPS_TENUE = {
   /* ----- Maillot : dessiné sur le patron du t-shirt ----- */
   BLASON_MAILLOT: 46, // points du patron, sur 1024
+  /* Finitions d'un maillot de football, peintes d'après `tex/kit_f.png` : opacité de 0 (absent) à 1 (couleur pleine). */
+  FINITIONS: { BORDS: 1, FLANCS: 0.9, OURLET_SHORT: 0.9 }, // bords de manches et col ; bandes des flancs ; bas du short
 };
 
 /* ---------- jeu/joueurs/tenue_bras.js ---------- */
