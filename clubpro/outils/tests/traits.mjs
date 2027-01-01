@@ -13,7 +13,7 @@ async function filme(no) {
     return i;
   };
   const f0 = (await (await fetch(u + 'visages.json')).json())[no];
-  const base = { ...f0, m: 2, forme: { c: f0.c, e: f0.e }, cote: 512, tk: 'p' };
+  const base = { ...f0, m: 2, forme: f0.forme || { c: f0.c, e: f0.e }, cote: f0.cote || 512, tk: 'p' };
   Object.assign(base, { img: await im(`${u}v${no}.jpg`), dens: await im(f0.dens), cheveux: 'c' });
   window.__hold = 1;
   R.render = () => {};

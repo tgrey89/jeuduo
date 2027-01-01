@@ -660,8 +660,7 @@ export const COUPES = {
     u: { bas: 0, haut: 7, reste: 0.45 },
     s: { bas: 0.5, haut: 8, reste: 0.3 },
   },
-  /* Coupe de chaque visage généré (rang dans visages.json) ; les autres gardent celle de leur fiche. */
-  COUPE_JOUEUR: { 0: 'p', 1: 'f', 2: 'o', 3: 'c', 4: 'k', 5: 'b', 6: 'c', 11: 'z', 14: 'x' },
+  COUPE_JOUEUR: {}, // coupe imposée à un visage (rang : lettre) ; sinon celle de sa fiche, choisie à la fabrication
 };
 
 /* ---------- jeu/equipe.js ---------- */

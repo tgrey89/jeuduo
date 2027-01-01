@@ -203,7 +203,7 @@ async function banc(mode, nos, graine) {
   const sortie = [];
   for (const no of nos) {
     const f0 = liste[no];
-    const L0 = T.surPoints(T.forme(M, f0.c, f0.e), C);
+    const L0 = T.surPoints(T.forme(M, (f0.forme || f0).c, (f0.forme || f0).e), C);
     const e = traits(L0);
     /* oreilles collées ou décollées, petites ou grandes */
     const o = {
@@ -217,7 +217,7 @@ async function banc(mode, nos, graine) {
       m: 2,
       cote: 1536,
       tk: 'p',
-      forme: { c: f0.c, e: f0.e, l: V.rangerEcarts(e), o: mode === 'biais' ? null : o },
+      forme: { c: (f0.forme || f0).c, e: (f0.forme || f0).e, l: V.rangerEcarts(e), o: mode === 'biais' ? null : o },
       img: await im(`${u}v${no}.jpg`),
       dens: await im(f0.dens),
     };

@@ -651,6 +651,15 @@ Le code est dans `jeu/`, les données dans `donnees/`, le scan du visage dans `s
 - Contrôle `regles_scan.mjs`, sur des images fabriquées : passe, et échoue sur la v99 (cheveux lus 168, 160, 150 ; bouche ouverte gardée).
 - Reste sur cette vidéo : une seule vue (pas de profil, donc crâne et mâchoire peu fidèles), les images tête baissée ne servent pas, teint un peu moins rosé que la photo (149, 120, 107 contre 166, 120, 108 lus), cheveux encore un peu clairs, image de 576 points de large.
 
+## v101 : visages des autres joueurs refaits avec le scan du jeu
+
+- But : des coéquipiers et adversaires au niveau d'un visage scanné, pas des têtes moins bien faites que celle du joueur.
+- Les 16 visages (8 hommes, 8 femmes) sont refabriqués par `outils/tete/cuire.mjs` à partir de `outils/tete/bots.json` : chaque image générée (SFHQ, aucune personne réelle) passe par le scan du jeu, masques, crâne et implantation compris. Texture de 1024 points au lieu de 768 ; la coupe est dans la fiche, `COUPE_JOUEUR` est vide.
+- Fiches au nouveau format (`forme` complète) ; le chargeur lisait déjà les deux. Contrôles `tetes`, `coiffures`, `balance`, `pilosite`, `traits`, `scan`, `fidelite` adaptés.
+- Poids : `donnees/visages` passe de 0,76 à 1,9 Mo. Mémoire : environ 70 Mo de plus pour 16 têtes (estimation, 1024² contre 768²) : à surveiller sur iPhone.
+- Regardé sur PC : les 16 têtes tout autour, avec leur coupe ; accueil en portrait et en paysage.
+- Reste : le n° 6 garde des marques rouges près des yeux, la n° 15 a les yeux très ouverts, la n° 12 regarde vers le bas ; couleur de cheveux de la n° 8 donnée à la main dans la liste.
+
 ## À améliorer
 Dans l'ordre du plan : ambiance (avant-match, ralentis, public, appels des coéquipiers) ; passage en 11 contre 11 (8 contre 8 gardé en option) après mesure de fluidité sur iPhone ; jeu en ligne plus tard, sur demande.
 

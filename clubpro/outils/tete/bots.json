@@ -1,0 +1,92 @@
+[
+ {
+  "src": "_sf/28.jpg",
+  "sexe": "m",
+  "cheveux": "c"
+ },
+ {
+  "src": "_sf/7.jpg",
+  "sexe": "m",
+  "cheveux": "a"
+ },
+ {
+  "src": "_sf/54.jpg",
+  "sexe": "m",
+  "cheveux": "B"
+ },
+ {
+  "src": "_sf/55.jpg",
+  "sexe": "m",
+  "cheveux": "c"
+ },
+ {
+  "src": "_sf/46.jpg",
+  "sexe": "m",
+  "cheveux": "b"
+ },
+ {
+  "src": "_sf/31.jpg",
+  "sexe": "m",
+  "cheveux": "k"
+ },
+ {
+  "src": "_sf/176.jpg",
+  "sexe": "m",
+  "cheveux": "f"
+ },
+ {
+  "src": "_sf/95.jpg",
+  "sexe": "m",
+  "cheveux": "p"
+ },
+ {
+  "src": "_sf/121.jpg",
+  "sexe": "f",
+  "cheveux": "q",
+  "teinte": [
+   112,
+   74,
+   48
+  ]
+ },
+ {
+  "src": "_sf/61.jpg",
+  "sexe": "f",
+  "cheveux": "h"
+ },
+ {
+  "src": "_sf/56.jpg",
+  "sexe": "f",
+  "cheveux": "q"
+ },
+ {
+  "src": "_sf/6.jpg",
+  "sexe": "f",
+  "cheveux": "x",
+  "teinte": [
+   40,
+   30,
+   26
+  ]
+ },
+ {
+  "src": "_sf/148.jpg",
+  "sexe": "f",
+  "cheveux": "z"
+ },
+ {
+  "src": "_sf/134.jpg",
+  "sexe": "f",
+  "cheveux": "q"
+ },
+ {
+  "src": "_sf/21.jpg",
+  "sexe": "f",
+  "cheveux": "l"
+ },
+ {
+  "src": "_sf/132.jpg",
+  "sexe": "f",
+  "cheveux": "z"
+ }
+]

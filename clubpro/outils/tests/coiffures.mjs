@@ -16,8 +16,8 @@ async function filme(codes, no, loin, moi) {
   const commun = {
     ...f0,
     m: 2,
-    forme: { c: f0.c, e: f0.e },
-    cote: 512,
+    forme: f0.forme || { c: f0.c, e: f0.e },
+    cote: f0.cote || 512,
     tk: 'p',
     img: await im(`${u}v${no}.jpg`),
     dens: await im(f0.dens),

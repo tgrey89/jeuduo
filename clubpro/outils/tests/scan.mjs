@@ -83,11 +83,11 @@ async function filme(nos, video) {
   let ligne = 0;
   for (const no of nos) {
     const f0 = liste[no];
-    const commun = { m: 2, sexe: f0.sexe, cheveux: f0.cheveux, teinte: f0.teinte, cote: 512, tk: 'p' };
+    const commun = { m: 2, sexe: f0.sexe, cheveux: f0.cheveux, teinte: f0.teinte, cote: f0.cote || 512, tk: 'p' };
     const modele = {
       ...f0,
       ...commun,
-      forme: { c: f0.c, e: f0.e },
+      forme: f0.forme || { c: f0.c, e: f0.e },
       img: await im(`${u}v${no}.jpg`),
       dens: await im(f0.dens),
     };

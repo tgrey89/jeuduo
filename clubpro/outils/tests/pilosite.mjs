@@ -19,7 +19,7 @@ async function filme(no, loin) {
     return i;
   };
   const f = liste[no];
-  const base = { ...f, forme: { c: f.c, e: f.e }, cote: 512, tk: 'p', cheveux: 'c' };
+  const base = { ...f, forme: f.forme || { c: f.c, e: f.e }, cote: f.cote || 512, tk: 'p', cheveux: 'c' };
   base.img = await image(u + 'v' + no + '.jpg');
   base.dens = await image(f.dens);
   G.figs().forEach((q) => q.root.position.set(0, -50, 0));
