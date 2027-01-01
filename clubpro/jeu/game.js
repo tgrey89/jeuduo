@@ -26,6 +26,7 @@ import { HIST, startReplay } from './partie/ralenti.js';
 import { relacheTout } from './commandes/joystick.js';
 import { press, release } from './commandes/ordres.js';
 import { pleine, rendu, resize } from './affichage/qualite.js';
+import { rendreCarte } from './affichage/repos.js';
 import { heureAccueil } from './heure.js';
 import { meteoAccueil } from './meteo.js';
 import { installe } from './partie/lieu_match.js';
@@ -133,8 +134,9 @@ surveilleEcran({
 resize();
 layout();
 /* Pendant un scan, le téléphone n'a pas la place pour le visage et pour le décor : l'équipe est retirée, l'image et les
-   ombres passent en petite définition, et rien n'est redessiné. */
+   ombres passent en petite définition, la carte graphique est vidée, un voile animé cache le stade et rien n'est redessiné. */
 function repos(oui) {
+  $('sVoile').hidden = !oui;
   if (!oui) {
     if (etat.phase === 'menu') pleine();
     return;
@@ -148,6 +150,7 @@ function repos(oui) {
     key.shadow.map = null;
   }
   tick(0.016, true);
+  rendreCarte(R, scene);
 }
 /* Écran du scan et visages enregistrés. */
 etat.visages = creerScan({

@@ -714,3 +714,14 @@ Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISE
 - Regardé sur PC : deux joueurs sous cinq angles avant et après, planches de trois gabarits à l'arrêt et en course.
 - Reste : les plis vers le dehors sont presque tous perdus (la maille du jeu est trop grosse et le tissu simulé est plus près du corps que la tenue du jeu) ; short peu changé ; bras, jambes, chaussettes, chaussures.
 - Contrôles : `verifier.mjs tout meme`, 39 sur 44, cinq délais dépassés sur un ordinateur chargé (`pannes`, `pannes paysage`, `rotation droitier`, `reperes paysage`, `heures portrait`). Relancés seuls : quatre passent ; `pannes` passe seul en 120 s (96 d'habitude) et bloque de la même façon sur la v104, donc sans lien avec le maillot. `pannes paysage` non relancé seul.
+
+## Version 106 : le scan rend la mémoire du stade
+
+- Retour de Thibaut sur iPhone (v104) : « dès que je lance un scan ça plante » ; son idée : couper le stade et les joueurs pendant le scan, mettre une animation, puis revenir.
+- `repos` (`jeu/game.js`) retirait déjà l'équipe et baissait la définition, mais le stade, le public et le joueur restaient sur la carte graphique. `affichage/repos.js`, `rendreCarte` : toutes les textures et formes de la scène sont rendues à la carte ; three.js les renvoie à la première image après le scan. Les images calculées sur la carte (pelouse, reflets, gradins) restent : 13 Mo.
+- Voile `#sVoile` (`index.html`) : fond sombre et visage en fil de fer animé, en CSS seulement, à la place du stade figé.
+- Mesuré sur PC, accueil de jour : 140 Mo de textures et 31 Mo de formes rendus ; au retour, image identique, pas une texture de plus qu'avant.
+- Contrôle `repos_scan.mjs` (portrait et paysage), ajouté à `verifier.mjs` ; sur la v105 il échoue (fichier absent).
+- Pas essayé sur iPhone : c'est là que cela se juge. Si la page redémarre encore, le message au lancement suivant dit à quelle étape.
+- Vu aussi en retirant la tenue : il n'y a pas de corps sous le maillot et le short (tête, cou, bras et genoux seulement). La carrure vient donc du vêtement, ce qui explique les torses trop larges sur des jambes fines. À refaire à partir d'un vrai corps d'athlète.
+- Contrôles : `verifier.mjs tout meme`, TOUT EST BON, 46 contrôles en 857 s (ordinateur au calme ; les délais dépassés de la v105 ne reviennent pas).

@@ -41,6 +41,8 @@ const COURTS = [
   vue('sons', 'sons.mjs'),
   vue('nuque', 'nuque.mjs'),
   vue('regles du scan', 'regles_scan.mjs'),
+  vue('repos du scan', 'repos_scan.mjs', 'portrait'),
+  vue('repos du scan paysage', 'repos_scan.mjs', 'paysage'),
   vue('foulee homme', 'foulee.mjs', '3.35,4.2,5.6,7.5', 'finisseur', 'a'),
   vue('pannes', 'pannes.mjs', 'portrait'),
   vue('rotation droitier', 'rotation.mjs', 'droitier'),
