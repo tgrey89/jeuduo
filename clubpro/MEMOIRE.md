@@ -695,3 +695,11 @@ Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISE
 - Relief du tissu (`tex/kit_n.jpg`) entre la v97 (« trop froissé ») et la v98 (plat) : `python compose.py report.npz joueur.json kit_n.jpg 0.62 6`. Pente médiane et 99e centile : 0,09 et 0,39 (0,06 et 0,28 en v98).
 - Regardé sur PC : deux joueurs du club et le gardien sous cinq angles, de jour et de nuit ; six joueurs de trois clubs adverses ; accueil en portrait, ancienne et nouvelle image côte à côte ; match en portrait et en paysage.
 - Reste, et c'est le vrai écart avec le niveau visé : la forme. Le maillot est une boîte droite aux manches raides, le short n'a pas de plis, bras et jambes manquent de dessin. Prochaine étape prévue : refaire la forme de la tenue d'après le tissu simulé dans Blender (manches qui suivent le bras, plis en vrai volume), pas seulement son relief peint. Bord de manche encore dentelé de près.
+
+## Version 104 : manches qui suivent le bras
+
+- Demande de Thibaut : corps et maillots au niveau des visages, en comparant à de vrais joueurs et aux jeux de football de référence ; « rendu pro », avec Blender s'il le faut.
+- Écarts relevés, dans l'ordre de traitement : manches en ailes raides ; maillot en boîte droite ; short sans plis ; bras, avant-bras, mollets et genoux peu dessinés ; chaussettes et chaussures pauvres.
+- Fait ici, le premier point : `CORPS_ATHLETE.MUSCLES`, table `manche` resserrée (hommes : jusqu'à -26 % du rayon au bord ; femmes : -20 %). La manche tombe le long du bras et serre le biceps, comme un maillot de match.
+- `tenue.mjs`, 15 corps à trois poids, arrêt et course : 0 à 46 mailles étirées (limite 60), ventre 2 cm au plus. Regardé sur PC : planches de trois gabarits, deux joueurs sous cinq angles avant et après.
+- Reste : une petite encoche au bord de la manche, de près ; dos bosselé au poids le plus fort ; tous les autres points de la liste.
