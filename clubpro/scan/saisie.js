@@ -1,14 +1,18 @@
 /* Saisie du visage : caméra en direct, vidéo ou photos. Garde la meilleure image de face et de chaque côté.
    Sortie : liste de vues prêtes pour visage.js. Rien n'est envoyé ni enregistré ici. */
 import { SCAN_SAISIE, SCAN_TRI } from '../jeu/reglages/scan.js';
-import { ouvrir } from './repere.js';
+import { fermer, ouvrir } from './repere.js';
 import { trieur } from './tri.js';
 import { lirePhoto } from './exposition.js';
 import { nettete, peau } from './visage.js';
 const attend = (ms) => new Promise((r) => setTimeout(r, ms));
-export { trieur };
+export { fermer, trieur };
+const { OUVERTURE_MS, LANCE_MS, SAUT_MS, IMAGE_MS } = SCAN_SAISIE.FILM;
 const { PHOTO_MAX, PHOTOS_MAX, PAUSE_MS, COTE_MAX, MARGE, LOIN, FACE, MENTON, TENUE, DIRECT_MAX, DIRECT_MS } =
   SCAN_SAISIE;
+let coteMax = COTE_MAX;
+/* part : 1, ou moins quand le téléphone a déjà manqué de mémoire */
+export const alleger = (part) => (coteMax = Math.round(COTE_MAX * part));
 const grande = document.createElement('canvas'),
   gg = grande.getContext('2d', { willReadFrequently: true });
 const toile = document.createElement('canvas'),
@@ -79,7 +83,7 @@ const plein = (src, w, h) => (v, nom) => {
     y0 = Math.max(0, Math.floor(cy - m)),
     l = Math.min(w, Math.ceil(cx + m)) - x0,
     e = Math.min(h, Math.ceil(cy + m)) - y0,
-    z = Math.min(1, COTE_MAX / Math.max(l, e));
+    z = Math.min(1, coteMax / Math.max(l, e));
   taille(coupe, Math.round(l * z), Math.round(e * z));
   cg.drawImage(src, x0, y0, l, e, 0, 0, coupe.width, coupe.height);
   const p = v.p.slice();
@@ -124,27 +128,52 @@ export async function depuisPhotos(fichiers, suivi, tri = trieur()) {
   if (!vu) throw Error('visage');
   return lisVues(tri);
 }
+/* Attend un des événements, au plus `ms`. Rend son nom, ou '' si rien n'est venu. */
+const guette = (v, noms, ms) =>
+  new Promise((rend) => {
+    const fini = (e) => {
+      clearTimeout(minuteur);
+      noms.forEach((n) => v.removeEventListener(n, fini));
+      rend(e ? e.type : '');
+    };
+    const minuteur = setTimeout(fini, ms);
+    noms.forEach((n) => v.addEventListener(n, fini));
+  });
+const illisible = (detail) => Object.assign(Error('video'), { detail });
+/* Sur iPhone, Safari ne donne d'abord que la durée et la taille : aucune image avant d'avoir lancé la lecture. Le film
+   est ouvert tout de suite, avant le téléchargement du moteur : la lecture suit alors le geste de la personne. */
+async function ouvreFilm(v, u) {
+  const pret = guette(v, ['loadedmetadata', 'error'], OUVERTURE_MS);
+  v.src = u;
+  v.load();
+  const venu = await pret;
+  if (!venu) throw illisible('pas de réponse');
+  if (venu === 'error') throw illisible('erreur ' + (v.error ? v.error.code : ''));
+  await Promise.race([v.play().catch(() => {}), attend(LANCE_MS)]);
+  v.pause();
+  if (!v.videoWidth) throw illisible('aucune image');
+}
+/* Va à l'instant t et attend que l'image soit vraiment affichée. */
+async function vaA(v, t) {
+  const arrive = guette(v, ['seeked'], SAUT_MS);
+  const affichee = v.requestVideoFrameCallback ? new Promise((rend) => v.requestVideoFrameCallback(rend)) : null;
+  v.currentTime = t;
+  await arrive;
+  if (affichee) await Promise.race([affichee, attend(IMAGE_MS)]);
+}
 export async function depuisVideo(f, suivi, avance) {
-  const M = await ouvrir(suivi),
-    u = URL.createObjectURL(f),
+  const u = URL.createObjectURL(f),
     v = document.createElement('video'),
     tri = trieur();
   v.muted = v.playsInline = true;
   v.setAttribute('playsinline', '');
+  v.setAttribute('muted', '');
   v.preload = 'auto';
-  v.src = u;
-  v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none';
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
   document.body.append(v);
   try {
-    await new Promise((ok, ko) => {
-      v.onloadeddata = ok;
-      v.onerror = () => ko(Error('video'));
-      setTimeout(() => ko(Error('video')), 15000);
-    });
-    try {
-      await v.play();
-      v.pause();
-    } catch (e) {}
+    await ouvreFilm(v, u);
+    const M = await ouvrir(suivi);
     let D = v.duration;
     if (!isFinite(D)) {
       v.currentTime = 1e6;
@@ -155,12 +184,8 @@ export async function depuisVideo(f, suivi, avance) {
     const n = Math.max(8, Math.min(45, Math.round(D * 6)));
     let vu = 0;
     for (let i = 0; i < n; i++) {
-      const s = new Promise((r) => {
-        v.onseeked = r;
-        setTimeout(r, 1500);
-      });
-      v.currentTime = ((i + 0.4) / n) * D;
-      await s;
+      await vaA(v, ((i + 0.4) / n) * D);
+      if (v.readyState < 2) continue;
       image(v, v.videoWidth, v.videoHeight, 1100);
       const r = M.voir(toile);
       if (r) {
@@ -173,6 +198,8 @@ export async function depuisVideo(f, suivi, avance) {
     if (!vu) throw Error('visage');
     return lisVues(tri);
   } finally {
+    v.removeAttribute('src');
+    v.load();
     v.remove();
     URL.revokeObjectURL(u);
   }

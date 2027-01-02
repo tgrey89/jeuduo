@@ -725,3 +725,18 @@ Les scripts de fabrication et de controle sont dans `clubpro/outils/` (voir LISE
 - Pas essayé sur iPhone : c'est là que cela se juge. Si la page redémarre encore, le message au lancement suivant dit à quelle étape.
 - Vu aussi en retirant la tenue : il n'y a pas de corps sous le maillot et le short (tête, cou, bras et genoux seulement). La carrure vient donc du vêtement, ce qui explique les torses trop larges sur des jambes fines. À refaire à partir d'un vrai corps d'athlète.
 - Contrôles : `verifier.mjs tout meme`, TOUT EST BON, 46 contrôles en 857 s (ordinateur au calme ; les délais dépassés de la v105 ne reviennent pas).
+
+## Version 107 : scan dans ses propres pages, une par étape
+
+- Retour de Thibaut : le scan relançait encore l'application sur iPhone ; il demande de reprendre la méthode de son jeu de boxe, dont le
+  scan tient sur le même téléphone.
+- Le scan quitte le jeu : `scan/index.html` et `scan/page.js`, sans stade, ni joueurs, ni three.js. Une page par étape : images,
+  contour de la tête, fabrication ; puis retour au jeu pour les réglages. Changer de page est la seule façon sûre de rendre la mémoire.
+- `scan/travail.js` garde le travail entre deux pages (IndexedDB, clé `travail`, à côté de `liste`), en octets JPEG. Effacé une fois le
+  visage gardé, refusé ou abandonné.
+- Une étape trouvée « en cours » à l'ouverture a été coupée : elle reprend seule en plus léger (`SCAN_PAGES`), puis s'arrête avec un
+  message. Coupé pendant la lecture, l'essai suivant garde des images plus petites. Si l'application rouvre sur le jeu, elle y renvoie.
+- Vidéo (`scan/saisie.js`) : ouverte juste après le toucher, avant le téléchargement du moteur ; attente de l'image vraiment affichée.
+- `scan/fabrique.js` : des vues à la fiche. `scan/ecran.js` ne garde que la liste et les réglages. Format des fiches inchangé (`m: 2`).
+- Contrôle `scan_etapes.mjs` : parcours entier, aucune trace du jeu dans la page, coupures simulées à chaque étape, abandon, retour.
+- Vérifié sur PC seulement. Sur iPhone : à essayer avec la vidéo, puis les photos, puis la caméra en direct.

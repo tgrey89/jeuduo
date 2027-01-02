@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scanner un visage</title>
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="../icone-192.png">
+<link rel="apple-touch-icon" href="../icone-180.png">
+<style>
+:root{color-scheme:dark;--encre:#f5f7fa;--doux:#a9b4c4;--nuit:#0a0f1c;--ligne:rgba(255,255,255,.16);--or:#f2b705}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--nuit);color:var(--encre);font:500 16px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{margin:0;font:800 30px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+button,label.b{font:inherit;color:inherit;cursor:pointer}
+.b{position:relative;display:block;width:100%;min-height:50px;margin:0 0 10px;padding:13px;border:1px solid var(--ligne);border-radius:6px;background:#141b2c;text-align:center;font-weight:700}
+.b.or{background:var(--or);border-color:var(--or);color:var(--nuit);font-size:19px}
+.b input{position:absolute;width:1px;height:1px;opacity:0}
+.b:focus-within,button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#retour{min-height:44px;padding:0 16px;border:1px solid var(--ligne);border-radius:6px;background:#141b2c;font-weight:700}
+ol{margin:0 0 16px;padding-left:22px}li{margin-bottom:5px}.doux{color:var(--doux);font-size:14px}
+#erreur{margin:0 0 12px;padding:12px 14px;border-radius:6px;background:#3b1216;font-weight:700}
+#sexe{display:flex;gap:8px;margin:0 0 14px}#sexe button{flex:1;min-height:44px;border:1px solid var(--ligne);border-radius:6px;background:#141b2c;font-weight:700}
+#sexe button[aria-pressed=true]{background:#eef1f6;color:var(--nuit)}
+#calcul{padding-top:22vh;text-align:center}#texte{font-size:19px;font-weight:700}
+.jauge{height:8px;margin:0 0 18px;border-radius:4px;background:#1d2740;overflow:hidden}.jauge i{display:block;width:0;height:100%;background:var(--or);transition:width .2s}
+#direct{position:fixed;inset:0;z-index:2;background:#05070d;overflow:hidden}
+#direct .im{position:absolute;inset:0;display:grid;transform:scaleX(-1)}#direct video,#direct canvas{grid-area:1/1;width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+#direct .ovale{position:absolute;left:50%;top:47%;width:min(46vh,62vw);aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.75);border-radius:50%;box-shadow:0 0 0 100vmax rgba(5,7,13,.5)}
+#direct p{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));margin:0;padding:0 40px;text-align:center;font-size:20px;font-weight:700;text-shadow:0 1px 8px #000}
+#direct .pas{position:absolute;top:max(18px,env(safe-area-inset-top));left:16px;display:flex;gap:8px}#direct .pas i{width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}#direct .pas b{display:block;height:100%;width:0;background:#fff}
+#annuler{position:absolute;top:max(8px,env(safe-area-inset-top));right:12px;min-height:44px;padding:0 15px;border:0;border-radius:6px;background:rgba(10,15,28,.8);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <section id="prise" hidden>
+    <header><h1>Scanner un visage</h1><button id="retour" type="button">Retour</button></header>
+    <p id="erreur" role="alert" hidden></p>
+    <button id="reessayer" class="b or" type="button" hidden>Réessayer</button>
+    <div id="sexe" role="group" aria-label="Homme ou femme"><button type="button" data-v="m">Homme</button><button type="button" data-v="f">Femme</button></div>
+    <ol>
+      <li>Lumière devant vous, sans lunettes ni casquette, cheveux dégagés</li>
+      <li>Téléphone à hauteur des yeux, à bout de bras</li>
+      <li>Regardez l'objectif 2 secondes, bouche fermée</li>
+      <li>Tournez lentement la tête d'un côté jusqu'à montrer l'oreille, puis de l'autre</li>
+    </ol>
+    <label class="b or">Filmer ma tête, 10 secondes<input id="film" type="file" accept="video/*" capture="user"></label>
+    <label class="b">Choisir une vidéo ou des photos<input id="choix" type="file" accept="image/*,video/*" multiple></label>
+    <label class="b">Prendre une photo de face<input id="photo" type="file" accept="image/*" capture="user"></label>
+    <button id="camera" class="b" type="button">Caméra en direct</button>
+    <p class="doux">Tout est calculé sur cet appareil. Votre image n'est envoyée nulle part. Demandez son accord à chaque personne.</p>
+    <p class="doux" id="version"></p>
+  </section>
+  <section id="calcul" hidden>
+    <p id="texte" role="status"></p>
+    <div class="jauge"><i id="barre"></i></div>
+    <p class="doux">Gardez cette page ouverte. Elle se recharge toute seule entre deux étapes.</p>
+  </section>
+</main>
+<section id="direct" hidden><div class="im"><video id="image" muted playsinline></video><canvas id="trait"></canvas></div><div class="ovale"></div><div class="pas"><i><b></b></i><i><b></b></i><i><b></b></i></div><p id="consigne" role="status"></p><button id="annuler" type="button">Annuler</button></section>
+<script type="module" src="page.js"></script>
+</body>
+</html>

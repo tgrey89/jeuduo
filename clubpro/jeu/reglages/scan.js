@@ -213,6 +213,24 @@ export const SCAN_OREILLES = {
   TOURS: 6,
 };
 
+/* ---------- scan/page.js, scan/fabrique.js, scan/ecran.js ---------- */
+export const SCAN_PAGES = {
+  /* Après chaque page coupée par le téléphone, le même travail reprend en plus léger ; après la dernière valeur, on s'arrête. */
+  TAILLES: [1536, 1024, 768], // pixels de côté de la peau dépliée
+  ALLEGE: [1, 0.75, 0.55], // part de SCAN_SAISIE.COTE_MAX gardée pour chaque vue
+  CONTOUR_ESSAIS: 2, // pages coupées avant de se passer du contour de la tête
+  OUVERTURES: 3, // fois où le jeu rouvre un visage ni gardé ni refusé
+  FACE_MAX: 20, // degrés : au-delà, aucune vue n'est de face
+  COTE_VU: 20, // degrés : en dessous, il manque un côté
+  QUALITE_VUE: 0.95, // JPEG, 0 à 1 : vues gardées entre deux pages
+  QUALITE_PEAU: 0.88,
+  QUALITE_ZONE: 0.9,
+  AFFICHE_MS: 50, // laisse le message s'afficher avant un calcul qui bloque la page
+  /* Front haut : teinte lue plus loin au-dessus (PAS, en hauteurs de visage). Écarts de couleur sur 0-255. */
+  FRONT: { POINTS: [10, 109, 338], PAS: [0.3, 0.36, 0.42], RAYON: 0.02, PAS_PEAU: 40, MEME: 38 },
+  FRANGE: { POINTS: [10, 109, 338, 67, 297], RAYON: 0.015, MINIMUM: 3 },
+};
+
 /* ---------- scan/saisie.js ---------- */
 export const SCAN_SAISIE = {
   PHOTO_MAX: 2400, // pixels : une photo de téléphone en a 4000 à 8000, soit 50 à 190 Mo une fois ouverte
@@ -227,6 +245,8 @@ export const SCAN_SAISIE = {
   LOIN: 38, // degrés : le côté du visage est bien vu
   FACE: 8, // images de face avant de passer aux côtés
   MENTON: 18, // degrés : tête plus levée ou plus baissée que cela, on demande de la redresser
+  /* Temps laissés au film, en ms : s'ouvrir, démarrer, sauter à un instant, afficher l'image. */
+  FILM: { OUVERTURE_MS: 30000, LANCE_MS: 4000, SAUT_MS: 3000, IMAGE_MS: 120 },
   TENUE: 16, // images ; quelqu'un qui tourne peu la tête finit quand même
 };
 

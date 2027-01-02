@@ -276,7 +276,9 @@ window.__g = {
   press,
 };
 const sonsPrets = son.preload();
-loadPlayers('')
+etat.visages
+  .reprendLeScan()
+  .then((ailleurs) => (ailleurs ? new Promise(() => {}) : loadPlayers('')))
   .then(async () => {
     await Promise.all([etat.visages.charge(), chargeVisages()]);
     await preparation();
@@ -293,6 +295,7 @@ loadPlayers('')
     await termine();
     $('go').disabled = $('bTrain').disabled = false;
     $('go').textContent = 'Jouer';
+    await etat.visages.revientDuScan();
   })
   .catch((e) => {
     console.error(e);

@@ -18,7 +18,7 @@ const ouvre = () =>
         ko(r.error || Error('base'));
       };
     }));
-const op = async (m, f) => {
+export const op = async (m, f) => {
   const d = await ouvre();
   return new Promise((ok, ko) => {
     const t = d.transaction('v', m),

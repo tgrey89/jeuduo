@@ -41,6 +41,7 @@ const COURTS = [
   vue('sons', 'sons.mjs'),
   vue('nuque', 'nuque.mjs'),
   vue('regles du scan', 'regles_scan.mjs'),
+  vue('scan par etapes', 'scan_etapes.mjs', 'portrait'),
   vue('repos du scan', 'repos_scan.mjs', 'portrait'),
   vue('repos du scan paysage', 'repos_scan.mjs', 'paysage'),
   vue('foulee homme', 'foulee.mjs', '3.35,4.2,5.6,7.5', 'finisseur', 'a'),
@@ -53,6 +54,7 @@ const COURTS = [
 const TEMPS_REEL = [vue('saisie du scan', 'saisie.mjs')];
 const LONGS = [
   vue('foulee femme', 'foulee.mjs', '3,4.7,6.5', 'meneur', 'j'),
+  vue('scan par etapes paysage', 'scan_etapes.mjs', 'paysage'),
   vue('coequipier paysage', 'coequipier.mjs', 'paysage'),
   vue('coequipier portrait', 'coequipier.mjs', 'portrait'),
   regle('gabarits', 'gabarits.js', SIM),
